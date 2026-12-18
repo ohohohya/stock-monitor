@@ -3,6 +3,7 @@
    快照（SNAP）為建置時查核過的歷史/慢變資料，開啟先顯示並標時間，背景抓即時更新。 */
 const CFG = window.__DASHBOARD_CONFIG__ || {mode:'public'};
 const SNAP = window.__DASHBOARD_SNAP__ || {};
+const FC = window.FinanceCore;
 const DEFAULT_WATCH = [
   {code:'TAIEX',name:'加權指數',kind:'index',tv:'TWSE:IX0001',fm:'TAIEX',dec:2},
   {code:'TX',name:'台指期近月',kind:'futures',dec:0},
@@ -100,18 +101,31 @@ async function fetchTO(url,ms=12000,opts={}){
 }
 async function fetchJson(url,ms){return (await fetchTO(url,ms)).json();}
 async function fetchText(url,ms){return (await fetchTO(url,ms)).text();}
-function setSource(key,label,ok,detail){
-  state.sourceStatus[key]={label,ok,detail,at:stampOf(Date.now())};
+function setSource(key,label,okOrStatus,detail,meta={}){
+  const status=okOrStatus===true?'ok':okOrStatus===false?'error':(okOrStatus||'degraded');
+  const prev=state.sourceStatus[key]||{};
+  const nowStr=stampOf(Date.now());
+  state.sourceStatus[key]={
+    label,
+    status,
+    ok:status==='ok',
+    detail,
+    at:nowStr,
+    lastSuccessAt:status==='ok'?nowStr:(prev.lastSuccessAt||null),
+    primarySource:meta.primarySource||prev.primarySource||label,
+    fallbackSource:meta.fallbackSource||prev.fallbackSource||null,
+    error:status==='error'?(meta.error||detail):null,
+  };
 }
 const FM=q=>fetchJson('https://api.finmindtrade.com/api/v4/data?'+q,20000).then(j=>{
   if(j.status!==200)throw new Error(j.msg||'FinMind 錯誤');return j.data||[];});
-const TVF='close,open,high,low,volume,change,change_abs,update_time,description,SMA5,SMA10,SMA20,SMA50,Stoch.K,Stoch.D,MACD.macd,MACD.signal,BB.upper,BB.lower,High.3M,Low.3M';
+const TVF='close,open,high,low,volume,change,change_abs,update_time,description,SMA5,SMA10,SMA20,Stoch.K,Stoch.D,MACD.macd,MACD.signal,BB.upper,BB.lower,High.3M,Low.3M';
 const tvQuote=sym=>fetchJson(`https://scanner.tradingview.com/symbol?symbol=${encodeURIComponent(sym)}&fields=${TVF}`,10000);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 /* 批量報價：全部卡片+夜盤期貨+風險代號一次 POST global/scan，避免約27個平行請求被限流全滅。
    Content-Type 必須 text/plain：該端點 CORS preflight 只允許 Referer,Accept，
    用 application/json 會觸發 preflight 被擋；text/plain 為簡單請求不需 preflight。 */
-const TV_COLS=['close','open','high','low','volume','change','change_abs','update_time','SMA5','SMA10','SMA20','SMA50','Stoch.K','Stoch.D','MACD.macd','MACD.signal','BB.upper','BB.lower','High.3M','Low.3M'];
+const TV_COLS=['close','open','high','low','volume','change','change_abs','update_time','SMA5','SMA10','SMA20','Stoch.K','Stoch.D','MACD.macd','MACD.signal','BB.upper','BB.lower','High.3M','Low.3M'];
 async function tvBatch(symbols){
   const tickers=[...new Set(symbols)];
   const r=await fetchTO('https://scanner.tradingview.com/global/scan?_='+Date.now(),12000,{
@@ -133,138 +147,23 @@ async function tvQuoteRetry(sym){
   try{return await tvQuote(sym);}
   catch(e){await sleep(800);return tvQuote(sym);} // 失敗重試1次（退避800ms）
 }
-/* ---------- session ---------- */
+/* ---------- session & contract (official TWSE calendar aware) ---------- */
 function sessionInfo(){
-  const tp=tpNow(),dow=tp.getDay(),mins=tp.getHours()*60+tp.getMinutes();
-  const weekday=dow>=1&&dow<=5;
-  const twOpen=weekday&&mins>=540&&mins<=810;               // 09:00-13:30
-  const futDay=weekday&&mins>=525&&mins<=825;               // 08:45-13:45
-  const night=(weekday&&mins>=900)||(dow>=2&&dow<=6&&mins<300); // 15:00-05:00
-  const stockNight=(weekday&&mins>=1045)||(dow>=2&&dow<=6&&mins<300); // 17:25-05:00
-  let label='已收盤';
-  if(twOpen)label='台股盤中';else if(futDay)label='台指期日盤';
-  else if(night)label='期貨夜盤';else if(weekday&&mins<540)label='開盤前';
-  else if(dow===0||dow===6)label='週末休市';
-  return {tp,dow,mins,weekday,twOpen,futDay,night,stockNight,label,today:tpDateStr(tp)};
+  return FC.sessionInfo(Date.now(),SNAP.calendar||null);
 }
 function nearContract(){
-  const tp=tpNow();let y=tp.getFullYear(),m=tp.getMonth()+1;
-  const thirdWed=(y,m)=>{let d=new Date(Date.UTC(y,m-1,1)),c=0;
-    while(true){if(d.getUTCDay()===3&&++c===3)return d;d=new Date(d.getTime()+864e5);}};
-  let exp=thirdWed(y,m);
-  const tpMs=Date.UTC(tp.getFullYear(),tp.getMonth(),tp.getDate(),tp.getHours(),tp.getMinutes());
-  if(tpMs>Date.UTC(y,m-1,exp.getUTCDate(),13,30)){m++;if(m>12){m=1;y++;}exp=thirdWed(y,m);}
-  return {y,m,ym:`${y}${String(m).padStart(2,'0')}`,expiry:exp.toISOString().slice(0,10),taifexCode:'ABCDEFGHIJKL'[m-1],
-    tvMonth:['F','G','H','J','K','M','N','Q','U','V','X','Z'][m-1]};
+  return FC.nearContract(Date.now(),SNAP.calendar||null);
 }
-/* ---------- indicators (port of original judge logic) ---------- */
-function sma(vals,p){const out=[];let s=0;for(let i=0;i<vals.length;i++){s+=vals[i]||0;
-  if(i>=p)s-=vals[i-p]||0;out.push(i>=p-1?s/p:null);}return out;}
-function ema(vals,p){const k=2/(p+1),out=[];let prev=vals[0]||0;
-  for(let i=0;i<vals.length;i++){const v=vals[i]??prev;prev=i===0?v:v*k+prev*(1-k);out.push(prev);}return out;}
-function indicators(bars){
-  const closes=bars.map(b=>b[4]);
-  const kArr=[],dArr=[];let kP=50,dP=50;
-  for(let i=0;i<bars.length;i++){
-    if(i<8){kArr.push(null);dArr.push(null);continue;}
-    let hh=-Infinity,ll=Infinity;
-    for(let j=i-8;j<=i;j++){hh=Math.max(hh,bars[j][2]);ll=Math.min(ll,bars[j][3]);}
-    const rsv=hh===ll?50:(closes[i]-ll)/(hh-ll)*100;
-    kP=2/3*kP+1/3*rsv;dP=2/3*dP+1/3*kP;kArr.push(kP);dArr.push(dP);
-  }
-  const e12=ema(closes,12),e26=ema(closes,26);
-  const dif=closes.map((_,i)=>e12[i]-e26[i]),dea=ema(dif,9);
-  const hist=dif.map((v,i)=>v-dea[i]);
-  return {ma5:sma(closes,5),ma10:sma(closes,10),ma20:sma(closes,20),ma60:sma(closes,60),
-    k:kArr,d:dArr,hist,closes};
-}
+/* ---------- indicators (delegated to FinanceCore) ---------- */
+const sma=(vals,p)=>FC.sma(vals,p);
+const ema=(vals,p)=>FC.ema(vals,p);
+const indicators=(bars,opts)=>FC.indicators(bars,opts);
 const lastOf=a=>a.length?a[a.length-1]:null, prevOf=a=>a.length>1?a[a.length-2]:null;
-function judge(bars,ind){
-  const close=lastOf(ind.closes)??0,ma5=lastOf(ind.ma5),ma10=lastOf(ind.ma10),ma20=lastOf(ind.ma20);
-  const prevMa5=prevOf(ind.ma5),k=lastOf(ind.k),d=lastOf(ind.d),pk=prevOf(ind.k),pd=prevOf(ind.d);
-  const hist=lastOf(ind.hist),ph=prevOf(ind.hist);
-  let arrangement='均線糾結';
-  if(ma5!=null&&ma10!=null&&ma20!=null){
-    if(ma5>ma10&&ma10>ma20)arrangement='多頭排列';
-    else if(ma5<ma10&&ma10<ma20)arrangement='空頭排列';
-    else if(close<ma20&&ma5<ma10)arrangement='空頭排列';
-    else if(close>ma20&&ma5>ma10)arrangement='多頭排列';
-  }
-  const bias20=ma20?(close-ma20)/ma20*100:null;
-  const reasons=[];let score=0;
-  if(ma20!=null){if(close>ma20){score+=1;reasons.push(`收盤在 MA20 之上（乖離 ${bias20.toFixed(1)}%）`);}
-    else{score-=1;reasons.push(`收盤在 MA20 之下（乖離 ${bias20.toFixed(1)}%）`);}}
-  if(arrangement==='多頭排列'){score+=1;reasons.push(`均線多頭排列（MA5 ${ma5.toFixed(1)}、MA10 ${ma10.toFixed(1)}、MA20 ${ma20.toFixed(1)}）`);}
-  else if(arrangement==='空頭排列'){score-=1;reasons.push(`均線空頭排列（MA5 ${ma5.toFixed(1)}、MA10 ${ma10.toFixed(1)}、MA20 ${ma20.toFixed(1)}）`);}
-  else reasons.push('MA5/10/20 糾結，無明確排列');
-  if(hist!=null){if(hist>0){score+=1;reasons.push('MACD 柱為正');}else if(hist<0){score-=1;reasons.push('MACD 柱為負');}}
-  if(k!=null&&d!=null){
-    if(k>d){score+=0.5;reasons.push(`KD 的 K(${k.toFixed(0)}) 在 D(${d.toFixed(0)}) 之上`);}
-    else{score-=0.5;reasons.push(`KD 的 K(${k.toFixed(0)}) 在 D(${d.toFixed(0)}) 之下`);}
-    score+=k>=50?0.5:-0.5;
-  }
-  const rating=score>=2?'偏多':score<=-2?'偏空':'中性';
-  const bull=[],bear=[];
-  if(k!=null&&d!=null&&pk!=null&&pd!=null){
-    if(k<40&&pk<=pd&&k>d)bull.push(`KD 低檔黃金交叉（K ${k.toFixed(0)} 上穿 D ${d.toFixed(0)}）`);
-    if(k>60&&pk>=pd&&k<d)bear.push(`KD 高檔死亡交叉（K ${k.toFixed(0)} 下穿 D ${d.toFixed(0)}）`);
-  }
-  if(hist!=null&&ph!=null){
-    if(ph<0&&hist>0)bull.push('MACD 柱由負轉正');
-    else if(ph<0&&hist<0&&hist>ph)bull.push('MACD 負柱縮小');
-    if(ph>0&&hist<0)bear.push('MACD 柱由正轉負');
-    else if(ph>0&&hist>0&&hist<ph)bear.push('MACD 正柱縮小');
-  }
-  if(ma5!=null&&prevMa5!=null){
-    const pc=prevOf(ind.closes);
-    if(pc!=null&&pc<=prevMa5&&close>ma5)bull.push('站回 MA5');
-    if(pc!=null&&pc>=prevMa5&&close<ma5)bear.push('跌破 MA5');
-  }
-  const signal=bull.length>=2&&bear.length>=2?'both':bull.length>=2?'bull':bear.length>=2?'bear':'none';
-  const signalText={bull:'多頭反轉',bear:'空頭反轉',both:'多空並存',none:'無顯著反轉信號'}[signal];
-  // Bollinger %B + 60d range
-  let pctB=null;
-  if(bars.length>=20){const w=ind.closes.slice(-20);const mean=w.reduce((a,b)=>a+b,0)/20;
-    const sd=Math.sqrt(w.reduce((a,b)=>a+(b-mean)**2,0)/20);
-    if(sd>0)pctB=(close-(mean-2*sd))/(4*sd);}
-  const w60=bars.slice(-60);
-  const hi60=Math.max(...w60.map(b=>b[2])),lo60=Math.min(...w60.map(b=>b[3]));
-  return {arrangement,bias20,rating,score,signal,signalText,reasons:[...reasons,...bull.map(s=>'多頭：'+s),...bear.map(s=>'空頭：'+s)],
-    ma5,ma10,ma20,ma60:lastOf(ind.ma60),k,d,hist,pctB,hi60,lo60};
-}
+const judge=(bars,ind)=>FC.judge(bars,ind);
 /* ---------- card data assembly ---------- */
-function judgeFromTv(q){
-  if(!q||q.close==null)return null;
-  const close=q.close,ma5=q.SMA5,ma10=q.SMA10,ma20=q.SMA20,ma60=q.SMA50;
-  const k=q['Stoch.K'],d=q['Stoch.D'];
-  const hist=q['MACD.macd']!=null&&q['MACD.signal']!=null?q['MACD.macd']-q['MACD.signal']:null;
-  if(ma20==null&&k==null&&hist==null)return null;
-  let arrangement='均線糾結';
-  if(ma5!=null&&ma10!=null&&ma20!=null){
-    if(ma5>ma10&&ma10>ma20)arrangement='多頭排列';
-    else if(ma5<ma10&&ma10<ma20)arrangement='空頭排列';
-    else if(close<ma20&&ma5<ma10)arrangement='空頭排列';
-    else if(close>ma20&&ma5>ma10)arrangement='多頭排列';
-  }
-  const bias20=ma20?(close-ma20)/ma20*100:null;
-  const reasons=[];let score=0;
-  if(ma20!=null){if(close>ma20){score+=1;reasons.push(`收盤在 MA20 之上（乖離 ${bias20.toFixed(1)}%）`);}
-    else{score-=1;reasons.push(`收盤在 MA20 之下（乖離 ${bias20.toFixed(1)}%）`);}}
-  if(arrangement==='多頭排列'){score+=1;reasons.push('均線多頭排列');}
-  else if(arrangement==='空頭排列'){score-=1;reasons.push('均線空頭排列');}
-  if(hist!=null){if(hist>0){score+=1;reasons.push('MACD 柱為正');}else if(hist<0){score-=1;reasons.push('MACD 柱為負');}}
-  if(k!=null&&d!=null){
-    if(k>d){score+=0.5;reasons.push(`KD K(${k.toFixed(0)}) > D(${d.toFixed(0)})`);}
-    else{score-=0.5;reasons.push(`KD K(${k.toFixed(0)}) < D(${d.toFixed(0)})`);}
-    score+=k>=50?0.5:-0.5;
-  }
-  const rating=score>=2?'偏多':score<=-2?'偏空':'中性';
-  const pctB=q['BB.upper']!=null&&q['BB.lower']!=null&&q['BB.upper']>q['BB.lower']?(close-q['BB.lower'])/(q['BB.upper']-q['BB.lower']):null;
-  reasons.push('來源 TradingView 即時技術指標（新加入標的无完整本地K線時採用）');
-  return {arrangement,bias20,rating,score,signal:'none',signalText:'無顯著反轉信號',reasons,
-    ma5,ma10,ma20,ma60,k,d,hist,pctB,hi60:q['High.3M']??q.high,lo60:q['Low.3M']??q.low};
-}
+const judgeFromTv=q=>FC.judgeFromTv(q);
 function initCardsFromSnap(){
+  const snapFetchedMs=SNAP.builtAt&&Number.isFinite(Date.parse(SNAP.builtAt))?Date.parse(SNAP.builtAt):null;
   for(const w of state.watch){
     const s=SNAP.cards[w.code]||{};
     const dayBarDate=s.bars?.at(-1)?.[0];
@@ -285,7 +184,9 @@ function initCardsFromSnap(){
     state.cards[w.code]={watch:w,bars:s.bars||[],quote:s.quote||null,futQuote:s.futQuote||null,
       inst:snapInst,news:s.news||[],bigHolder:s.bigHolder||null,exDiv:rawEx,
       etfNav:snapNav,quoteAt:initFrontAt,frontQuoteAt:initFrontAt,
-      quoteSource:s.quote?.source||(s.quote?'TradingView（快照）':(w.kind==='futures'?'日盤K線（快照）':null)),error:null,cross:null};
+      marketTimestamp:initFrontAt,fetchedAt:snapFetchedMs,
+      quoteSource:s.quote?.source||(s.quote?'TradingView（快照）':(w.kind==='futures'?'日盤K線（快照）':'歷史日線（快照）')),
+      error:null,cross:null,freshnessStatus:'RECENT',freshnessReason:''};
     deriveCard(w.code);
   }
   state.risk={...(SNAP.risk||{})};
@@ -300,45 +201,46 @@ function isNightStamp(q,kind){
 function deriveCard(code){
   const c=state.cards[code];if(!c)return;
   const w=c.watch;
-  // merge live quote into bars (today bar)
-  let bars=c.bars.map(b=>[...b]);
-  // TX front face is the day session; at night the futures quote belongs to
-  // the back face, so the front keeps the day close from bars.
   const ses0=sessionInfo();
   const txNightFront=w.kind==='futures'&&ses0.night&&isNightStamp(c.futQuote,'futures');
   let q=w.kind==='futures'?(txNightFront?(c.quote?.close!=null?c.quote:null):c.futQuote):c.quote;
   const taiexDate=w.kind==='futures'?state.cards['TAIEX']?.quoteDate:null;
-  const frontDate=q?.update_time?stampOf(q.update_time*1000).slice(0,10):(bars[bars.length-1]?.[0]||null);
+  const frontDate=q?.update_time?stampOf(q.update_time*1000).slice(0,10):(c.bars[c.bars.length-1]?.[0]||null);
   if(txNightFront&&taiexDate&&(!frontDate||frontDate<taiexDate)&&c.futQuote?.close!=null&&c.futQuote?.change_abs!=null){
     const dayRef=Math.round(c.futQuote.close-c.futQuote.change_abs);
     const tsMs=Date.parse(taiexDate+'T13:45:00+08:00');
     q={close:dayRef,open:null,high:null,low:null,volume:null,change:null,change_abs:null,ref_price:null,update_time:Math.round(tsMs/1000)};
-    c.frontQuoteAt=tsMs;c.quoteAt=tsMs;c.quoteSource='日盤結算基準（夜盤反推）';
+    c.frontQuoteAt=tsMs;c.quoteAt=tsMs;c.marketTimestamp=tsMs;c.quoteSource='日盤結算基準（夜盤反推）';
   }
-  if(q&&q.close!=null){
-    const qDate=q.update_time?stampOf(q.update_time*1000).slice(0,10):null;
-    const lastBar=bars[bars.length-1];
-    if(lastBar&&qDate&&qDate>lastBar[0]&&w.kind!=='fx'){
-      bars.push([qDate,q.open??q.close,q.high??q.close,q.low??q.close,q.close,q.volume??null]);
-    }else if(lastBar&&qDate===lastBar[0]){
-      lastBar[1]=q.open??lastBar[1];lastBar[2]=Math.max(lastBar[2],q.high??q.close);
-      lastBar[3]=Math.min(lastBar[3],q.low??q.close);lastBar[4]=q.close;
-      if(q.volume!=null)lastBar[5]=q.volume;
-    }else if(lastBar&&w.kind==='fx'){
-      lastBar[4]=q.close;lastBar[2]=Math.max(lastBar[2],q.high??q.close);lastBar[3]=Math.min(lastBar[3],q.low??q.close);
-    }
-  }
+  const qDate=q?.update_time?stampOf(q.update_time*1000).slice(0,10):null;
+  const bars=FC.mergeDailyAndLiveBar(c.bars,q,w.kind,qDate);
   c.barsEff=bars;
   c.ind=bars.length>=10?indicators(bars):null;
   c.judge=c.ind?judge(bars,c.ind):judgeFromTv(q);
   const lastBar=bars[bars.length-1],prevBar=bars[bars.length-2];
+  c.symbol=w.code;
   c.price=q?.close??lastBar?.[4]??null;
   c.prevClose=q&&q.change_abs!=null&&q.close!=null?q.close-q.change_abs:(q?.ref_price!=null?q.ref_price:(q&&q.change==null&&q.change_abs==null?null:(prevBar?.[4]??null)));
   c.change=c.price!=null&&c.prevClose!=null?c.price-c.prevClose:null;
   c.changePct=q?.change??(c.change!=null&&c.prevClose?c.change/c.prevClose*100:null);
   c.open=q?.open??lastBar?.[1]??null;c.high=q?.high??lastBar?.[2]??null;c.low=q?.low??lastBar?.[3]??null;
   c.volume=q?.volume??lastBar?.[5]??null;
-  c.quoteDate=q?.update_time?stampOf(q.update_time*1000).slice(0,10):lastBar?.[0]??null;
+  c.tradingDate=q?.update_time?stampOf(q.update_time*1000).slice(0,10):lastBar?.[0]??null;
+  c.quoteDate=c.tradingDate;
+  const mktTs=q?.update_time?q.update_time*1000:(c.marketTimestamp??(lastBar?.[0]?Date.parse(lastBar[0]+'T13:30:00+08:00'):null));
+  c.marketTimestamp=mktTs;
+  if(w.kind==='futures'&&txNightFront)c.frontQuoteAt=mktTs;
+  c.quoteAt=mktTs;
+  c.source=c.quoteSource||'';
+  const fresh=FC.classifyFreshness({
+    kind:w.kind,price:c.price,marketTimestamp:mktTs,
+    fetchedAt:c.fetchedAt||Date.now(),tradingDate:c.tradingDate,
+    session:ses0,lastTradingDate:latestRefDate(),error:c.error,
+    sessionType:(w.kind==='futures'&&txNightFront)?'day':'auto',
+  });
+  c.freshnessStatus=fresh.freshnessStatus;
+  c.freshnessReason=fresh.reason;
+  c.freshnessAgeSec=fresh.ageSec;
   c.checks=verifyCard(c);
 }
 function verifyCard(c){
@@ -359,12 +261,27 @@ function verifyCard(c){
     push('雙來源核對',diffPct<=tol?true:null,
       `${c.quoteSource||'主來源'} ${fmt(c.price,c.watch.dec)} vs ${c.cross.source} ${fmt(c.cross.price,c.watch.dec)}（${c.cross.time||''}），差 ${diffPct.toFixed(2)}%${diffPct>tol?'（時間差或延遲，標警告不硬判）':''}`);
   }else push('雙來源核對','info','第二來源暫不可用，僅採主來源（不計入異常）');
-  const intraday=ses.twOpen&&['stock','etf','index'].includes(c.watch.kind);
-  const refD=latestRefDate();
-  if(intraday)push('時效',c.quoteDate===ses.today,c.quoteDate===ses.today?`盤中報價日期 ${c.quoteDate}`:`⚠ 盤中但報價停在 ${c.quoteDate||'暫缺'}，非今日價`);
-  else{
-    const upToDate=Boolean(c.quoteDate&&refD&&c.quoteDate>=refD);
-    push('時效',upToDate?true:null,`報價時間 ${c.quoteAt?stampOf(c.quoteAt):(c.quoteDate||'暫缺')}${upToDate?'（非台股盤中，已達最新交易日）':'（非台股盤中，日期落後）'}`);
+  const fs=c.freshnessStatus||'UNAVAILABLE';
+  const isTxDayFront=c.watch.kind==='futures'&&ses.night&&isNightStamp(c.futQuote,'futures');
+  const intraday=(ses.twOpen&&['stock','etf','index'].includes(c.watch.kind))||(c.watch.kind==='futures'&&(ses.futDay||(ses.night&&!isTxDayFront)));
+  const okFresh=fs==='UNAVAILABLE'||c.error?false:(fs==='STALE'?(intraday?false:null):true);
+  push('時效（'+fs+'）',okFresh,
+    `狀態 ${fs}・成交時間 ${c.marketTimestamp?stampOf(c.marketTimestamp):(c.tradingDate||'暫缺')}・抓取 ${c.fetchedAt?stampOf(c.fetchedAt):'快照'}（${c.freshnessReason||''}）`);
+  if(isTxDayFront&&c.futQuote?.close!=null){
+    const nTs=c.futQuote.update_time?c.futQuote.update_time*1000:null;
+    const nDate=nTs?stampOf(nTs).slice(0,10):null;
+    const nf=FC.classifyFreshness({
+      kind:'futures',sessionType:'night',price:c.futQuote.close,
+      marketTimestamp:nTs,fetchedAt:c.fetchedAt||Date.now(),
+      tradingDate:nDate,session:ses,lastTradingDate:latestRefDate(),
+    });
+    push('夜盤時效（'+nf.freshnessStatus+'）',nf.freshnessStatus!=='UNAVAILABLE'&&nf.freshnessStatus!=='STALE',
+      `狀態 ${nf.freshnessStatus}・成交時間 ${nTs?stampOf(nTs):'暫缺'}（${nf.reason||''}）`);
+  }
+  if(c.watch.code==='TPEX'){
+    const t5=state.intraday5m?.['TPEX']||SNAP.intraday5m?.['TPEX'];
+    if(t5)push('TPEX 分時K完整度',t5.ohlcMode==='close-only'?null:true,
+      t5.ohlcMode==='close-only'?'僅有收盤價走勢（證交所 MIS 降級，無上下影線）':'真實 5分K OHLC（'+esc(t5.source||'')+'）');
   }
   if(c.judge&&c.judge.k!=null)push('KD 範圍',c.judge.k>=0&&c.judge.k<=100,`K ${c.judge.k.toFixed(1)}／D ${c.judge.d?.toFixed(1)}`);
   if(c.bigHolder)push('千張大戶範圍',c.bigHolder.pct>=0&&c.bigHolder.pct<=100,`${c.bigHolder.pct}%（${c.bigHolder.date}）`);
@@ -762,7 +679,8 @@ function cardFront(c){
   const w=c.watch,j=c.judge,ses=sessionInfo();
   const frontAt=w.kind==='futures'&&ses.night?c.frontQuoteAt:c.quoteAt;
   const frontTickSig=`${c.price??''}|${frontAt??''}|${state.lastQuoteCheckAt??''}`;
-  const stale=ses.twOpen&&['stock','etf','index'].includes(w.kind)&&c.quoteDate!==ses.today;
+  const freshSt=c.freshnessStatus||'UNAVAILABLE';
+  const stale=freshSt==='STALE'&&((ses.twOpen&&['stock','etf','index'].includes(w.kind))||(w.kind==='futures'&&(ses.futDay||ses.night)));
   const instLast=c.inst.at(-1);
   const etfNav=c.etfNav;
   const premium=etfNav&&c.price!=null?(c.price/etfNav.nav-1)*100:null;
@@ -775,8 +693,9 @@ function cardFront(c){
     ${state.editMode?`<button class="delbtn" data-del="${w.code}" aria-label="刪除 ${w.code} ${esc(w.name)}">✕</button>`:''}
     <h2><span class="drag-grip" title="拖曳可調整卡片順序">⠿</span><span class="dim num">${esc(w.code==='TAIEX'||w.code==='TPEX'||w.code==='USDTWD'?'':w.code)}</span> ${esc(w.name)}
       ${w.kind==='etf'?'<span class="pill">ETF</span>':''}</h2>
-    <div class="tiny dim">${stale?`<span style="color:var(--up);font-weight:800">⚠ 盤中非今日報價（停在 ${esc(c.quoteDate||'暫缺')}）</span>・`:''}
-      ${c.quoteAt?dateSpan(c.quoteDate,stampOf(c.quoteAt)):'<span class="date-stale">時間暫缺</span>'}・${esc(c.quoteSource||'快照')}${c.error?`・<span style="font-weight:600">${esc(c.error)}</span>`:''}</div>
+    <div class="tiny dim">${stale?`<span style="color:var(--up);font-weight:800">⚠ 盤中行情過時（${esc(c.freshnessReason||c.quoteDate||'暫缺')}）</span>・`:''}
+      <span class="fresh-tag" title="${esc(c.freshnessReason||'')}">${esc(freshSt)}</span>・
+      ${c.quoteAt?dateSpan(c.quoteDate,stampOf(c.quoteAt)):'<span class="date-stale">成交時間暫缺</span>'}・${esc(c.quoteSource||'快照')}${c.error?`・<span style="font-weight:600">${esc(c.error)}</span>`:''}</div>
     <div class="price num js-front-price ${dirClass(c.change)}" data-tick-sig="${esc(frontTickSig)}">${fmt(c.price,w.dec)}
       <span style="font-size:16px">${signed(c.change,w.dec)}（${signed(c.changePct,2)}%）</span></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">${ratingPill(j)}${signalPill(j)}
@@ -790,7 +709,7 @@ function cardFront(c){
       <div><span>MACD柱</span><span class="${dirClass(j?.hist)}">${j?fmt(j.hist,Math.abs(j.hist)<1?3:2):'暫缺'}</span></div>
       <div><span>MA排列</span><span>${j?.arrangement||'暫缺'}</span></div>
       <div><span>MA20乖離</span><span class="${dirClass(j?.bias20)}">${j?signed(j.bias20,1)+'%':'暫缺'}</span></div>
-      <div><span>60日高/低</span><span>${j?fmt(j.hi60,w.dec)+' / '+fmt(j.lo60,w.dec):'暫缺'}</span></div>
+      <div><span>60日高/低</span><span>${j&&j.hi60!=null?fmt(j.hi60,w.dec)+' / '+fmt(j.lo60,w.dec):'暫缺'}</span></div>
       <div><span>%B</span><span>${j&&j.pctB!=null?fmt(j.pctB,2):'暫缺'}</span></div>
       ${(w.kind==='stock'||w.kind==='etf')?`
       <div><span>外資/投信</span><span>${instLast?`${signed(instLast[1],0)} / ${signed(instLast[2],0)} 張`:'暫缺'}</span></div>
@@ -926,9 +845,10 @@ function renderCards(){
     <span>下跌 <b class="num ${dirClass(-1)}">${down}</b></span>
     <span>反轉信號 <b class="num">${sig}</b> 檔</span>
     <span class="small dim">${ses.label}・${state.lastQuoteAt?'最後更新 '+stampOf(state.lastQuoteAt):'快照 '+stampOf(Date.parse(SNAP.builtAt))}</span>`;
-  const stale=ses.twOpen?all.filter(c=>['stock','etf','index'].includes(c.watch.kind)&&c.quoteDate!==ses.today):[];
-  $('#stalebanner').innerHTML=stale.length?`<div class="alert" role="alert">⚠ 報價異常：${stale.length} 張卡停在舊價（${stale.map(c=>c.watch.code).join('、')}），非今日盤中價，請勿以舊價判斷。
-    <span class="sub">原因：${esc([...new Set(stale.map(c=>c.error).filter(Boolean))].join('；')||'來源尚未回傳今日價')}。系統依刷新間隔自動重試。</span></div>`:'';
+  const stale=ses.twOpen?all.filter(c=>['stock','etf','index'].includes(c.watch.kind)&&c.freshnessStatus==='STALE'):[];
+  const calWarn=ses.calendarStatus==='unconfirmed'?`<div class="alert" role="status">⚠ 交易日狀態待確認（${esc(ses.calendarReason||'缺少官方休市日曆')}），請先執行完整建置取得官方休市行事曆。</div>`:'';
+  $('#stalebanner').innerHTML=calWarn+(stale.length?`<div class="alert" role="alert">⚠ 報價異常：${stale.length} 張卡過時（${stale.map(c=>c.watch.code).join('、')}），非即時盤中價，請勿以舊價判斷。
+    <span class="sub">原因：${esc([...new Set(stale.map(c=>c.freshnessReason||c.error).filter(Boolean))].join('；')||'來源尚未回傳即時價')}。系統依刷新間隔自動重試。</span></div>`:'');
   const flippable=all.filter(c=>isFlippable(c.watch));
   const nightCount=flippable.filter(c=>state.flipped.has(c.watch.code)).length;
   const btn=$('#allnight');
@@ -996,11 +916,12 @@ function formatVol(v){
   return fmt(v,0);
 }
 function aggregateBars(code,tf){
-  const c=state.cards[code];if(!c)return {bars:[],source:'資料暫缺'};
+  const c=state.cards[code];if(!c)return {bars:[],source:'資料暫缺',closeOnly:false};
   if(tf==='5m'||tf==='15m'||tf==='60m'){
     const snap5=state.intraday5m?.[code]||SNAP.intraday5m?.[code];
     const raw=snap5?.bars||[];
-    if(!raw.length)return {bars:[],source:'此標的暫無 5分／15分／60分 資料（請確認中繼連線，或切換日K／週K／月K／即時TV圖）'};
+    if(!raw.length)return {bars:[],source:'此標的暫無 5分／15分／60分 資料（請確認中繼連線，或切換日K／週K／月K／即時TV圖）',closeOnly:false};
+    const isCloseOnly=snap5.ohlcMode==='close-only'||snap5.completeness==='close-only'||raw.every(r=>r[1]==null||r[2]==null||r[3]==null);
     const step=tf==='5m'?300:tf==='15m'?900:3600;
     const out=[];let cur=null;
     for(const r of raw){
@@ -1008,15 +929,22 @@ function aggregateBars(code,tf){
       const bSec=Math.floor((ts+28800)/step)*step-28800;
       if(!cur||cur.bSec!==bSec){
         const st=stampOf(bSec*1000);
-        cur={bSec,t:st.slice(0,16),label:st.slice(5,16),o,h,l,c:cl,v:v||0};
+        cur={bSec,t:st.slice(0,16),label:st.slice(5,16),o:isCloseOnly?null:o,h:isCloseOnly?null:h,l:isCloseOnly?null:l,c:cl,v:v||0};
         out.push(cur);
-      }else{cur.h=Math.max(cur.h,h);cur.l=Math.min(cur.l,l);cur.c=cl;cur.v+=(v||0);}
+      }else{
+        if(!isCloseOnly&&h!=null&&l!=null){
+          cur.h=cur.h!=null?Math.max(cur.h,h):h;
+          cur.l=cur.l!=null?Math.min(cur.l,l):l;
+        }
+        cur.c=cl;cur.v+=(v||0);
+      }
     }
     const at=snap5.fetchedAt?stampOf(Date.parse(snap5.fetchedAt)).slice(5,16):'';
-    return {bars:out,source:`${snap5.source||'即時 5分K'}${at?'（'+at+'）':''}`};
+    const compTag=isCloseOnly?'【僅收盤價走勢・非完整 OHLC】':'【真實 OHLC】';
+    return {bars:out,closeOnly:isCloseOnly,source:`${snap5.source||'即時 5分K'}${at?'（'+at+'）':''} ${compTag}`};
   }
   const daily=c.barsEff||[];
-  if(tf==='1d')return {bars:daily.map(b=>({t:b[0],label:b[0].slice(2),o:b[1],h:b[2],l:b[3],c:b[4],v:b[5]??null})),source:'日K：歷史K線 + 即時合併'};
+  if(tf==='1d')return {bars:daily.map(b=>({t:b[0],label:b[0].slice(2),o:b[1],h:b[2],l:b[3],c:b[4],v:b[5]??null})),closeOnly:false,source:'日K：歷史K線 + 即時合併'};
   const out=[],keyFn=tf==='1w'?isoWeekKey:(d=>d.slice(0,7));
   let curKey=null,cur=null;
   for(const b of daily){
@@ -1025,7 +953,7 @@ function aggregateBars(code,tf){
     if(k!==curKey){curKey=k;cur={t:b[0],label:tf==='1w'?k.slice(2):b[0].slice(0,7),o:b[1],h:b[2],l:b[3],c:b[4],v:b[5]||0};out.push(cur);}
     else{cur.t=b[0];if(tf==='1w')cur.label=b[0].slice(2);cur.h=Math.max(cur.h,b[2]);cur.l=Math.min(cur.l,b[3]);cur.c=b[4];cur.v+=(b[5]||0);}
   }
-  return {bars:out,source:`${tf==='1w'?'週K':'月K'}：由日K自動彙總`};
+  return {bars:out,closeOnly:false,source:`${tf==='1w'?'週K':'月K'}：由日K自動彙總`};
 }
 async function fetchLiveKline5m(code,force=false){
   const base=proxyBase();const c=state.cards[code];if(!base||!c)return false;
@@ -1043,9 +971,11 @@ async function fetchLiveKline5m(code,force=false){
         const mp=new Map();
         for(const b of prev)if(b[0]>=cutoff)mp.set(b[0],b);
         for(const b of j.bars)mp.set(b[0],b);
-        state.intraday5m['TX']={bars:[...mp.values()].sort((a,b)=>a[0]-b[0]),source:j.source||'台指期即時 5分K',fetchedAt:j.fetchedAt||new Date().toISOString()};
+        state.intraday5m['TX']={bars:[...mp.values()].sort((a,b)=>a[0]-b[0]),source:j.source||'台指期即時 5分K',
+          ohlcMode:j.ohlcMode||'ohlc',completeness:j.completeness||'complete',fetchedAt:j.fetchedAt||new Date().toISOString()};
       }else{
-        state.intraday5m[code]={bars:j.bars,source:j.source||'即時 5分K',fetchedAt:j.fetchedAt||new Date().toISOString()};
+        state.intraday5m[code]={bars:j.bars,source:j.source||'即時 5分K',
+          ohlcMode:j.ohlcMode||'ohlc',completeness:j.completeness||'complete',fetchedAt:j.fetchedAt||new Date().toISOString()};
       }
       state.intraday5mAt[code]=Date.now();
       return true;
@@ -1053,21 +983,8 @@ async function fetchLiveKline5m(code,force=false){
   }catch(e){}
   return false;
 }
-function klineIndicators(bars){
-  const closes=bars.map(b=>b.c),vols=bars.map(b=>b.v||0);
-  const ma={5:sma(closes,5),10:sma(closes,10),20:sma(closes,20),60:sma(closes,60),120:sma(closes,120)};
-  const vma={5:sma(vols,5),20:sma(vols,20)};
-  const k=[],d=[];let kp=50,dp=50;
-  for(let i=0;i<bars.length;i++){
-    if(i<8){k.push(null);d.push(null);continue;}
-    let hh=-Infinity,ll=Infinity;
-    for(let j=i-8;j<=i;j++){hh=Math.max(hh,bars[j].h);ll=Math.min(ll,bars[j].l);}
-    const rsv=hh===ll?50:(closes[i]-ll)/(hh-ll)*100;
-    kp=2/3*kp+1/3*rsv;dp=2/3*dp+1/3*kp;k.push(kp);d.push(dp);
-  }
-  const e12=ema(closes,12),e26=ema(closes,26);
-  const dif=closes.map((_,i)=>e12[i]-e26[i]),dea=ema(dif,9),hist=dif.map((v,i)=>v-dea[i]);
-  return {ma,vma,k,d,dif,dea,hist};
+function klineIndicators(bars,opts={}){
+  return FC.klineIndicators(bars,opts);
 }
 let detailChartCleanup=null,detailChartRefreshFn=null;
 function computeTechAnalysis(vis){
@@ -1230,8 +1147,14 @@ function mountKlineChart(host,code){
     if(!n){ohlcEl.innerHTML=`<span class="dim">${esc(dataset.source)}</span>`;masEl.innerHTML='';return;}
     const idx=st.hoverIdx!=null&&st.hoverIdx>=0&&st.hoverIdx<n?st.hoverIdx:n-1;
     const b=dataset.bars[idx],prev=idx>0?dataset.bars[idx-1]:null;
-    const chg=prev?b.c-prev.c:b.c-b.o,base=prev?prev.c:b.o,pct=base?chg/base*100:null;
-    ohlcEl.innerHTML=`<b>${esc(b.t)}</b>
+    const chg=prev?b.c-prev.c:(b.o!=null?b.c-b.o:null),base=prev?prev.c:b.o,pct=chg!=null&&base?chg/base*100:null;
+    ohlcEl.innerHTML=dataset.closeOnly
+      ?`<b>${esc(b.t)}</b>
+      <span>僅收盤價 <b class="${dirClass(chg)}">${fmt(b.c,w.dec)}</b></span>
+      ${chg!=null?`<span class="${dirClass(chg)}">${signed(chg,w.dec)}（${pct!=null?signed(pct,2)+'%':'—'}）</span>`:''}
+      <span>量 <b>${formatVol(b.v)}</b></span>
+      <span class="tiny dim" style="margin-left:auto">${esc(dataset.source)}</span>`
+      :`<b>${esc(b.t)}</b>
       <span>開 <b>${fmt(b.o,w.dec)}</b></span><span>高 <b class="${dirClass(1)}">${fmt(b.h,w.dec)}</b></span>
       <span>低 <b class="${dirClass(-1)}">${fmt(b.l,w.dec)}</b></span><span>收 <b class="${dirClass(chg)}">${fmt(b.c,w.dec)}</b></span>
       <span class="${dirClass(chg)}">${signed(chg,w.dec)}（${pct!=null?signed(pct,2)+'%':'—'}）</span>
@@ -1269,7 +1192,7 @@ function mountKlineChart(host,code){
     curPadR=padR;
     const {start,end,len}=sliceBounds();
     const vis=dataset.bars.slice(start,end);
-    const ta=anyLayer?computeTechAnalysis(vis):null;
+    const ta=anyLayer&&!dataset.closeOnly?computeTechAnalysis(vis):null;
     const gap=12;
     let p1H,p2Top,p2H,p3Top=0,p3H=0,p4Top=0,p4H=0;
     if(st.sub==='both'){
@@ -1290,9 +1213,11 @@ function mountKlineChart(host,code){
     const axisX=W-padR;
     let pMin=Infinity,pMax=-Infinity,hiIdx=0,loIdx=0,hiBar=-Infinity,loBar=Infinity;
     vis.forEach((b,i)=>{
-      pMax=Math.max(pMax,b.h);pMin=Math.min(pMin,b.l);
-      if(b.h>hiBar){hiBar=b.h;hiIdx=i;}
-      if(b.l<loBar){loBar=b.l;loIdx=i;}
+      const hiVal=dataset.closeOnly?b.c:(b.h??b.c);
+      const loVal=dataset.closeOnly?b.c:(b.l??b.c);
+      pMax=Math.max(pMax,hiVal);pMin=Math.min(pMin,loVal);
+      if(hiVal>hiBar){hiBar=hiVal;hiIdx=i;}
+      if(loVal<loBar){loBar=loVal;loIdx=i;}
       maCfg.forEach(({n})=>{if(st.mas[n]){const v=ind.ma[n][start+i];if(v!=null){pMax=Math.max(pMax,v);pMin=Math.min(pMin,v);}}});
     });
     if(ta){
@@ -1346,14 +1271,24 @@ function mountKlineChart(host,code){
       const yRef=Math.round(yP(ta.refPrice))+0.5;
       ctx.strokeStyle=colGold;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(padL,yRef);ctx.lineTo(axisX,yRef);ctx.stroke();
     }
-    // Layer 5: Candles & MA curves
-    vis.forEach((b,i)=>{
-      const x=cx(i),up=b.c>=b.o,col=up?colUp:colDown;
-      const yH=yP(b.h),yL=yP(b.l),yO=yP(b.o),yC=yP(b.c);
-      ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(Math.round(x)+0.5,yH);ctx.lineTo(Math.round(x)+0.5,yL);ctx.stroke();
-      const top=Math.min(yO,yC),bh=Math.max(1.5,Math.abs(yC-yO));
-      ctx.fillStyle=col;ctx.fillRect(x-cw/2,top,cw,bh);
-    });
+    // Layer 5: Candles (when real OHLC) OR Close-only Line (when closeOnly) & MA curves
+    if(dataset.closeOnly){
+      ctx.save();
+      ctx.strokeStyle=colText;ctx.lineWidth=2;ctx.beginPath();
+      vis.forEach((b,i)=>{const x=cx(i),y=yP(b.c);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+      ctx.stroke();
+      ctx.fillStyle=isDark?'rgba(56,189,248,0.12)':'rgba(14,165,233,0.10)';
+      ctx.lineTo(cx(vis.length-1),padT+p1H);ctx.lineTo(cx(0),padT+p1H);ctx.closePath();ctx.fill();
+      ctx.restore();
+    }else{
+      vis.forEach((b,i)=>{
+        const x=cx(i),up=b.c>=b.o,col=up?colUp:colDown;
+        const yH=yP(b.h),yL=yP(b.l),yO=yP(b.o),yC=yP(b.c);
+        ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(Math.round(x)+0.5,yH);ctx.lineTo(Math.round(x)+0.5,yL);ctx.stroke();
+        const top=Math.min(yO,yC),bh=Math.max(1.5,Math.abs(yC-yO));
+        ctx.fillStyle=col;ctx.fillRect(x-cw/2,top,cw,bh);
+      });
+    }
     maCfg.forEach(({n,color})=>{
       if(!st.mas[n])return;
       ctx.strokeStyle=color;ctx.lineWidth=1.35;ctx.beginPath();let started=false;
@@ -1550,11 +1485,11 @@ function mountKlineChart(host,code){
       wrapEl.innerHTML=`<iframe class="kchart-tv-frame" src="${esc(src)}" title="${esc(w.code)} TradingView 即時圖表" loading="lazy"></iframe>`;
       renderReadouts();return;
     }
-    canvas=null;dataset=aggregateBars(code,tf);ind=klineIndicators(dataset.bars);draw();
+    canvas=null;dataset=aggregateBars(code,tf);ind=klineIndicators(dataset.bars,{closeOnly:dataset.closeOnly});draw();
     if((tf==='5m'||tf==='15m'||tf==='60m')&&proxyBase()){
       fetchLiveKline5m(code).then(updated=>{
         if(updated&&document.body.contains(host)&&st.tf===tf){
-          canvas=null;dataset=aggregateBars(code,tf);ind=klineIndicators(dataset.bars);draw();
+          canvas=null;dataset=aggregateBars(code,tf);ind=klineIndicators(dataset.bars,{closeOnly:dataset.closeOnly});draw();
         }
       });
     }
@@ -1603,11 +1538,11 @@ function mountKlineChart(host,code){
     if(['5m','15m','60m'].includes(st.tf)&&proxyBase()){
       fetchLiveKline5m(code,true).then(updated=>{
         if(updated&&document.body.contains(host)&&['5m','15m','60m'].includes(st.tf)){
-          canvas=null;dataset=aggregateBars(code,st.tf);ind=klineIndicators(dataset.bars);draw();
+          canvas=null;dataset=aggregateBars(code,st.tf);ind=klineIndicators(dataset.bars,{closeOnly:dataset.closeOnly});draw();
         }
       });
     }else if(st.tf==='1d'){
-      canvas=null;dataset=aggregateBars(code,'1d');ind=klineIndicators(dataset.bars);draw();
+      canvas=null;dataset=aggregateBars(code,'1d');ind=klineIndicators(dataset.bars,{closeOnly:false});draw();
     }
   };
   detailChartCleanup=()=>{ro.disconnect();detailChartRefreshFn=null;};
@@ -1760,12 +1695,11 @@ function bubbleSVG(list,period='5'){
   ${Object.entries(qcol).map(([k,v])=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:99px;background:${v};opacity:.6"></i> ${k}</span>`).join('')}</div>`;
 }
 function expectedLatestTradeDay(){
-  const ses=sessionInfo(),tp=ses.tp;
+  const ses=sessionInfo(),tp=ses.tp,cal=SNAP.calendar||null;
   const mins=tp.getHours()*60+tp.getMinutes();
-  let d=new Date(Date.UTC(tp.getFullYear(),tp.getMonth(),tp.getDate()));
-  if(ses.weekday&&mins<930)d=new Date(d.getTime()-864e5);
-  while([0,6].includes(d.getUTCDay()))d=new Date(d.getTime()-864e5);
-  const ds=d.toISOString().slice(0,10);
+  const ds=FC.calendarCoversYear(tp.getFullYear(),cal)
+    ?FC.prevTradingDay(ses.today,cal,ses.isTradingDay===true&&mins>=930)
+    :(ses.spotTradingDate||ses.today);
   return state.sector?.latestDate&&state.sector.latestDate>ds?state.sector.latestDate:ds;
 }
 function renderSector(){
@@ -2518,11 +2452,18 @@ function renderVerify(){
     <p class="small dim" style="line-height:1.8">查核方法：主報價 TradingView 特定合約/上市櫃代號，雙來源以證交所 MI_INDEX 收盤價、ExchangeRate-API 匯率${hasRelay?'、Yahoo Finance（中繼）':''}交叉；個股容忍 0.5%、指數 0.2%、台匯 0.15%，時間差大時標警告不硬判。
     開高低/漲跌/乖離重算、KD 與大戶範圍、ETF 折溢價重算、盤中時效（非今日價醒目警示）。
     ${hasRelay?'目前透過即時中繼同步 ETF 預估淨值、期交所日盤/外資未平倉、5分K 與快訊。':'未設定即時中繼時，證交所/櫃買/期交所 MIS 與 ETF 淨值檔受瀏覽器 CORS 限制，改以建置快照呈現並標註日期。'}</p>
-    <h3>來源狀態</h3>
-    ${Object.values(state.sourceStatus).map(s=>`<div class="srcrow">
-      <span>${s.ok?'✓':'✕'} ${esc(s.label)}</span>
-      <span class="dim" style="text-align:right">${esc(s.detail||'')}・${esc(s.at)}</span></div>`).join('')
-      ||'<p class="dim small">來源狀態載入中…</p>'}
+    <h3>來源狀態（主來源 / 備援降級 / 最後成功時間）</h3>
+    ${Object.values(state.sourceStatus).map(s=>{
+      const icon=s.status==='ok'?'✓':(s.status==='degraded'?'△':'✕');
+      const col=s.status==='ok'?'var(--up)':(s.status==='degraded'?'#d97706':'var(--down)');
+      const subParts=[s.detail||''];
+      if(s.fallbackSource&&s.status!=='ok')subParts.push('替代：'+s.fallbackSource);
+      subParts.push('檢查 '+s.at);
+      if(s.lastSuccessAt)subParts.push('最後成功 '+s.lastSuccessAt);
+      return `<div class="srcrow">
+        <span><b style="color:${col}">${icon}</b> ${esc(s.label)}</span>
+        <span class="dim" style="text-align:right">${esc(subParts.filter(Boolean).join('・'))}</span></div>`;
+    }).join('')||'<p class="dim small">來源狀態載入中…</p>'}
     ${ms?`<h3>大盤統計（證交所 MI_INDEX 快照）</h3>
       ${ms.map(t=>`<div class="small"><b>${esc(t.title)}</b>
         <div class="tscroll"><table class="tbl"><tbody>
@@ -2590,18 +2531,37 @@ async function refreshQuotes(force=false){
       const c=state.cards[w.code];if(!c)continue;
       if(w.kind==='futures'){
         entries.push({sym:`TAIFEX:TXF${nc.tvMonth}${nc.y}`,card:w.code,
-          apply:q=>{c.futQuote={...q,symbol:`TXF${nc.tvMonth}${nc.y}`,contract:nc.ym,expiry:nc.expiry};
+          apply:q=>{
+            const incomingTs=q.update_time?q.update_time*1000:null;
+            const futIn={price:q.close,marketTimestamp:incomingTs,tradingDate:incomingTs?stampOf(incomingTs).slice(0,10):null};
+            const curFut=c.futQuote?{price:c.futQuote.close,marketTimestamp:c.futQuote.update_time?c.futQuote.update_time*1000:null,tradingDate:null}:null;
+            if(FC.shouldAcceptQuote(curFut,futIn)){
+              c.futQuote={...q,symbol:`TXF${nc.tvMonth}${nc.y}`,contract:nc.ym,expiry:nc.expiry};
+            }
+            const nowMs=Date.now();
             if(!isNightStamp(q,'futures')){
-              c.quote={...q,source:'TradingView 特定合約'};
-              c.frontQuoteAt=q.update_time?q.update_time*1000:Date.now();
-              c.quoteAt=c.frontQuoteAt;c.quoteSource='TradingView 特定合約';
+              const dayIn={price:q.close,marketTimestamp:incomingTs,tradingDate:incomingTs?stampOf(incomingTs).slice(0,10):null};
+              if(FC.shouldAcceptQuote(c,dayIn)){
+                c.quote={...q,source:'TradingView 特定合約'};
+                c.frontQuoteAt=incomingTs;
+                c.quoteAt=incomingTs;c.marketTimestamp=incomingTs;c.fetchedAt=nowMs;
+                c.quoteSource='TradingView 特定合約';
+              }
+            }else{
+              c.fetchedAt=nowMs;
             }
             c.error=null;},
           onFail:e=>{c.error=failMsg(e);}});
       }else if(w.tv){
         entries.push({sym:w.tv,card:w.code,
-          apply:q=>{c.quote=q;c.quoteAt=q.update_time?q.update_time*1000:Date.now();
-            c.quoteSource='TradingView';c.error=null;},
+          apply:q=>{
+            const incomingTs=q.update_time?q.update_time*1000:null;
+            const inc={price:q.close,marketTimestamp:incomingTs,tradingDate:incomingTs?stampOf(incomingTs).slice(0,10):null};
+            if(FC.shouldAcceptQuote(c,inc)){
+              c.quote=q;c.quoteAt=incomingTs;c.marketTimestamp=incomingTs;c.fetchedAt=Date.now();
+              c.quoteSource='TradingView';
+            }
+            c.error=null;},
           onFail:e=>{c.error=failMsg(e);}});
       }
       const night=NIGHT_MAP[w.code];
@@ -2654,9 +2614,11 @@ async function refreshQuotes(force=false){
         fetchJson(`${base}/api/tx-day?contract=${encodeURIComponent(cCode)}`,8000).then(j=>{
           if(j?.found&&j.close!=null&&state.cards['TX']){
             const txc=state.cards['TX'];
-            if(!txc.quote?.date||j.date>=txc.quote.date){
+            const incTs=j.update_time?j.update_time*1000:null;
+            const curFrontTs=txc.frontQuoteAt??txc.marketTimestamp;
+            if(!txc.quote?.date||j.date>txc.quote.date||(j.date===txc.quote.date&&(!incTs||!curFrontTs||incTs>=curFrontTs))){
               txc.quote=j;
-              if(j.update_time){txc.frontQuoteAt=j.update_time*1000;if(sessionInfo().night){txc.quoteAt=txc.frontQuoteAt;txc.quoteSource=j.source||'期交所日盤';}}
+              if(incTs){txc.frontQuoteAt=incTs;if(sessionInfo().night){txc.quoteAt=incTs;txc.marketTimestamp=incTs;txc.fetchedAt=Date.now();txc.quoteSource=j.source||'期交所日盤';}}
             }
             const bars=txc.bars||[];
             const row=[j.date,j.open??j.close,j.high??j.close,j.low??j.close,j.close,j.volume??null];
@@ -2709,7 +2671,7 @@ async function crossCheck(){
   // Relay Yahoo Finance check if Cloudflare Worker configured
   const base=proxyBase();
   if(base){
-    const ymap={'TAIEX':'^TWII','2330':'2330.TW','0050':'0050.TW','TPEX':'^TWOII'};
+    const ymap={'TAIEX':'^TWII','2330':'2330.TW','0050':'0050.TW'};
     let yOk=0;
     await Promise.allSettled(Object.entries(ymap).map(async([code,sym])=>{
       if(!state.cards[code])return;
@@ -2731,15 +2693,20 @@ async function refreshFull(){
   const ses=sessionInfo();
   const start=new Date(Date.now()-200*864e5).toISOString().slice(0,10);
   // Single probe cached 5m on 403/rate-limit to avoid repeating failed FinMind requests
-  let fmOk=false;
+  let fmOk=false,fmErr=null;
   if(Date.now()>=finmindBlockedUntil){
     try{
       const probe=await FM(`dataset=TaiwanStockPrice&data_id=2330&start_date=${new Date(Date.now()-10*864e5).toISOString().slice(0,10)}`);
-      fmOk=Array.isArray(probe);
-    }catch(e){fmOk=false;finmindBlockedUntil=Date.now()+300000;}
+      fmOk=Array.isArray(probe)&&probe.length>0;
+      if(!fmOk)fmErr='回傳空陣列或非預期格式';
+    }catch(e){fmOk=false;fmErr=e.message||'連線失敗';finmindBlockedUntil=Date.now()+300000;}
+  }else{
+    fmErr='冷卻中（先前 HTTP 403／限流）';
   }
   if(!fmOk){
-    setSource('finmind','FinMind 公開額度',true,'匿名端點目前 403/限流，自動改以證交所公開端點與中繼刷新（不洗版錯誤）');
+    setSource('finmind','FinMind 公開額度',proxyBase()?'degraded':'error',
+      `${fmErr||'不可用'}，已降級改以證交所公開端點${proxyBase()?'與中繼':''}刷新`,
+      {primarySource:'FinMind API v4',fallbackSource:'證交所公開端點'+(proxyBase()?' + Cloudflare Worker':''),error:fmErr});
   }
   const jobs=[];
   if(fmOk){
@@ -3117,7 +3084,7 @@ async function addStock(r){
   const tdccHit=Array.isArray(state.tdcc)?state.tdcc.find(x=>String(x['證券代號']).trim()===w.code&&x['持股分級']==='15'):null;
   const bigHolder=tdccHit?{pct:num(tdccHit['占集保庫存數比例%']),date:tdccHit['資料日期']||tdccHit['\ufeff資料日期']}:null;
   state.cards[w.code]={watch:w,bars:[],quote:null,futQuote:null,inst:snapInst,news:[],
-    bigHolder,exDiv:null,etfNav:snapNav,quoteAt:null,quoteSource:null,error:'載入中…',cross:null};
+    bigHolder,exDiv:null,etfNav:snapNav,quoteAt:null,marketTimestamp:null,fetchedAt:null,quoteSource:null,error:'載入中…',cross:null,freshnessStatus:'UNAVAILABLE',freshnessReason:'載入中'};
   deriveCard(w.code);renderCards();
   $('#drawer').innerHTML='';
   toast(NIGHT_MAP[w.code]
@@ -3132,9 +3099,10 @@ async function addUsStock(code){
       if(q&&q.close!=null){
         const w={code,name:q.description||code,kind:'us',tv:`${ex}:${code}`,dec:2};
         state.watch.push(w);saveWatch();
+        const mktTs=q.update_time?q.update_time*1000:null;
         state.cards[code]={watch:w,bars:[],quote:q,futQuote:null,inst:[],news:[],
-          bigHolder:null,exDiv:null,etfNav:null,quoteAt:q.update_time?q.update_time*1000:Date.now(),
-          quoteSource:'TradingView',error:null,cross:null};
+          bigHolder:null,exDiv:null,etfNav:null,quoteAt:mktTs,marketTimestamp:mktTs,fetchedAt:Date.now(),
+          quoteSource:'TradingView',error:null,cross:null,freshnessStatus:'RECENT',freshnessReason:''};
         deriveCard(code);renderCards();$('#drawer').innerHTML='';
         toast(`已加入美股 ${code}`);
         await refreshFull();return;

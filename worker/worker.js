@@ -44,34 +44,56 @@ function addDaysYmd(ymdStr, delta) {
   return dt.toISOString().slice(0, 10);
 }
 
+// Official TWSE holiday schedule (2026-2027) for TAIFEX expiry deferral
+const TW_HOLIDAYS = new Set([
+  '2026-01-01','2026-02-12','2026-02-13','2026-02-15','2026-02-16','2026-02-17','2026-02-18','2026-02-19','2026-02-20',
+  '2026-02-27','2026-02-28','2026-04-03','2026-04-04','2026-04-05','2026-04-06','2026-05-01','2026-06-19','2026-09-25',
+  '2026-09-28','2026-10-09','2026-10-10','2026-10-25','2026-10-26','2026-12-25',
+  '2027-01-01','2027-02-02','2027-02-03','2027-02-04','2027-02-05','2027-02-06','2027-02-07','2027-02-08','2027-02-09',
+  '2027-02-10','2027-02-28','2027-03-01','2027-04-04','2027-04-05','2027-04-06','2027-04-30','2027-05-01','2027-06-09',
+  '2027-09-15','2027-09-28','2027-10-10','2027-10-11','2027-10-25','2027-12-24','2027-12-25','2027-12-31',
+]);
+
+function isTwTradingDay(ymd) {
+  const dow = new Date(`${ymd}T00:00:00Z`).getUTCDay();
+  if (dow === 0 || dow === 6) return false;
+  return !TW_HOLIDAYS.has(ymd);
+}
+
 function nearContract() {
   const tp = tpNowParts();
   let y = tp.year;
   let m = tp.month;
-  const thirdWed = (yy, mm) => {
+  const expiryYmd = (yy, mm) => {
     let dt = new Date(Date.UTC(yy, mm - 1, 1));
     let cnt = 0;
     while (true) {
-      if (dt.getUTCDay() === 3 && ++cnt === 3) return dt;
+      if (dt.getUTCDay() === 3 && ++cnt === 3) break;
       dt = new Date(dt.getTime() + 864e5);
     }
+    let ymd = dt.toISOString().slice(0, 10);
+    for (let i = 0; i < 30 && !isTwTradingDay(ymd); i++) {
+      ymd = addDaysYmd(ymd, 1);
+    }
+    return ymd;
   };
-  let exp = thirdWed(y, m);
+  let expYmd = expiryYmd(y, m);
+  const [ey, em, ed] = expYmd.split('-').map(Number);
   const tpUtc = Date.UTC(tp.year, tp.month - 1, tp.day, tp.hour, tp.minute);
-  if (tpUtc > Date.UTC(y, m - 1, exp.getUTCDate(), 13, 30)) {
+  if (tpUtc > Date.UTC(ey, em - 1, ed, 13, 30)) {
     m += 1;
     if (m > 12) {
       m = 1;
       y += 1;
     }
-    exp = thirdWed(y, m);
+    expYmd = expiryYmd(y, m);
   }
   const taifexCode = 'ABCDEFGHIJKL'[m - 1];
   return {
     y,
     m,
     ym: `${y}${String(m).padStart(2, '0')}`,
-    expiry: exp.toISOString().slice(0, 10),
+    expiry: expYmd,
     taifexCode,
     taifexSym: `TXF${taifexCode}${String(y).slice(-1)}`,
   };
@@ -315,7 +337,7 @@ async function handleKline5m(url) {
     }
     const bars = [...merged.values()].sort((a, b) => a[0] - b[0]);
     if (bars.length) {
-      return { code: 'TX', source: '期交所 MIS 即時 5分K', fetchedAt, bars };
+      return { code: 'TX', source: '期交所 MIS 即時 5分K', ohlcMode: 'ohlc', completeness: 'complete', fetchedAt, bars };
     }
     // Fallback when TAIFEX MIS blocks Cloudflare edge IPs (HTTP 520): Cnyes live TXF 5m history
     const cRes = await fetchWithTimeout(
@@ -340,25 +362,74 @@ async function handleKline5m(url) {
       ]);
     }
     cBars.sort((a, b) => a[0] - b[0]);
-    return { code: 'TX', source: '鉅亨網 台指期即時 5分K', fetchedAt, bars: cBars };
+    return { code: 'TX', source: '鉅亨網 台指期即時 5分K', ohlcMode: 'ohlc', completeness: 'complete', fetchedAt, bars: cBars };
   }
 
   if (code === 'TPEX') {
+    // Primary: Cnyes OTC01 true 5-minute OHLC bars (never fabricate OHLC from close-only ticks)
+    try {
+      const cRes = await fetchWithTimeout(
+        'https://ws.api.cnyes.com/ws/api/v1/charting/history?symbol=TWS:OTC01:INDEX&resolution=5&quote=1',
+        { headers: { Referer: 'https://www.cnyes.com/' } },
+        8000,
+      );
+      const cj = await cRes.json();
+      const d = cj?.data || {};
+      const ts = d.t || [], os = d.o || [], hs = d.h || [], ls = d.l || [], cs = d.c || [], vs = d.v || [];
+      const ohlcBars = [];
+      for (let i = 0; i < ts.length; i++) {
+        const t = ts[i], o = os[i], h = hs[i], l = ls[i], c = cs[i];
+        if (t == null || o == null || h == null || l == null || c == null) continue;
+        if (!Number.isFinite(o) || !Number.isFinite(h) || !Number.isFinite(l) || !Number.isFinite(c)) continue;
+        ohlcBars.push([
+          Math.round(t),
+          Math.round(o * 100) / 100,
+          Math.round(h * 100) / 100,
+          Math.round(l * 100) / 100,
+          Math.round(c * 100) / 100,
+          Math.round(vs[i] ?? 0),
+        ]);
+      }
+      ohlcBars.sort((a, b) => a[0] - b[0]);
+      if (ohlcBars.length) {
+        return {
+          code: 'TPEX',
+          source: '鉅亨網 櫃買指數真實 5分K',
+          ohlcMode: 'ohlc',
+          completeness: 'complete',
+          fetchedAt,
+          bars: ohlcBars,
+        };
+      }
+    } catch (e) { /* fall through to close-only MIS fallback */ }
+
     const res = await fetchWithTimeout('https://mis.twse.com.tw/stock/api/getChartOhlcStatis.jsp?ex=otc&ch=o00.tw&fqy=1', {
       headers: { Referer: 'https://mis.twse.com.tw/stock/index.jsp' },
     }, 8000);
     const j = await res.json();
     const arr = j?.ohlcArray || [];
-    const pts = [];
+    const buckets = new Map();
     for (const r of arr) {
       const tMs = Number(r.t);
       const c = twNum(r.c);
       const s = twNum(r.s) ?? 0;
       if (!Number.isFinite(tMs) || c == null) continue;
-      pts.push([Math.round(tMs / 1000), c, c, c, c, s]);
+      const tsSec = Math.round(tMs / 1000);
+      const bSec = Math.floor((tsSec + 28800) / 300) * 300 - 28800;
+      const prev = buckets.get(bSec);
+      const rc = Math.round(c * 100) / 100;
+      if (!prev) buckets.set(bSec, [bSec, null, null, null, rc, Math.round(s)]);
+      else { prev[4] = rc; prev[5] += Math.round(s); }
     }
-    const bars = resample1mTo5m(pts, 2);
-    return { code: 'TPEX', source: '證交所 MIS 即時 5分K', fetchedAt, bars };
+    const bars = [...buckets.values()].sort((a, b) => a[0] - b[0]);
+    return {
+      code: 'TPEX',
+      source: '證交所 MIS 櫃買分時（僅收盤價，非完整 OHLC）',
+      ohlcMode: 'close-only',
+      completeness: 'close-only',
+      fetchedAt,
+      bars,
+    };
   }
 
   const ymap = { TAIEX: '^TWII', USDTWD: 'TWD=X' };
@@ -392,7 +463,7 @@ async function handleKline5m(url) {
     const v = vols[i] != null && Number.isFinite(vols[i]) ? vols[i] : 0;
     bars.push([Math.round(t), roundDec(o), roundDec(h), roundDec(l), roundDec(c), Math.round(v)]);
   }
-  return { code, source: 'Yahoo Finance 即時 5分K', fetchedAt, bars };
+  return { code, source: 'Yahoo Finance 即時 5分K', ohlcMode: 'ohlc', completeness: 'complete', fetchedAt, bars };
 }
 
 async function fetchYahooDaily(ys, dec) {

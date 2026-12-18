@@ -8,13 +8,14 @@ from snapshot_fetcher import (
     fetch_etf_details, fetch_etf_nav, fetch_flash_snapshot,
     fetch_index_fx_daily_bars, fetch_intraday_5m, fetch_night_prev,
     fetch_taifex_foreign_oi, fetch_taifex_tx_day, fetch_tv_batch,
-    fetch_twse_close_all, fetch_twse_exdiv, fetch_twse_margin,
+    fetch_tw_trading_calendar, fetch_twse_close_all, fetch_twse_exdiv, fetch_twse_margin,
     fetch_twse_market_stats, fetch_twse_qfiis, fetch_twse_t86,
     fetch_watch_news, near_contract, rebuild_sector_exact_20d,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE_SNAP_FILE = ROOT / "data" / "base_snap.json"
+CALENDAR_CACHE_FILE = ROOT / "data" / "tw_calendar.json"
 HANDOFF_HTML = Path(r"G:\ai\stock-dashboard-handoff\公開版-index.html")
 PRIVATE_UNIQUE = ["43755", "43,755", "移動保本線 11.15", "權值市值型 ETF"]
 PRIVATE_NUMBERS = ["43755", "43,755", "8.67", "91.25", "10.94", "11.15"]
@@ -24,6 +25,11 @@ def load_base_snap() -> dict:
     if BASE_SNAP_FILE.exists():
         snap = json.loads(BASE_SNAP_FILE.read_text(encoding="utf-8"))
         snap["nightMap"] = DEFAULT_NIGHT_MAP
+        if not snap.get("calendar") and CALENDAR_CACHE_FILE.exists():
+            try:
+                snap["calendar"] = json.loads(CALENDAR_CACHE_FILE.read_text(encoding="utf-8"))
+            except Exception:
+                pass
         return snap
     txt = HANDOFF_HTML.read_text(encoding="utf-8")
     m = re.search(r"const SNAP = (\{.*?\});\nconst DEFAULT_WATCH", txt, re.S)
@@ -36,6 +42,9 @@ def load_base_snap() -> dict:
 
 def refresh_snap(snap: dict) -> dict:
     snap["builtAt"] = dt.datetime.now(TZ_TP).isoformat()
+    cal = fetch_tw_trading_calendar(cache_file=CALENDAR_CACHE_FILE)
+    snap["calendar"] = cal
+    nc = near_contract(cal=cal)
     try:
         dir_rows = fetch_directory()
         if dir_rows:
@@ -170,7 +179,6 @@ def refresh_snap(snap: dict) -> dict:
     except Exception:
         pass
     try:
-        nc = near_contract()
         tv_map = {"TAIEX": "TWSE:IX0001", "TPEX": "TPEX:IX0043", "USDTWD": "FX_IDC:USDTWD"}
         for code, c in snap.get("cards", {}).items():
             if code not in tv_map and code != "TX":
@@ -193,7 +201,7 @@ def refresh_snap(snap: dict) -> dict:
     except Exception:
         pass
     try:
-        tx_day = fetch_taifex_tx_day(near_contract())
+        tx_day = fetch_taifex_tx_day(nc)
         if tx_day and "TX" in snap.get("cards", {}):
             tx_card = snap["cards"]["TX"]
             tx_card["quote"] = tx_day
@@ -274,7 +282,7 @@ def refresh_snap(snap: dict) -> dict:
     except Exception:
         pass
     try:
-        np_live = fetch_night_prev(near_contract())
+        np_live = fetch_night_prev(nc)
         if np_live:
             snap["nightPrev"] = np_live
     except Exception:
@@ -304,18 +312,24 @@ def assert_public_privacy(html: str) -> None:
         raise AssertionError("Public config must have mode=public and defaultPortfolio=null")
 
 
-def build_target(target: str, snap: dict, proxy_url: str = "", out_path: Path | None = None) -> Path:
+def build_target(target: str, snap: dict, proxy_url: str = "", out_path: Path | None = None, portfolio_override: dict | None = None) -> Path:
     tpl = (ROOT / "frontend" / "template.html").read_text(encoding="utf-8")
     css = (ROOT / "frontend" / "styles.css").read_text(encoding="utf-8")
+    core_js = (ROOT / "frontend" / "finance_core.js").read_text(encoding="utf-8")
     js = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8")
     is_priv = target == "private"
+    priv_file = ROOT / "data" / "private_portfolio.json"
+    if is_priv:
+        default_portfolio = portfolio_override if portfolio_override is not None else json.loads(priv_file.read_text(encoding="utf-8"))
+    else:
+        default_portfolio = None
     cfg = {
         "mode": target,
         "title": "台灣股票儀表板（私人版）" if is_priv else "台灣股票儀表板",
         "storageKey": f"tw-stock-dashboard-{target}-v2",
         "portfolioStorageKey": f"tw-stock-portfolio-{target}-v2",
         "scenarioLockStorageKey": "tw-stock-scenario-locks-v2" if is_priv else None,
-        "defaultPortfolio": json.loads((ROOT / "data" / "private_portfolio.json").read_text(encoding="utf-8")) if is_priv else None,
+        "defaultPortfolio": default_portfolio,
         "enableScenarioLock": is_priv,
         "enableLatestJsonImport": is_priv,
         "defaultPortfolioOpen": is_priv,
@@ -325,6 +339,7 @@ def build_target(target: str, snap: dict, proxy_url: str = "", out_path: Path | 
                .replace("<!--INLINE_CSS-->", f"<style>\n{css}\n</style>")
                .replace("<!--INLINE_CONFIG-->", f"<script>window.__DASHBOARD_CONFIG__ = {json.dumps(cfg, ensure_ascii=False)};</script>")
                .replace("<!--INLINE_SNAP-->", f"<script>window.__DASHBOARD_SNAP__ = {json.dumps(snap, ensure_ascii=False)};</script>")
+               .replace("<!--INLINE_CORE_JS-->", f"<script>\n{core_js}\n</script>")
                .replace("<!--INLINE_JS-->", f"<script>\n{js}\n</script>"))
     if not is_priv:
         assert_public_privacy(html)
