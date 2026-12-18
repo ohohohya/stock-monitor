@@ -514,6 +514,41 @@ const MODEL={version:1,calibratedAt:'2026-12-15',trainStart:'2019-01-02',trainEn
      [0.154,-0.016,-0.138],[-0.116,-0.067,0.182],[-0.03,0.171,-0.141]],
   b:[-0.309,0.695,-0.386],alpha:0.1,
   oos:{period:'2022–2026',n:1186,acc:57.8,baseAcc:45.7,brier:0.531,baseBrier:0.653}};
+const P3B_VALIDATION_REF={
+  verifiedAt:'2026-12-18',
+  dataCutoff:'2026-12-18',
+  horizon:'Asia/Taipei 08:30 盤前 → 下一個台股交易日收盤（盤中重算無盤中歷史回測驗證）',
+  statusLabel:'尚未完成正式模型驗證',
+  statusText:'歷史 Walk-Forward 回測結果，尚未完成正式模型驗證。',
+  calibrationPassed:false,
+  v1ClaimedOosNote:'原 MODEL.oos（2022–2026, n=1186, Acc 57.8%, Brier 0.531）無原始訓練程式與資料可重現，且 trainEnd=2026-12-11 與宣稱測試期重疊，維持未驗證。',
+  overconfidence:{
+    period:'2026 Final Holdout（N=233）',
+    bin:'70%–80%',
+    meanPredPct:74.56,
+    observedHitPct:48.78,
+    count:41,
+  },
+  wfPeriod:'2022–2025（N=970）',
+  holdoutPeriod:'2026 Final Holdout（N=233，2026-01-02～2026-12-18）',
+  models:[
+    {name:'原有 V1 凍結模型 (18F 重建)',role:'目前介面推論主模型（含樣本重疊疑慮）',
+      wf:{n:970,acc:61.34,balAcc:55.09,brier:0.5014,logLoss:0.8285},
+      ho:{n:233,acc:55.79,balAcc:54.67,brier:0.5313,logLoss:0.8624}},
+    {name:'P3-B Candidate 18F（研究對照）',role:'嚴格 expanding 回測（未替換 V1）',
+      wf:{n:970,acc:57.11,balAcc:48.56,brier:0.5339,logLoss:0.8704},
+      ho:{n:233,acc:55.79,balAcc:54.39,brier:0.5587,logLoss:0.9096}},
+    {name:'P3-B Candidate 12F（研究對照）',role:'僅 A 類 12 特徵（不含夜盤/籌碼）',
+      wf:{n:970,acc:52.37,balAcc:41.99,brier:0.5788,logLoss:0.9482},
+      ho:{n:233,acc:52.79,balAcc:48.36,brier:0.5799,logLoss:0.9482}},
+    {name:'簡單基準：Expanding Base-Rate',role:'僅依歷史基準機率（Majority Acc 同此）',
+      wf:{n:970,acc:47.32,balAcc:33.33,brier:0.6424,logLoss:1.0641},
+      ho:{n:233,acc:40.77,balAcc:33.33,brier:0.6714,logLoss:1.1038}},
+    {name:'簡單基準：SOX 單因子邏輯迴歸',role:'只用美股費半報酬率',
+      wf:{n:970,acc:50.93,balAcc:39.11,brier:0.5866,logLoss:0.9628},
+      ho:{n:233,acc:48.93,balAcc:44.52,brier:0.5956,logLoss:0.9786}},
+  ],
+};
 const FEATURES=[['txNight','台指期夜盤漲跌','%'],['txSpreadSpot','台指期夜盤相對現貨收盤價差','%'],
   ['cdfNight','台積電期貨夜盤漲跌','%'],['soxRet','費城半導體漲跌','%'],
   ['adrGap','台積電ADR換算溢價（相對現股昨收）','%'],['vixRet','VIX 漲跌','%'],['vixLevel','VIX 水準',''],
@@ -522,11 +557,12 @@ const FEATURES=[['txNight','台指期夜盤漲跌','%'],['txSpreadSpot','台指�
   ['instTotal','三大法人買賣超合計（上市）','億'],['tnxBp','美債10年殖利率日變化','bp'],
   ['bias20','加權 MA20 乖離','%'],['ret5','加權近5日漲跌','%'],['volRatioPrev','加權昨日量比（對20日均量）','倍'],
   ['realVol20','加權20日波動（日報酬標準差）','%']];
-function scenarioFactors(){
+function scenarioFactors(ses = sessionInfo()){
   const tx=state.cards['TX'],taiex=state.cards['TAIEX'],tsmc=state.cards['2330'],fx=state.cards['USDTWD'];
   const nq=tx?.futQuote,cdf=tsmc?.futQuote;
-  const v={};
+  const v={};const meta={};
   const ncNow=nearContract();
+  const isSessionClosed=Boolean(ses.calendarStatus==='confirmed'&&ses.isTradingDay===true&&ses.mins>=815);
   const pickNightRow=(code)=>{
     const p=SNAP.nightPrev?.[code];
     const aftList=Array.isArray(p?.after)?p.after:(p?.after?[p.after]:[]);
@@ -550,7 +586,21 @@ function scenarioFactors(){
   v.cdfNight=isNightStamp(cdf,'stock')?cdf.change:prevNightChange('CDF');
   v.soxRet=state.risk.sox?.change??null;
   const tsm=state.risk.tsm;
-  v.adrGap=tsm&&fx?.price&&tsmc?.prevClose?((tsm.close*fx.price/5)/tsmc.prevClose-1)*100:null;
+  const completed2330=(tsmc?.bars||[]).filter(b=>Array.isArray(b)&&b[0]&&b[4]!=null&&(isSessionClosed?b[0]<=ses.today:b[0]<ses.today)).sort((a,b)=>a[0].localeCompare(b[0])).at(-1);
+  let tsmcCompleted=completed2330?{completedClose:completed2330[4],date:completed2330[0],marketTimestampMs:Date.parse(completed2330[0]+'T13:30:00+08:00')}:null;
+  const canUse2330LiveClose=Boolean(tsmc?.price!=null&&tsmc?.tradingDate&&(isSessionClosed?(tsmc.tradingDate<=ses.today):(tsmc.tradingDate<ses.today)));
+  if(canUse2330LiveClose&&(!tsmcCompleted||tsmc.tradingDate>=tsmcCompleted.date)){
+    tsmcCompleted={completedClose:tsmc.price,date:tsmc.tradingDate,marketTimestampMs:tsmc.marketTimestamp||Date.parse(tsmc.tradingDate+'T13:30:00+08:00')};
+  }
+  const adrRes=FC.computeAdrGap({
+    tsm:tsm?{price:tsm.close,marketTimestampMs:tsm.update_time?tsm.update_time*1000:null}:null,
+    fx:fx?{price:fx.price,marketTimestampMs:fx.marketTimestamp??(fx.quote?.update_time?fx.quote.update_time*1000:null),date:fx.tradingDate}:null,
+    tsmc2330:tsmcCompleted,
+    cutoffMs:Date.now()+1,
+    maxAgeDays:10,
+  });
+  v.adrGap=adrRes.value;
+  meta.adrGap=adrRes;
   v.vixRet=state.risk.vix?.change??null;v.vixLevel=state.risk.vix?.close??null;
   v.dxyRet=state.risk.dxy?.change??null;
   v.fxRet=fx?.changePct??null;
@@ -561,35 +611,44 @@ function scenarioFactors(){
   v.instTotal=state.instTotal.length?state.instTotal.at(-1)[1]:null;
   const y10=state.risk.y10;
   v.tnxBp=y10&&y10.change!=null?(y10.close-y10.close/(1+y10.change/100))*100:null;
+  const vrRes=FC.computeVolRatioPrev({dailyBars:taiex?.bars||[],todayYmd:ses.today,isSessionClosed});
+  v.volRatioPrev=vrRes.value;
+  meta.volRatioPrev=vrRes;
   const bars=taiex?.barsEff||[];
   v.bias20=taiex?.judge?.bias20??null;
   if(bars.length>6){const c=bars.map(b=>b[4]);v.ret5=(c.at(-1)/c.at(-6)-1)*100;
-    const vols=bars.map(b=>b[5]||0);const avg20=vols.slice(-21,-1).reduce((a,b)=>a+b,0)/20;
-    v.volRatioPrev=avg20>0?vols.at(-2)/avg20:null;
     const rets=[];for(let i=c.length-20;i<c.length;i++)if(c[i-1])rets.push((c[i]/c[i-1]-1)*100);
-    const mean=rets.reduce((a,b)=>a+b,0)/rets.length;
-    v.realVol20=Math.sqrt(rets.reduce((a,b)=>a+(b-mean)**2,0)/rets.length);
+    if(rets.length){const mean=rets.reduce((a,b)=>a+b,0)/rets.length;
+      v.realVol20=Math.sqrt(rets.reduce((a,b)=>a+(b-mean)**2,0)/rets.length);}
   }
+  v.__meta=meta;
   return v;
 }
 function predictScenario(values,extraShrink=0){
   const importance=MODEL.W.map(w=>Math.abs(w[2]-w[0])+0.02);
   const totalImp=importance.reduce((a,b)=>a+b,0);let presentImp=0;
   const scores=[...MODEL.b];const contributions=[];
+  let presentCount=0;const missingKeys=[];
   FEATURES.forEach(([key],j)=>{
     const val=values[key];
-    if(val==null||!Number.isFinite(val)){contributions.push({key,value:null,z:null,effect:null});return;}
+    const fMeta=values.__meta?.[key]||null;
+    if(val==null||!Number.isFinite(val)){
+      missingKeys.push(key);
+      contributions.push({key,value:null,z:null,effect:null,meta:fMeta});
+      return;
+    }
+    presentCount++;
     presentImp+=importance[j];
     const z=Math.max(-5,Math.min(5,(val-MODEL.mu[j])/MODEL.sd[j]));
     for(let k=0;k<3;k++)scores[k]+=z*MODEL.W[j][k];
-    contributions.push({key,value:val,z:r2(z),effect:Math.round(z*(MODEL.W[j][2]-MODEL.W[j][0])*1000)/1000});
+    contributions.push({key,value:val,z:r2(z),effect:Math.round(z*(MODEL.W[j][2]-MODEL.W[j][0])*1000)/1000,meta:fMeta});
   });
   const completeness=presentImp/totalImp;
   const mx=Math.max(...scores),ex=scores.map(s=>Math.exp(s-mx)),sum=ex.reduce((a,b)=>a+b,0);
   const raw=ex.map(e=>e/sum);
   const alpha=Math.min(0.5,MODEL.alpha+0.25*(1-completeness)+extraShrink);
   const probs=raw.map((p,k)=>(1-alpha)*p+alpha*MODEL.baseRates[k]);
-  return {probs,completeness:r2(completeness),contributions};
+  return {probs,completeness:r2(completeness),presentCount,totalCount:FEATURES.length,missingKeys,contributions};
 }
 const EVENTS=[['2027-01-08','美國非農就業','BLS 公布時程'],['2027-01-14','美國 CPI','BLS 公布時程'],
   ['2027-01-15','台積電法說會（預估）','財報行事曆預估，未經公司確認'],
@@ -629,55 +688,48 @@ function actualScenarioForBar(bar,avg20Vol){
   return 1;
 }
 function syncScenarioLocks(today,pred,ses){
-  if(!CFG.enableScenarioLock)return [];
-  const locks=loadScenarioLocks();
-  const mins=ses.tp.getHours()*60+ses.tp.getMinutes();
-  const inLockWindow=ses.weekday&&mins>=510&&mins<=539;
-  if(inLockWindow&&!locks.some(x=>x.date===today)){
-    locks.push({date:today,lockedAt:stampOf(Date.now()),probs:pred.probs.map(p=>Math.round(p*1000)/10),
-      completeness:pred.completeness,actual:null,verifiedAt:null});
-    saveScenarioLocks(locks);
-  }
-  const bars=state.cards['TAIEX']?.barsEff||[];
-  let changed=false;
-  for(const row of locks){
-    if(row.actual!=null)continue;
-    if(row.date===today&&!(ses.weekday&&mins>=815))continue;
-    const idx=bars.findIndex(b=>b[0]===row.date);
-    if(idx>20){
-      const avg20=bars.slice(idx-20,idx).reduce((s,b)=>s+(b[5]||0),0)/20;
-      const act=actualScenarioForBar(bars[idx],avg20);
-      if(act!=null){row.actual=act;row.verifiedAt=stampOf(Date.now());changed=true;}
-    }
-  }
-  if(changed)saveScenarioLocks(locks);
-  return locks;
+  const lockEval=FC.evaluateScenarioLockState({
+    nowMs:Date.now(),
+    cal:SNAP.calendar||null,
+    locks:CFG.enableScenarioLock?loadScenarioLocks():[],
+    taiexBars:state.cards['TAIEX']?.barsEff||[],
+    pred,
+    enableScenarioLock:!!CFG.enableScenarioLock,
+    stampFn:stampOf,
+  });
+  if(CFG.enableScenarioLock&&lockEval.changed)saveScenarioLocks(lockEval.locks);
+  return lockEval;
 }
 function renderScenario(){
   const ses=sessionInfo();
-  const values=scenarioFactors();
+  const values=scenarioFactors(ses);
   const today=ses.today;
   const eventToday=EVENTS.some(([d])=>d===today);
   const pred=predictScenario(values,eventToday?0.1:0);
   state.scenario={values,pred,at:stampOf(Date.now())};
-  const locks=syncScenarioLocks(today,pred,ses);
-  const todayLock=CFG.enableScenarioLock?locks.find(x=>x.date===today):null;
+  const lockState=syncScenarioLocks(today,pred,ses);
+  const locks=lockState.locks;
+  const todayLock=lockState.todayLock;
   const [pull,range,adv]=pred.probs.map(p=>Math.round(p*1000)/10);
+  const maxProbPct=Math.max(pull,range,adv);
   const phase=ses.twOpen||ses.futDay?'今日收盤':'下一個交易日';
+  const targetLabel=lockState.targetDate?`目標 ${lockState.targetDate}`:'交易日狀態待確認';
   const conf=pred.completeness>=0.85?'中（上限）':pred.completeness>=0.6?'中低':'低';
   const lv=keyLevels();
-  const m=state.margin;
-  const mins=ses.tp.getHours()*60+ses.tp.getMinutes();
-  const inLockWin=ses.weekday&&mins>=510&&mins<=539;
+  const inLockWin=lockState.inLockWindow;
   const verified=locks.filter(x=>x.actual!=null);
   const hits=verified.filter(x=>x.probs.indexOf(Math.max(...x.probs))===x.actual).length;
   const brier=verified.length?verified.reduce((s,x)=>s+[0,1,2].reduce((a,k)=>a+((x.probs[k]/100)-(x.actual===k?1:0))**2,0),0)/verified.length:null;
   const scenNames=['弱勢回測','區間震盪','補量上攻'];
+  const missingNames=pred.missingKeys.map(k=>FEATURES.find(([fk])=>fk===k)?.[1]||k);
+  const vrMeta=values.__meta?.volRatioPrev;
+  const adrMeta=values.__meta?.adrGap;
+  const oc=P3B_VALIDATION_REF.overconfidence;
   $('#scenario').innerHTML=`
     <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px">
-      <h3 style="margin:0;font-size:15px">大盤${phase}情境機率</h3>
+      <h3 style="margin:0;font-size:15px">大盤${phase}情境機率 <span class="tiny dim">（${targetLabel}）</span></h3>
       <span class="tiny dim">${CFG.enableScenarioLock
-        ?(todayLock?`已鎖定開盤前正式預測（${todayLock.lockedAt}：上攻 ${todayLock.probs[2]}% / 震盪 ${todayLock.probs[1]}% / 回測 ${todayLock.probs[0]}%）`:`即時預估 ${state.scenario.at}（正式鎖定窗口：交易日 08:30–08:59）`)
+        ?(todayLock?`已鎖定開盤前正式預測（${todayLock.lockedAt}：上攻 ${todayLock.probs[2]}% / 震盪 ${todayLock.probs[1]}% / 回測 ${todayLock.probs[0]}%）`:`即時推估 ${state.scenario.at}（正式鎖定窗口：官方交易日 08:30–08:59）`)
         :`即時推估 ${state.scenario.at}・公開版無伺服器鎖定/核對紀錄，非原版 08:35 鎖定值`}</span>
     </div>
     <div class="scenbar" role="img" aria-label="情境機率：補量上攻 ${adv}%、區間震盪 ${range}%、弱勢回測 ${pull}%">
@@ -690,41 +742,50 @@ function renderScenario(){
       <span><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#e8a100"></i> 區間震盪 ${range}%</span>
       <span><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--down)"></i> 弱勢回測 ${pull}%</span>
     </div>
+    <div class="small" style="margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid rgba(232,161,0,.45);background:rgba(232,161,0,.09);line-height:1.65">
+      <div><strong>模型可信度：V1 凍結係數（version ${MODEL.version}）｜驗證狀態：${P3B_VALIDATION_REF.statusLabel}</strong></div>
+      <div>${P3B_VALIDATION_REF.statusText}回測區間：Walk-Forward ${P3B_VALIDATION_REF.wfPeriod}、Holdout ${P3B_VALIDATION_REF.holdoutPeriod}｜資料截止：${P3B_VALIDATION_REF.dataCutoff}｜最後驗證：${P3B_VALIDATION_REF.verifiedAt}</div>
+      <div style="color:#f5b301"><strong>信心校準尚未通過（高信心過度自信警告）：</strong>${oc.period} 預測機率 ${oc.bin} 區間平均預測信心 ${oc.meanPredPct}%，實際命中率僅 ${oc.observedHitPct}%（${oc.count} 筆）。${maxProbPct>=70?`當前最高情境 ${maxProbPct}% 已落入未校準高信心區間，請保守判讀。`:''}</div>
+    </div>
     ${CFG.enableScenarioLock?`<div class="toolbar" style="margin-top:8px">
-      <button class="btn" id="lock-scen-btn">${todayLock?'今日已鎖定':'鎖定今日 08:35 正式預測'}</button>
+      <button class="btn" id="lock-scen-btn">${todayLock?'今日已鎖定':(inLockWin?'鎖定今日 08:35 正式預測':'非鎖定窗口（休市/非08:30–08:59）')}</button>
       <button class="btn" id="export-scen-btn">匯出鎖定紀錄 JSON</button>
-      <span class="tiny dim">${inLockWin?'目前在 08:30–08:59 鎖定窗口內':'非 08:30–08:59 鎖定窗口（禁止事後補造／覆寫）'}・已核對 ${verified.length} 日${verified.length?`（命中 ${fmt(hits/verified.length*100,1)}%、Brier ${fmt(brier,3)}）`:''}</span>
+      <span class="tiny dim">${inLockWin?`目前在官方交易日 08:30–08:59 鎖定窗口內（目標 ${lockState.targetDate}）`:esc(lockState.lockBlockedReason||'非 08:30–08:59 鎖定窗口')}・已核對 ${verified.length} 日${verified.length?`（命中 ${fmt(hits/verified.length*100,1)}%、Brier ${fmt(brier,3)}）`:''}</span>
     </div>`:''}
     <div class="small dim" style="margin-top:6px;line-height:1.7">
-      歷史校準邏輯迴歸（18 因子，訓練 ${MODEL.trainStart}～${MODEL.trainEnd}，n=${MODEL.sampleN}；
-      樣本外 ${MODEL.oos.period} 命中 ${MODEL.oos.acc}% vs 永遠猜震盪 ${MODEL.oos.baseAcc}%，Brier ${MODEL.oos.brier} vs ${MODEL.oos.baseBrier}）。
-      因子完整度 ${Math.round(pred.completeness*100)}%・信心 ${conf}${eventToday?'・今日有重大事件，機率額外向基準收縮':''}。
+      推論主模型：V1 凍結邏輯迴歸（18 因子，標示訓練 ${MODEL.trainStart}～${MODEL.trainEnd}，n=${MODEL.sampleN}；<span style="color:#f5b301">${P3B_VALIDATION_REF.v1ClaimedOosNote}</span>）。
+      目標與範圍：${P3B_VALIDATION_REF.horizon}；有效特徵 <strong>${pred.presentCount}/${pred.totalCount}</strong>（因子權重完整度 ${Math.round(pred.completeness*100)}%・信心 ${conf}${eventToday?'・今日事件額外收縮':''}）${missingNames.length?`；缺失特徵：${esc(missingNames.join('、'))}`:'；目前無缺失特徵'}。
       弱勢回測=收盤跌 ≥0.5%；補量上攻=漲 ≥0.5% 且量 ≥ 前20日均量 0.9 倍；其餘震盪。推估・非投資建議。
       ${lv?`<br>關鍵點位：支撐 ${lv.supports.map(([n,v])=>`${n} ${fmt(v,0)}`).join('、')||'—'}；壓力 ${lv.resistances.map(([n,v])=>`${n} ${fmt(v,0)}`).join('、')||'—'}`:''}
     </div>
-    <details><summary>計算依據（18 因子目前值與方向${CFG.enableScenarioLock?'・每日鎖定核對紀錄':''}）</summary>
+    <details><summary>模型驗證對照與計算依據（4 組模型回測比較＋18 因子目前值${CFG.enableScenarioLock?'・每日鎖定核對紀錄':''}）</summary>
+      <h4>P3-B 模型驗證比較（Strictly Separated；Brier 值域 [0,2] 越低越佳；Candidate 僅作研究對照，未替換 V1）</h4>
+      <div class="tscroll"><table class="tbl"><thead><tr><th>模型組別</th><th>定位與限制</th><th>WF 2022–2025 (N=970)<br>Acc / BalAcc / Brier / LogLoss</th><th>Final Holdout 2026 (N=233)<br>Acc / BalAcc / Brier / LogLoss</th></tr></thead>
+      <tbody>${P3B_VALIDATION_REF.models.map(m=>`<tr><td>${esc(m.name)}</td><td class="tiny">${esc(m.role)}</td>
+        <td class="num">${m.wf.acc}% / ${m.wf.balAcc}% / ${m.wf.brier} / ${m.wf.logLoss}</td>
+        <td class="num">${m.ho.acc}% / ${m.ho.balAcc}% / ${m.ho.brier} / ${m.ho.logLoss}</td></tr>`).join('')}</tbody></table></div>
+      <p class="tiny dim">重要限制：V1 凍結模型在 2022–2025 雖得 61.34%，但因原係數 trainEnd=${MODEL.trainEnd} 存在全期滲漏疑慮，至完全未觸碰之 2026 Holdout 則與嚴格樣本外 Candidate 18F 同落於 55.79%，且高信心區間（70%–80%）校準失準（74.56% vs 48.78%），故目前皆標示為尚未通過正式驗證。昨日量比口徑：${esc(vrMeta?.reason||'—')}${vrMeta?.numeratorDate?`（分子 ${vrMeta.numeratorDate}）`:''}；ADR溢價口徑：${esc(adrMeta?.reason||'—')}。</p>
       <div class="tscroll"><table class="tbl"><thead><tr><th>因子</th><th>目前值</th><th>標準化 z</th><th>對上攻−回測影響</th></tr></thead>
       <tbody>${pred.contributions.map((c,i)=>`<tr><td>${FEATURES[i][1]}</td>
-        <td class="num">${c.value==null?'暫缺':fmt(c.value,Math.abs(c.value)<10?2:1)+' '+FEATURES[i][2]}</td>
+        <td class="num">${c.value==null?`暫缺${c.meta?.availability?` (${esc(c.meta.availability)})`:''}`:fmt(c.value,Math.abs(c.value)<10?2:1)+' '+FEATURES[i][2]}</td>
         <td class="num">${c.z??'—'}</td>
         <td class="num ${dirClass(c.effect)}">${c.effect==null?'—':signed(c.effect,3)}</td></tr>`).join('')}</tbody></table></div>
       ${CFG.enableScenarioLock?`<h4>每日鎖定與收盤核對紀錄（近 ${locks.length} 筆）</h4>
-      <div class="tscroll"><table class="tbl"><thead><tr><th>日期</th><th>鎖定時間</th><th>上攻%</th><th>震盪%</th><th>回測%</th><th>實際結果</th></tr></thead>
-      <tbody>${locks.slice(-15).reverse().map(x=>`<tr><td>${x.date}</td><td>${x.lockedAt.slice(11)}</td>
+      <div class="tscroll"><table class="tbl"><thead><tr><th>鎖定日</th><th>目標日</th><th>鎖定時間</th><th>上攻%</th><th>震盪%</th><th>回測%</th><th>實際結果</th></tr></thead>
+      <tbody>${locks.slice(-15).reverse().map(x=>`<tr><td>${x.date}</td><td>${x.targetDate||x.date}</td><td>${x.lockedAt.slice(11)}</td>
         <td class="num">${x.probs[2]}%</td><td class="num">${x.probs[1]}%</td><td class="num">${x.probs[0]}%</td>
-        <td>${x.actual!=null?scenNames[x.actual]:'待收盤核對'}</td></tr>`).join('')||'<tr><td colspan="6" class="dim">尚無 08:30–08:59 鎖定紀錄</td></tr>'}</tbody></table></div>`:''}
-      <p class="tiny dim">缺失因子以訓練平均代入（z=0）並把機率向歷史基準率（回測 25.9%／震盪 49.4%／上攻 24.8%）收縮，不猜測。
-      融資只作風險指標、國際事件只調不確定性、新聞情緒不進模型（皆經消融驗證）。
-      近期事件：${EVENTS.filter(([d])=>d>=today).slice(0,4).map(([d,n,s])=>`${d} ${n}（${s}）`).join('；')}</p>
+        <td>${x.actual!=null?scenNames[x.actual]:'待收盤核對'}</td></tr>`).join('')||'<tr><td colspan="7" class="dim">尚無官方交易日 08:30–08:59 鎖定紀錄</td></tr>'}</tbody></table></div>`:''}
+      <p class="tiny dim">缺失因子以 z=0 代入（不代表中性實測）並觸發完整度懲罰收縮 α=min(0.5, 0.1+0.25×(1−completeness)) 向歷史基準率（回測 25.9%／震盪 49.4%／上攻 24.8%）靠攏；上述研究對照亦未將 Candidate 係數取代正式 V1。</p>
     </details>`;
   if(CFG.enableScenarioLock){
     $('#lock-scen-btn').onclick=()=>{
-      const s0=sessionInfo(),m0=s0.tp.getHours()*60+s0.tp.getMinutes();
-      if(!(s0.weekday&&m0>=510&&m0<=539)){toast('僅限交易日 08:30–08:59 鎖定正式預測，拒絕盤中/盤後補造');return;}
-      const cur=loadScenarioLocks();
-      if(cur.some(x=>x.date===s0.today)){toast('今日已鎖定正式預測，不可重複覆寫');return;}
-      cur.push({date:s0.today,lockedAt:stampOf(Date.now()),probs:pred.probs.map(p=>Math.round(p*1000)/10),completeness:pred.completeness,actual:null,verifiedAt:null});
-      saveScenarioLocks(cur);renderScenario();toast('已鎖定今日開盤前正式預測');
+      const curCheck=FC.evaluateScenarioLockState({
+        nowMs:Date.now(),cal:SNAP.calendar||null,locks:loadScenarioLocks(),
+        taiexBars:state.cards['TAIEX']?.barsEff||[],pred,enableScenarioLock:true,stampFn:stampOf,
+      });
+      if(!curCheck.inLockWindow){toast(curCheck.lockBlockedReason||'僅限官方交易日 08:30–08:59 鎖定正式預測');return;}
+      if(curCheck.todayLock&&loadScenarioLocks().some(x=>x.date===curCheck.session.today)){toast('今日已鎖定正式預測，不可重複覆寫');return;}
+      saveScenarioLocks(curCheck.locks);renderScenario();toast('已鎖定今日開盤前正式預測');
     };
     $('#export-scen-btn').onclick=()=>{
       const a=document.createElement('a');

@@ -1217,6 +1217,235 @@
     return true;
   }
 
+  /**
+   * P3-C2: Compute T-1 volume / mean(T-21..T-2) volume using only completed trading days.
+   */
+  function computeVolRatioPrev(opts = {}) {
+    const rawBars = Array.isArray(opts.dailyBars) ? opts.dailyBars : [];
+    const todayYmd = opts.todayYmd ? String(opts.todayYmd).slice(0, 10) : null;
+    const isSessionClosed = !!opts.isSessionClosed;
+
+    const byDate = new Map();
+    for (const b of rawBars) {
+      if (!Array.isArray(b) || !b[0]) continue;
+      const ds = String(b[0]).slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(ds)) continue;
+      if (todayYmd) {
+        if (isSessionClosed) {
+          if (ds > todayYmd) continue;
+        } else if (ds >= todayYmd) {
+          continue;
+        }
+      }
+      byDate.set(ds, [ds, Number(b[1]), Number(b[2]), Number(b[3]), Number(b[4]), b[5] == null ? null : Number(b[5])]);
+    }
+    const completed = [...byDate.values()].sort((a, b) => a[0].localeCompare(b[0]));
+    if (completed.length < 21) {
+      return {
+        value: null,
+        availability: 'UNAVAILABLE_INSUFFICIENT_BARS',
+        numeratorDate: completed.length ? completed[completed.length - 1][0] : null,
+        denominatorRange: null,
+        reason: `已完成日線僅 ${completed.length} 筆（至少需 21 筆）`,
+      };
+    }
+
+    const numBar = completed[completed.length - 1];
+    const baseSlice = completed.slice(-21, -1);
+    const numVol = numBar[5];
+    const baseVols = baseSlice.map((b) => b[5]).filter((v) => v != null && Number.isFinite(v) && v >= 0);
+    if (numVol == null || !Number.isFinite(numVol) || numVol <= 0 || baseVols.length !== 20) {
+      return {
+        value: null,
+        availability: 'UNAVAILABLE_MISSING_VOLUME',
+        numeratorDate: numBar[0],
+        denominatorRange: [baseSlice[0][0], baseSlice[19][0]],
+        reason: '已完成交易日成交量缺失或為零',
+      };
+    }
+    const avg20 = baseVols.reduce((a, b) => a + b, 0) / 20;
+    if (!(avg20 > 0)) {
+      return {
+        value: null,
+        availability: 'UNAVAILABLE_ZERO_AVG20',
+        numeratorDate: numBar[0],
+        denominatorRange: [baseSlice[0][0], baseSlice[19][0]],
+        reason: '前20日均量為零',
+      };
+    }
+    return {
+      value: numVol / avg20,
+      availability: 'AVAILABLE',
+      numeratorDate: numBar[0],
+      denominatorRange: [baseSlice[0][0], baseSlice[19][0]],
+      reason: '使用上一已完成交易日成交量 ÷ 前20個已完成交易日均量',
+    };
+  }
+
+  /**
+   * P3-C3: Compute TSMC ADR premium vs completed unadjusted 2330.TW close before cutoffMs.
+   */
+  function computeAdrGap(opts = {}) {
+    const tsm = opts.tsm || null;
+    const fx = opts.fx || null;
+    const tsmc2330 = opts.tsmc2330 || null;
+    const cutoffMs = normalizeTimestampMs(opts.cutoffMs ?? Date.now());
+    const maxAgeDays = Number.isFinite(Number(opts.maxAgeDays)) ? Number(opts.maxAgeDays) : 10;
+    const maxAgeMs = maxAgeDays * 86400000;
+
+    const tsmPx = tsm && Number.isFinite(Number(tsm.price)) && Number(tsm.price) > 0 ? Number(tsm.price) : null;
+    const fxPx = fx && Number.isFinite(Number(fx.price)) && Number(fx.price) > 0 ? Number(fx.price) : null;
+    const twPx = tsmc2330 && Number.isFinite(Number(tsmc2330.completedClose)) && Number(tsmc2330.completedClose) > 0
+      ? Number(tsmc2330.completedClose)
+      : null;
+
+    const tsmTs = tsm ? normalizeTimestampMs(tsm.marketTimestampMs ?? tsm.marketTimestamp ?? tsm.update_time) : null;
+    const fxTs = fx ? normalizeTimestampMs(fx.marketTimestampMs ?? fx.marketTimestamp ?? fx.update_time) : null;
+    const twTs = tsmc2330 ? normalizeTimestampMs(tsmc2330.marketTimestampMs ?? tsmc2330.marketTimestamp) : null;
+
+    const sourceDates = {
+      tsm: tsm?.date || (tsmTs != null ? dateStrInTimeZone(tsmTs, 'America/New_York') : null),
+      fx: fx?.date || (fxTs != null ? dateStrInTimeZone(fxTs, 'UTC') : null),
+      tsmc2330: tsmc2330?.date || (twTs != null ? dateStrInTimeZone(twTs, 'Asia/Taipei') : null),
+    };
+
+    if (tsmPx == null || fxPx == null || twPx == null || tsmTs == null || fxTs == null || twTs == null || cutoffMs == null) {
+      return {
+        value: null,
+        availability: 'UNAVAILABLE_MISSING',
+        sourceDates,
+        ageDays: null,
+        reason: '缺少已收盤 TSM / USDTWD / 2330.TW 未調整收盤價或時間戳',
+      };
+    }
+
+    if (tsmTs >= cutoffMs || fxTs >= cutoffMs || twTs >= cutoffMs) {
+      return {
+        value: null,
+        availability: 'UNAVAILABLE_AFTER_CUTOFF',
+        sourceDates,
+        ageDays: null,
+        reason: '資料時間戳不早於預測截止點，禁止前視洩漏',
+      };
+    }
+
+    const ageMs = Math.max(cutoffMs - tsmTs, cutoffMs - fxTs, cutoffMs - twTs);
+    const ageDays = Math.round((ageMs / 86400000) * 100) / 100;
+    if (ageMs > maxAgeMs) {
+      return {
+        value: null,
+        availability: 'UNAVAILABLE_STALE',
+        sourceDates,
+        ageDays,
+        reason: `來源收盤距今 ${ageDays} 日超過 ${maxAgeDays} 日上限（如春節長假停牌）`,
+      };
+    }
+
+    const adrGap = ((tsmPx * fxPx / 5) / twPx - 1) * 100;
+    return {
+      value: adrGap,
+      availability: 'AVAILABLE',
+      sourceDates,
+      ageDays,
+      reason: '使用截止點前最後已收盤 TSM × USDTWD ÷ 5 相對 2330.TW 已完成未調整收盤價',
+    };
+  }
+
+  function _defaultTpStamp(ms) {
+    const p = tpParts(ms);
+    return `${p.year}-${pad2(p.month)}-${pad2(p.day)} ${pad2(p.hour)}:${pad2(p.minute)}:${pad2(p.second)}`;
+  }
+
+  /**
+   * P3-C4: Calendar-aware scenario prediction lock & post-close verification.
+   */
+  function evaluateScenarioLockState(opts = {}) {
+    const nowMs = opts.nowMs ?? Date.now();
+    const cal = opts.cal || null;
+    const enableScenarioLock = !!opts.enableScenarioLock;
+    const taiexBars = Array.isArray(opts.taiexBars) ? opts.taiexBars : [];
+    const pred = opts.pred || null;
+    const stampFn = typeof opts.stampFn === 'function' ? opts.stampFn : _defaultTpStamp;
+    const nextLocks = Array.isArray(opts.locks) ? opts.locks.map((x) => ({ ...x })) : [];
+
+    const ses = sessionInfo(nowMs, cal);
+    const calendarConfirmed = ses.calendarStatus === 'confirmed' && ses.isTradingDay !== null;
+    const isTradingDayToday = calendarConfirmed && ses.isTradingDay === true;
+
+    let targetDate = null;
+    let lockBlockedReason = null;
+    if (!calendarConfirmed) {
+      lockBlockedReason = ses.calendarReason || '缺少官方休市日曆資料（交易日狀態待確認）';
+    } else if (isTradingDayToday) {
+      targetDate = ses.mins < 810 ? ses.today : nextTradingDay(ses.today, cal, false);
+    } else {
+      targetDate = nextTradingDay(ses.today, cal, false);
+      lockBlockedReason = `${ses.label || '非交易日'}，不可鎖定無效預測`;
+    }
+
+    const inLockWindow = !!(isTradingDayToday && ses.mins >= 510 && ses.mins <= 539);
+    if (isTradingDayToday && !inLockWindow) {
+      lockBlockedReason = '非交易日 08:30–08:59 鎖定窗口（禁止盤中或盤後補造）';
+    }
+
+    let changed = false;
+    if (enableScenarioLock && inLockWindow && pred && Array.isArray(pred.probs) && pred.probs.length === 3) {
+      if (!nextLocks.some((x) => x.date === ses.today)) {
+        nextLocks.push({
+          date: ses.today,
+          targetDate: ses.today,
+          lockedAt: stampFn(nowMs),
+          probs: pred.probs.map((p) => Math.round(p * 1000) / 10),
+          completeness: pred.completeness ?? null,
+          actual: null,
+          verifiedAt: null,
+        });
+        changed = true;
+      }
+    }
+
+    if (enableScenarioLock && calendarConfirmed) {
+      const bars = taiexBars
+        .filter((b) => Array.isArray(b) && b[0] && b[4] != null)
+        .slice()
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+      for (const row of nextLocks) {
+        if (row.actual != null) continue;
+        const verifyDate = row.targetDate || row.date;
+        if (!verifyDate) continue;
+        if (verifyDate > ses.today) continue;
+        if (verifyDate === ses.today && !(isTradingDayToday && ses.mins >= 815)) continue;
+        const idx = bars.findIndex((b) => String(b[0]).slice(0, 10) === verifyDate);
+        if (idx > 20) {
+          const prevC = Number(bars[idx - 1][4]);
+          const curC = Number(bars[idx][4]);
+          if (!(prevC > 0) || !Number.isFinite(curC)) continue;
+          const avg20 = bars.slice(idx - 20, idx).reduce((s, b) => s + (Number(b[5]) || 0), 0) / 20;
+          const ret = (curC / prevC - 1) * 100;
+          let act = 1;
+          if (ret <= -0.5) act = 0;
+          else if (ret >= 0.5 && (!avg20 || (Number(bars[idx][5]) || 0) >= 0.9 * avg20)) act = 2;
+          row.actual = act;
+          row.verifiedAt = stampFn(nowMs);
+          changed = true;
+        }
+      }
+    }
+
+    const todayLock = enableScenarioLock ? (nextLocks.find((x) => x.date === ses.today) || null) : null;
+    return {
+      locks: nextLocks,
+      changed,
+      inLockWindow,
+      isTradingDayToday,
+      calendarConfirmed,
+      targetDate,
+      todayLock,
+      lockBlockedReason,
+      session: ses,
+    };
+  }
+
   return {
     tpParts,
     tpDateStr,
@@ -1247,5 +1476,8 @@
     normalizeTimestampMs,
     createSourceRecord,
     shouldAcceptMarketUpdate,
+    computeVolRatioPrev,
+    computeAdrGap,
+    evaluateScenarioLockState,
   };
 });
