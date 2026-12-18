@@ -56,7 +56,32 @@ jobs:
 
       - name: Verify offline dual-target build (private & public)
         run: |
-          python scripts/build.py --target both --offline
+          python scripts/build.py --target public --offline
+          python - <<'PY'
+          import pathlib, sys
+          sys.path.insert(0, "scripts")
+          import build
+
+          # CI-only synthetic test portfolio fixture (NOT real user data)
+          synthetic_ci_portfolio = {
+              "_fixtureNotice": "CI synthetic test portfolio only",
+              "holdings": [
+                  {"code": "2330", "shares": 1000, "cost": 1000.0, "hedge": False, "breakeven": 1000.0},
+                  {"code": "0050", "shares": 100, "cost": 180.0, "hedge": False, "breakeven": 180.0},
+              ],
+              "cash": 50000,
+              "targetExposurePct": [75, 85],
+          }
+          snap = build.load_base_snap()
+          priv_out = build.build_target("private", snap, portfolio_override=synthetic_ci_portfolio)
+          pub_html = pathlib.Path("dist/public/index.html").read_text(encoding="utf-8")
+          build.assert_public_privacy(pub_html)
+          assert "CI synthetic test portfolio only" not in pub_html, "Synthetic fixture leaked into public HTML"
+          assert '"defaultPortfolio": null' in pub_html, "Public HTML must have defaultPortfolio=null"
+          priv_html = priv_out.read_text(encoding="utf-8")
+          assert "CI synthetic test portfolio only" in priv_html, "Synthetic fixture missing in private HTML"
+          print(f"Verified public & synthetic-private offline builds: {priv_out}")
+          PY
           test -s dist/private/index.html
           test -s dist/public/index.html
           ls -lh dist/private/index.html dist/public/index.html
