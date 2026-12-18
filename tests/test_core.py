@@ -197,3 +197,68 @@ def test_private_and_public_privacy_isolation(tmp_path):
     assert '"mode": "public"' in pub_html
     assert '"defaultPortfolio": null' in pub_html
     assert "即時推估" in pub_html
+
+
+def test_refresh_snap_metadata_partial_failure_and_no_old_overwrite():
+    snap = build.load_base_snap()
+    newer_ts = int(dt.datetime(2026, 12, 18, 13, 30, tzinfo=build.TZ_TP).timestamp())
+    older_ts = int(dt.datetime(2026, 12, 17, 13, 30, tzinfo=build.TZ_TP).timestamp())
+    if "2330" in snap.get("cards", {}):
+        snap["cards"]["2330"]["quote"] = {"close": 2135.0, "update_time": newer_ts}
+    snap.setdefault("sourceMeta", {})["margin"] = {
+        "source": "證交所融資餘額與維持率 MI_MARGN",
+        "status": "ok",
+        "dataDate": "2026-12-17",
+        "lastSuccessAt": "2026-12-17T20:00:00+08:00",
+    }
+    cal_ok = {"source": "TWSE 官方休市行事曆", "status": "success", "coveredYears": [2025, 2026, 2027], "holidays": {}, "lastSuccessfulFetch": "2026-12-18T10:00:00+08:00"}
+    with (
+        mock.patch.object(build, "fetch_tw_trading_calendar", return_value=cal_ok),
+        mock.patch.object(build, "fetch_directory", return_value=[["2330", "台積電", "twse"]]),
+        mock.patch.object(build, "fetch_etf_nav", return_value={"0050": {"nav": 90.1, "date": "2026-12-18", "time": "13:30:00", "premiumFile": -0.1}}),
+        mock.patch.object(build, "fetch_twse_t86", side_effect=RuntimeError("HTTP 402 Quota")),
+        mock.patch.object(build, "fetch_bfi82u", side_effect=RuntimeError("HTTP 429 Rate Limit")),
+        mock.patch.object(build, "fetch_twse_market_stats", side_effect=TimeoutError("timeout")),
+        mock.patch.object(build, "fetch_taifex_foreign_oi", return_value=None),
+        mock.patch.object(build, "rebuild_sector_exact_20d", return_value=(None, None, {}, {}, {})),
+        mock.patch.object(build, "fetch_index_fx_daily_bars", return_value={}),
+        mock.patch.object(build, "fetch_intraday_5m", return_value={}),
+        mock.patch.object(build, "fetch_tv_batch", return_value={"TWSE:2330": {"close": 2090.0, "update_time": older_ts}}),
+        mock.patch.object(build, "fetch_taifex_tx_day", return_value=None),
+        mock.patch.object(build, "fetch_twse_margin", side_effect=RuntimeError("HTTP 500 Internal Error")),
+        mock.patch.object(build, "fetch_cnn_fg", return_value=None),
+        mock.patch.object(build, "fetch_flash_snapshot", return_value={"jin": [], "fj": []}),
+        mock.patch.object(build, "fetch_etf_details", return_value={}),
+        mock.patch.object(build, "fetch_twse_qfiis", return_value=None),
+        mock.patch.object(build, "fetch_twse_exdiv", return_value={}),
+        mock.patch.object(build, "fetch_watch_news", return_value={}),
+        mock.patch.object(build, "fetch_night_prev", return_value=None),
+    ):
+        out = build.refresh_snap(snap)
+
+    assert out["builtAt"] <= out["buildCompletedAt"]
+    assert out["buildStatus"] == "partial"
+    meta = out["sourceMeta"]
+    assert meta["etfNav"]["status"] == "ok" and meta["etfNav"]["dataDate"] == "2026-12-18"
+    assert meta["etfNav"]["marketTimestamp"] is None  # no fabricated timestamp when date-only
+    assert meta["twseT86"]["status"] == "error" and "402" in meta["twseT86"]["error"]
+    assert meta["bfi82u"]["status"] == "error" and "429" in meta["bfi82u"]["error"]
+    assert meta["margin"]["status"] == "error"
+    assert meta["margin"]["lastSuccessAt"] == "2026-12-17T20:00:00+08:00"
+    assert meta["foreignOi"]["status"] == "unavailable"
+    # Older TV quote (2026-12-17, 2090) MUST NOT overwrite newer quote (2026-12-18, 2135)
+    if "2330" in out.get("cards", {}):
+        assert out["cards"]["2330"]["quote"]["close"] == 2135.0
+
+
+def test_refresh_snap_interrupted_leaves_build_incomplete():
+    snap = build.load_base_snap()
+    snap["buildCompletedAt"] = "2026-12-17T20:00:00+08:00"
+    with mock.patch.object(build, "fetch_tw_trading_calendar", side_effect=RuntimeError("Build aborted")):
+        try:
+            build.refresh_snap(snap)
+            raise AssertionError("Expected RuntimeError")
+        except RuntimeError:
+            pass
+    assert snap["buildCompletedAt"] is None
+    assert snap["buildStatus"] == "in_progress"

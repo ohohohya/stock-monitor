@@ -95,6 +95,9 @@ def _make_deterministic_snap() -> tuple[dict, dict]:
         snap["cards"]["0050"]["quote"]["close"] = 91.35
 
     nc = sf.near_contract(tp_now, cal)
+    snap["builtAt"] = f"{latest_d}T20:00:00+08:00"
+    snap["buildCompletedAt"] = f"{latest_d}T20:00:10+08:00"
+    snap["buildStatus"] = "complete"
     return snap, {"latest_d": latest_d, "nc": nc, "tp_now": tp_now}
 
 
@@ -295,8 +298,8 @@ def verify_mode(mode: str, out_dir: Path, tmp_dir: Path) -> None:
             page.click("#verify-summary")
             page.wait_for_selector("#verifybody h3", timeout=5000)
             vb_txt = page.locator("#verifybody").inner_text()
-            assert "✓ FinMind" not in vb_txt, f"FinMind 403 falsely marked green OK: {vb_txt[:500]}"
-            assert "△ FinMind" in vb_txt or "✕ FinMind" in vb_txt, f"Missing degraded/error status for FinMind: {vb_txt[:500]}"
+            assert "✓ FinMind" not in vb_txt and "✓ 正常 FinMind" not in vb_txt, f"FinMind 403 falsely marked green OK: {vb_txt[:500]}"
+            assert any(k in vb_txt for k in ("△ FinMind", "✕ FinMind", "△ 降級 FinMind", "✕ 錯誤 FinMind")), f"Missing degraded/error status for FinMind: {vb_txt[:500]}"
             page.click("#verify-summary")
 
             # Night flip & 2 consecutive auto-refresh rounds

@@ -102,20 +102,21 @@ async function fetchTO(url,ms=12000,opts={}){
 async function fetchJson(url,ms){return (await fetchTO(url,ms)).json();}
 async function fetchText(url,ms){return (await fetchTO(url,ms)).text();}
 function setSource(key,label,okOrStatus,detail,meta={}){
-  const status=okOrStatus===true?'ok':okOrStatus===false?'error':(okOrStatus||'degraded');
-  const prev=state.sourceStatus[key]||{};
-  const nowStr=stampOf(Date.now());
-  state.sourceStatus[key]={
+  const rec=FC.createSourceRecord(state.sourceStatus[key],{
+    source:meta.primarySource||meta.source||label,
     label,
-    status,
-    ok:status==='ok',
+    status:okOrStatus,
     detail,
-    at:nowStr,
-    lastSuccessAt:status==='ok'?nowStr:(prev.lastSuccessAt||null),
-    primarySource:meta.primarySource||prev.primarySource||label,
-    fallbackSource:meta.fallbackSource||prev.fallbackSource||null,
-    error:status==='error'?(meta.error||detail):null,
-  };
+    marketTimestamp:meta.marketTimestamp,
+    fetchedAt:meta.fetchedAt??Date.now(),
+    dataDate:meta.dataDate,
+    lastSuccessAt:meta.lastSuccessAt,
+    fallbackSource:meta.fallbackSource,
+    httpStatus:meta.httpStatus,
+    error:meta.error,
+  });
+  state.sourceStatus[key]=rec;
+  return rec;
 }
 const FM=q=>fetchJson('https://api.finmindtrade.com/api/v4/data?'+q,20000).then(j=>{
   if(j.status!==200)throw new Error(j.msg||'FinMind 錯誤');return j.data||[];});
@@ -2472,16 +2473,18 @@ function renderVerify(){
     <p class="small dim" style="line-height:1.8">查核方法：主報價 TradingView 特定合約/上市櫃代號，雙來源以證交所 MI_INDEX 收盤價、ExchangeRate-API 匯率${hasRelay?'、Yahoo Finance（中繼）':''}交叉；個股容忍 0.5%、指數 0.2%、台匯 0.15%，時間差大時標警告不硬判。
     開高低/漲跌/乖離重算、KD 與大戶範圍、ETF 折溢價重算、盤中時效（非今日價醒目警示）。
     ${hasRelay?'目前透過即時中繼同步 ETF 預估淨值、期交所日盤/外資未平倉、5分K 與快訊。':'未設定即時中繼時，證交所/櫃買/期交所 MIS 與 ETF 淨值檔受瀏覽器 CORS 限制，改以建置快照呈現並標註日期。'}</p>
-    <h3>來源狀態（主來源 / 備援降級 / 最後成功時間）</h3>
+    <h3>來源狀態（5 態：正常 / 降級 / 過期 / 暫缺 / 錯誤・最後成功時間）</h3>
     ${Object.values(state.sourceStatus).map(s=>{
-      const icon=s.status==='ok'?'✓':(s.status==='degraded'?'△':'✕');
-      const col=s.status==='ok'?'var(--up)':(s.status==='degraded'?'#d97706':'var(--down)');
+      const badgeMap={ok:['✓ 正常','var(--up)'],degraded:['△ 降級','#d97706'],stale:['⏱ 過期','#d97706'],unavailable:['○ 暫缺','#98a4b8'],error:['✕ 錯誤','var(--down)']};
+      const [badge,col]=badgeMap[s.status]||badgeMap.unavailable;
       const subParts=[s.detail||''];
+      if(s.dataDate)subParts.push('資料日 '+s.dataDate);
+      if(s.marketTimestamp)subParts.push('資料時間 '+stampOf(s.marketTimestamp));
       if(s.fallbackSource&&s.status!=='ok')subParts.push('替代：'+s.fallbackSource);
-      subParts.push('檢查 '+s.at);
-      if(s.lastSuccessAt)subParts.push('最後成功 '+s.lastSuccessAt);
+      subParts.push('抓取 '+s.at);
+      if(s.lastSuccessAt)subParts.push('最後成功 '+stampOf(FC.normalizeTimestampMs(s.lastSuccessAt)||s.lastSuccessAt));
       return `<div class="srcrow">
-        <span><b style="color:${col}">${icon}</b> ${esc(s.label)}</span>
+        <span><b style="color:${col}">${badge}</b> ${esc(s.label)}</span>
         <span class="dim" style="text-align:right">${esc(subParts.filter(Boolean).join('・'))}</span></div>`;
     }).join('')||'<p class="dim small">來源狀態載入中…</p>'}
     ${ms?`<h3>大盤統計（證交所 MI_INDEX 快照）</h3>
@@ -3214,8 +3217,24 @@ function renderAll(){renderRisk();renderCards();renderSector();renderCompare();r
 function init(){
   document.documentElement.style.setProperty('--up',state.colorMode==='tw'?'#d92d20':'#079455');
   initCardsFromSnap();
-  setSource('snap','建置快照（板塊/ETF成分/淨值/集保）',true,'快照時間 '+stampOf(Date.parse(SNAP.builtAt)));
-  setSource('etfnav','ETF 預估淨值（證交所 MIS）',Boolean(proxyBase()),proxyBase()?'連線即時中繼中…':'顯示快照淨值並標時間');
+  const snapMeta=SNAP.sourceMeta||{};
+  const snapFailed=Object.values(snapMeta).filter(m=>m&&m.status==='error').map(m=>m.source);
+  const snapStart=SNAP.builtAt?stampOf(Date.parse(SNAP.builtAt)):'暫缺';
+  const snapEnd=SNAP.buildCompletedAt?stampOf(Date.parse(SNAP.buildCompletedAt)):null;
+  const snapStatus=SNAP.buildStatus==='in_progress'||!snapEnd?'error':(snapFailed.length?'degraded':'ok');
+  const snapDetail=snapEnd
+    ?`開始 ${snapStart} / 完成 ${snapEnd}${snapFailed.length?`・${snapFailed.length} 項失敗保留舊資料（${snapFailed.slice(0,3).join('、')}）`:''}`
+    :`開始 ${snapStart}・建置未完成（保留舊快照）`;
+  setSource('snap','建置快照（板塊/ETF成分/淨值/集保）',snapStatus,snapDetail,{
+    fetchedAt:SNAP.buildCompletedAt||SNAP.builtAt,
+    lastSuccessAt:SNAP.buildCompletedAt||SNAP.builtAt,
+    dataDate:FC.normalizeDataDate(SNAP.buildCompletedAt||SNAP.builtAt),
+  });
+  setSource('etfnav','ETF 預估淨值（證交所 MIS）',Boolean(proxyBase())?'ok':(SNAP.allEtfNav?'degraded':'unavailable'),
+    proxyBase()?'連線即時中繼中…':'顯示快照淨值並標時間',{
+      fallbackSource:proxyBase()?null:'建置快照',
+      fetchedAt:SNAP.buildCompletedAt||SNAP.builtAt,
+    });
   renderAll();
   renderWatchNews();
   if(SNAP.flash?.jin||SNAP.flash?.fj){

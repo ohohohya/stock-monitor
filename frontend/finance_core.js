@@ -1051,6 +1051,137 @@
     };
   }
 
+  /* ---------- P2-A: Source Timestamp Normalization & 5-State Source Spec ---------- */
+  function normalizeDataDate(value) {
+    if (value == null || value === '') return null;
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      const ms = value >= 1e12 ? value : (value >= 1e9 ? value * 1000 : null);
+      return ms != null ? tpDateStr(ms) : null;
+    }
+    const s = String(value).trim();
+    if (!s) return null;
+    if (/^\d{10,13}$/.test(s)) {
+      const n = Number(s);
+      const ms = s.length >= 12 ? n : n * 1000;
+      return tpDateStr(ms);
+    }
+    const fullTs = normalizeTimestampMs(s);
+    if (fullTs != null) {
+      return tpDateStr(fullTs);
+    }
+    const dateOnly = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+    if (dateOnly) {
+      return `${dateOnly[1]}-${pad2(Number(dateOnly[2]))}-${pad2(Number(dateOnly[3]))}`;
+    }
+    if (/^\d{8}$/.test(s)) {
+      return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+    }
+    const roc = s.match(/^(\d{2,3})\/(\d{1,2})\/(\d{1,2})$/);
+    if (roc) {
+      return `${Number(roc[1]) + 1911}-${pad2(Number(roc[2]))}-${pad2(Number(roc[3]))}`;
+    }
+    return null;
+  }
+
+  function normalizeTimestampMs(value) {
+    if (value == null || value === '') return null;
+    if (value instanceof Date) {
+      const ms = value.getTime();
+      return Number.isFinite(ms) ? ms : null;
+    }
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      if (value >= 1e12) return Math.round(value);
+      if (value >= 1e9) return Math.round(value * 1000);
+      return null;
+    }
+    const s = String(value).trim();
+    if (!s) return null;
+    if (/^\d{10,13}$/.test(s)) {
+      const n = Number(s);
+      return s.length >= 12 ? n : n * 1000;
+    }
+    // Date-only values have no reliable intraday time; never fabricate a clock timestamp.
+    if (/^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(s) || /^\d{8}$/.test(s)) {
+      return null;
+    }
+    // ISO string with explicit timezone offset or Z
+    if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(s)) {
+      const ms = Date.parse(s);
+      return Number.isFinite(ms) ? ms : null;
+    }
+    // Naive Taiwan local datetime -> interpret as +08:00
+    const twDt = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})[T\s](\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?$/);
+    if (twDt) {
+      const iso = `${twDt[1]}-${pad2(Number(twDt[2]))}-${pad2(Number(twDt[3]))}T${pad2(Number(twDt[4]))}:${twDt[5]}:${twDt[6] || '00'}+08:00`;
+      const ms = Date.parse(iso);
+      return Number.isFinite(ms) ? ms : null;
+    }
+    return null;
+  }
+
+  function createSourceRecord(prev, incoming) {
+    const old = prev || {};
+    const inc = incoming || {};
+    const rawStatus = inc.status;
+    let status = 'unavailable';
+    if (rawStatus === true || rawStatus === 'ok') status = 'ok';
+    else if (rawStatus === false || rawStatus === 'error') status = 'error';
+    else if (rawStatus === 'degraded' || rawStatus === 'stale' || rawStatus === 'unavailable') status = rawStatus;
+
+    const fetchedMs = normalizeTimestampMs(inc.fetchedAt) ?? Date.now();
+    const fetchedAt = new Date(fetchedMs).toISOString();
+    const mktMs = inc.marketTimestamp !== undefined ? normalizeTimestampMs(inc.marketTimestamp) : (old.marketTimestamp ?? null);
+    const dataDate = inc.dataDate !== undefined
+      ? (normalizeDataDate(inc.dataDate) || (mktMs != null ? tpDateStr(mktMs) : null))
+      : (old.dataDate ?? null);
+    const lastSuccessAt = status === 'ok'
+      ? (inc.lastSuccessAt !== undefined ? inc.lastSuccessAt : fetchedAt)
+      : (old.lastSuccessAt ?? null);
+    const label = inc.label || old.label || inc.source || old.source || '';
+    const source = inc.source || inc.primarySource || old.source || label;
+    const fallbackSource = inc.fallbackSource !== undefined ? inc.fallbackSource : (old.fallbackSource ?? null);
+    const detail = inc.detail != null ? String(inc.detail) : '';
+    const error = status === 'error'
+      ? (inc.error || detail || '來源錯誤')
+      : (status === 'stale' || status === 'unavailable' ? (inc.error || null) : null);
+
+    const tp = tpParts(fetchedMs);
+    return {
+      source,
+      label,
+      status,
+      ok: status === 'ok',
+      marketTimestamp: mktMs,
+      fetchedAt,
+      dataDate,
+      lastSuccessAt,
+      fallbackSource,
+      httpStatus: inc.httpStatus ?? null,
+      detail,
+      error,
+      at: `${tp.year}-${pad2(tp.month)}-${pad2(tp.day)} ${pad2(tp.hour)}:${pad2(tp.minute)}:${pad2(tp.second)}`,
+    };
+  }
+
+  function shouldAcceptMarketUpdate(existing, incoming) {
+    if (!incoming || !validNum(incoming.price)) return false;
+    if (!existing || !validNum(existing.price)) return true;
+    const inTs = normalizeTimestampMs(incoming.marketTimestamp ?? incoming.update_time);
+    const exTs = normalizeTimestampMs(existing.marketTimestamp ?? existing.update_time);
+    if (inTs != null && exTs != null) {
+      return inTs >= exTs;
+    }
+    if (inTs == null && exTs != null) {
+      return false;
+    }
+    const inDate = normalizeDataDate(incoming.dataDate ?? incoming.tradingDate);
+    const exDate = normalizeDataDate(existing.dataDate ?? existing.tradingDate);
+    if (inDate && exDate) {
+      return inDate >= exDate;
+    }
+    return true;
+  }
+
   return {
     tpParts,
     tpDateStr,
@@ -1076,5 +1207,9 @@
     parseTwDateTimeMs,
     computeEtfPremium,
     computePortfolioExposure,
+    normalizeDataDate,
+    normalizeTimestampMs,
+    createSourceRecord,
+    shouldAcceptMarketUpdate,
   };
 });

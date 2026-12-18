@@ -51,7 +51,7 @@ jobs:
           node --check frontend/finance_core.js
           node --check frontend/app.js
           node --check worker/worker.js
-          node --test tests/test_finance_core.mjs tests/test_p1_finance.mjs
+          node --test tests/test_finance_core.mjs tests/test_p1_finance.mjs tests/test_p2a_sources.mjs
 
       - name: Run deterministic Playwright E2E suite
         run: |
