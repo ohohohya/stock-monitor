@@ -274,7 +274,7 @@ def _sha256_file(path: pathlib.Path) -> str:
 def _write_json(path: pathlib.Path, obj: Any) -> str:
     path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(obj, ensure_ascii=False, indent=2, sort_keys=True)
-    path.write_text(text, encoding="utf-8")
+    path.write_text(text, encoding="utf-8", newline="\n")
     return _sha256_file(path)
 
 
