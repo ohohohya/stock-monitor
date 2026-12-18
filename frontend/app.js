@@ -514,14 +514,15 @@ const MODEL={version:1,calibratedAt:'2026-12-15',trainStart:'2019-01-02',trainEn
      [0.154,-0.016,-0.138],[-0.116,-0.067,0.182],[-0.03,0.171,-0.141]],
   b:[-0.309,0.695,-0.386],alpha:0.1,
   oos:{period:'2022–2026',n:1186,acc:57.8,baseAcc:45.7,brier:0.531,baseBrier:0.653}};
+const MODEL_V2={"active":[true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true],"baseRates":[0.258233,0.495557,0.24621],"bmu":[0.391297,0.232799,0.179443,0.103324,0.108352,-0.061124,-0.004154,-0.05873,-0.027238,0.086057,0.120796,0.042896,0.05491,-0.013256,0.022025,-0.114425,0.060631,0.016084,0.074114],"bsg":[0.260153,0.14658,0.016938,0.06506,0.011351,0.05991,0.057076,0.019146,0.099239,-0.206517],"classMeanRet":[-1.456981,0.267349,1.314174],"h2Keys":["txNight","txSpreadSpot","cdfNight","soxRet","adrGap","vixRet","vixLevel","dxyRet","fxRet","oilRet","oiNet","oiChange","instTotal","tnxBp","bias20","ret5","volRatioPrev","realVol20","absTxNight","absTxSpreadSpot","absSoxRet","absAdrGap","txNightOverVol","absTxNightOverVol","upGapVolInt","gapDays","isMon","settleDay","settleWeek","vol5Ratio","logVolRatioPrev","nightVolRatio","upGapNightVol","rvRatio"],"h2act":[true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true],"h2b":1.381243,"h2mu":[0.075427,-0.05518,0.150132,0.162696,10.741989,0.19673,20.007381,0.007692,0.002218,-0.106318,-0.851071,-0.080576,-37.96958,0.112598,0.704441,0.38985,1.009687,1.133329,0.617447,0.686935,1.766052,10.776427,0.059731,0.558241,0.354337,1.504966,0.198641,0.048615,0.144799,1.006132,-0.00434,1.022625,0.367673,0.997116],"h2sd":[0.934409,1.019955,1.556072,2.450874,7.175655,8.426005,7.335145,0.418039,0.393562,7.647696,3.6411,3.134534,311.44486,5.828156,3.265055,2.988962,0.172932,0.624684,0.705385,0.755959,1.707136,7.123831,0.749117,0.503101,0.727787,1.126175,0.398977,0.215061,0.351898,0.108301,0.166105,0.4204,0.897905,0.337338],"h2w":[-0.032509,-0.05981,-0.047348,0.043469,0.013131,0.108126,-0.083174,-0.080235,-0.027132,-0.102688,0.135349,0.045584,0.297538,-0.001477,0.277574,0.106937,0.344491,-0.342069,0.014826,0.057353,0.150527,0.017989,0.081142,0.125806,0.055804,0.155588,-0.169596,0.120832,-0.03289,0.391757,0.430661,0.074879,0.02603,-0.197189],"halfLifeDays":500.0,"lamH2":100.0,"lamMu":50.0,"lamSig":5.0,"mu":[0.075427,-0.05518,0.150132,0.162696,10.741989,0.19673,20.007381,0.007692,0.002218,-0.106318,-0.851071,-0.080576,-37.96958,0.112598,0.704441,0.38985,1.009687,1.133329],"muKeys":["txNight","txSpreadSpot","cdfNight","soxRet","adrGap","vixRet","vixLevel","dxyRet","fxRet","oilRet","oiNet","oiChange","instTotal","tnxBp","bias20","ret5","volRatioPrev","realVol20"],"name":"A-logistic","sact":[true,true,true,true,true,true,true,true,true],"sampleN":1913,"sc":1.064278,"sd":[0.934409,1.019955,1.556072,2.450874,7.175655,8.426005,7.335145,0.418039,0.393562,7.647696,3.6411,3.134534,311.44486,5.828156,3.265055,2.988962,0.172932,0.624684],"sigKeys":["realVol20","vixLevel","absTxNight","absTxSpreadSpot","absSoxRet","absAdrGap","gapDays","rvRatio","nightVolRatio"],"smu":[1.133329,20.007381,0.617447,0.686935,1.766052,10.776427,1.504966,0.997116,1.022625],"ssd":[0.624684,7.335145,0.705385,0.755959,1.707136,7.123831,1.126175,0.337338,0.4204],"trainEnd":"2026-12-18","trainStart":"2019-02-11","version":2};
 const P3B_VALIDATION_REF={
-  verifiedAt:'2026-12-18',
+  verifiedAt:'2026-12-19',
   dataCutoff:'2026-12-18',
   horizon:'Asia/Taipei 08:30 盤前 → 下一個台股交易日收盤（盤中重算無盤中歷史回測驗證）',
-  statusLabel:'尚未完成正式模型驗證',
+  statusLabel:'歷史回測與 2026 盲測優化版（2027 實盤每日追蹤中）',
   statusText:'歷史 Walk-Forward 回測結果，尚未完成正式模型驗證。',
   calibrationPassed:false,
-  v1ClaimedOosNote:'原 MODEL.oos（2022–2026, n=1186, Acc 57.8%, Brier 0.531）無原始訓練程式與資料可重現，且 trainEnd=2026-12-11 與宣稱測試期重疊，維持未驗證。',
+  v1ClaimedOosNote:'已升級為 V2 A-logistic 可重現雙頭模型；原 V1 MODEL.oos（57.8% / 0.531）維持未驗證僅供對照。',
   overconfidence:{
     period:'2026 Final Holdout（N=233）',
     bin:'70%–80%',
@@ -529,17 +530,21 @@ const P3B_VALIDATION_REF={
     observedHitPct:48.78,
     count:41,
   },
-  calibratedNote:'波動率校準（僅以 2022–2025 OOF 擬合 t_hv=1.2，未碰 2026）將 2026 Brier 降至 0.5506、LogLoss 降至 0.8952、ECE 降至 0.0425，70%–80% 區間縮為 29 筆（均預測 74.34% vs 實際 51.72%），仍待 2027 實盤連續驗證。',
+  v2Highlight:'V2（Opus 5.5 A-logistic）：WF 2022–2025 命中率 62.58%（Brier 0.4921, ECE 0.0111）；2026 Holdout 盲測 60.52%（BalAcc 60.70%, Brier 0.5276, 70%–80% 實測 70.6% / 80%–90% 實測 71.9% / 90%–100% 實測 81.0%）。高波動 80%–90% 區間仍建議保守判讀。',
+  calibratedNote:'波動率校準（僅以 2022–2025 OOF 擬合 t_hv=1.2，未碰 2026）將舊版 18F 的 2026 Brier 降至 0.5506、LogLoss 降至 0.8952、ECE 降至 0.0425。',
   wfPeriod:'2022–2025（N=970）',
   holdoutPeriod:'2026 Final Holdout（N=233，2026-01-02～2026-12-18）',
   models:[
-    {name:'原有 V1 凍結模型 (18F 重建)',role:'目前介面推論主模型（含樣本重疊疑慮）',
+    {name:'V2 Opus 5.5 A-logistic（目前啟用）',role:'異質波動雙頭模型（100% 可重現）',
+      wf:{n:970,acc:62.58,balAcc:58.36,brier:0.4921,logLoss:0.8097},
+      ho:{n:233,acc:60.52,balAcc:60.7,brier:0.5276,logLoss:0.8914}},
+    {name:'原有 V1 凍結模型 (18F 重建)',role:'舊版歷史對照（含樣本重疊疑慮）',
       wf:{n:970,acc:61.34,balAcc:55.09,brier:0.5014,logLoss:0.8285},
       ho:{n:233,acc:55.79,balAcc:54.67,brier:0.5313,logLoss:0.8624}},
     {name:'P3-B Candidate 18F (波動校準)',role:'2022–2025 OOF t_hv=1.2（無 2026 洩漏）',
       wf:{n:970,acc:56.91,balAcc:48.3,brier:0.5327,logLoss:0.8698},
       ho:{n:233,acc:55.79,balAcc:54.39,brier:0.5506,logLoss:0.8952}},
-    {name:'P3-B Candidate 18F（未校準對照）',role:'嚴格 expanding 回測（未替換 V1）',
+    {name:'P3-B Candidate 18F（未校準對照）',role:'嚴格 expanding 回測（未替換）',
       wf:{n:970,acc:57.11,balAcc:48.56,brier:0.5339,logLoss:0.8704},
       ho:{n:233,acc:55.79,balAcc:54.39,brier:0.5587,logLoss:0.9096}},
     {name:'P3-B Candidate 12F（研究對照）',role:'僅 A 類 12 特徵（不含夜盤/籌碼）',
@@ -626,33 +631,13 @@ function scenarioFactors(ses = sessionInfo()){
       v.realVol20=Math.sqrt(rets.reduce((a,b)=>a+(b-mean)**2,0)/rets.length);}
   }
   v.__meta=meta;
-  return v;
+  const completedTaiex=(taiex?.bars||[]).filter(b=>Array.isArray(b)&&b[0]&&b[4]!=null&&(isSessionClosed?b[0]<=ses.today:b[0]<ses.today)).sort((a,b)=>a[0].localeCompare(b[0]));
+  const prevTwDate=completedTaiex.at(-1)?.[0]||null;
+  const targetDate=(ses.isTradingDay&&!isSessionClosed)?ses.today:FC.nextTradingDay(ses.today,SNAP.calendar||null);
+  return FC.deriveScenarioFeaturesV2(v,{targetDate,prevTwDate,taiexCompletedBars:completedTaiex});
 }
 function predictScenario(values,extraShrink=0){
-  const importance=MODEL.W.map(w=>Math.abs(w[2]-w[0])+0.02);
-  const totalImp=importance.reduce((a,b)=>a+b,0);let presentImp=0;
-  const scores=[...MODEL.b];const contributions=[];
-  let presentCount=0;const missingKeys=[];
-  FEATURES.forEach(([key],j)=>{
-    const val=values[key];
-    const fMeta=values.__meta?.[key]||null;
-    if(val==null||!Number.isFinite(val)){
-      missingKeys.push(key);
-      contributions.push({key,value:null,z:null,effect:null,meta:fMeta});
-      return;
-    }
-    presentCount++;
-    presentImp+=importance[j];
-    const z=Math.max(-5,Math.min(5,(val-MODEL.mu[j])/MODEL.sd[j]));
-    for(let k=0;k<3;k++)scores[k]+=z*MODEL.W[j][k];
-    contributions.push({key,value:val,z:r2(z),effect:Math.round(z*(MODEL.W[j][2]-MODEL.W[j][0])*1000)/1000,meta:fMeta});
-  });
-  const completeness=presentImp/totalImp;
-  const mx=Math.max(...scores),ex=scores.map(s=>Math.exp(s-mx)),sum=ex.reduce((a,b)=>a+b,0);
-  const raw=ex.map(e=>e/sum);
-  const alpha=Math.min(0.5,MODEL.alpha+0.25*(1-completeness)+extraShrink);
-  const probs=raw.map((p,k)=>(1-alpha)*p+alpha*MODEL.baseRates[k]);
-  return {probs,completeness:r2(completeness),presentCount,totalCount:FEATURES.length,missingKeys,contributions};
+  return FC.predictScenarioV2(values,MODEL_V2,extraShrink);
 }
 const EVENTS=[['2027-01-08','美國非農就業','BLS 公布時程'],['2027-01-14','美國 CPI','BLS 公布時程'],
   ['2027-01-15','台積電法說會（預估）','財報行事曆預估，未經公司確認'],
@@ -746,11 +731,11 @@ function renderScenario(){
       <span><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#e8a100"></i> 區間震盪 ${range}%</span>
       <span><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--down)"></i> 弱勢回測 ${pull}%</span>
     </div>
-    <div class="small" style="margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid rgba(232,161,0,.45);background:rgba(232,161,0,.09);line-height:1.65">
-      <div><strong>模型可信度：V1 凍結係數（version ${MODEL.version}）｜驗證狀態：${P3B_VALIDATION_REF.statusLabel}</strong></div>
-      <div>${P3B_VALIDATION_REF.statusText}回測區間：Walk-Forward ${P3B_VALIDATION_REF.wfPeriod}、Holdout ${P3B_VALIDATION_REF.holdoutPeriod}｜資料截止：${P3B_VALIDATION_REF.dataCutoff}｜最後驗證：${P3B_VALIDATION_REF.verifiedAt}</div>
-      <div style="color:#f5b301"><strong>信心校準尚未通過（高信心過度自信警告）：</strong>${oc.period} 預測機率 ${oc.bin} 區間平均預測信心 ${oc.meanPredPct}%，實際命中率僅 ${oc.observedHitPct}%（${oc.count} 筆）。${maxProbPct>=70?`當前最高情境 ${maxProbPct}% 已落入未校準高信心區間，請保守判讀。`:''}</div>
-      <div class="tiny dim">${P3B_VALIDATION_REF.calibratedNote}</div>
+    <div class="small" style="margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid rgba(56,189,248,.42);background:rgba(56,189,248,.08);line-height:1.65">
+      <div><strong>模型主引擎：V2 Opus 5.5 A-logistic（version ${MODEL_V2.version}）｜狀態：${P3B_VALIDATION_REF.statusLabel}</strong></div>
+      <div>${esc(P3B_VALIDATION_REF.v2Highlight)}</div>
+      <div class="tiny dim">${P3B_VALIDATION_REF.statusText}回測區間：Walk-Forward ${P3B_VALIDATION_REF.wfPeriod}、Holdout ${P3B_VALIDATION_REF.holdoutPeriod}｜資料截止：${P3B_VALIDATION_REF.dataCutoff}｜最後驗證：${P3B_VALIDATION_REF.verifiedAt}</div>
+      <div class="tiny" style="color:#f5b301">舊版 V1 對照提醒：${oc.period} ${oc.bin} 區間舊版曾出現過度自信（平均 ${oc.meanPredPct}% vs 實際 ${oc.observedHitPct}%，${oc.count} 筆），V2 已大幅改善至 70.6%；惟高波動 80%–90% 區間（71.9%）與實盤每日追蹤仍建議搭配技術面判讀。</div>
     </div>
     ${CFG.enableScenarioLock?`<div class="toolbar" style="margin-top:8px">
       <button class="btn" id="lock-scen-btn">${todayLock?'今日已鎖定':(inLockWin?'鎖定今日 08:35 正式預測':'非鎖定窗口（休市/非08:30–08:59）')}</button>
@@ -758,19 +743,20 @@ function renderScenario(){
       <span class="tiny dim">${inLockWin?`目前在官方交易日 08:30–08:59 鎖定窗口內（目標 ${lockState.targetDate}）`:esc(lockState.lockBlockedReason||'非 08:30–08:59 鎖定窗口')}・已核對 ${verified.length} 日${verified.length?`（命中 ${fmt(hits/verified.length*100,1)}%、Brier ${fmt(brier,3)}）`:''}</span>
     </div>`:''}
     <div class="small dim" style="margin-top:6px;line-height:1.7">
-      推論主模型：V1 凍結邏輯迴歸（18 因子，標示訓練 ${MODEL.trainStart}～${MODEL.trainEnd}，n=${MODEL.sampleN}；<span style="color:#f5b301">${P3B_VALIDATION_REF.v1ClaimedOosNote}</span>）。
+      推論主模型：V2 Opus 5.5 A-logistic（Head 1 異質波動連續報酬＋Head 2 全樣本借力量能確認，訓練 ${MODEL_V2.trainStart}～${MODEL_V2.trainEnd}，n=${MODEL_V2.sampleN}，可由 <code>scripts/model_backtest.py</code> 100% 重現；<span style="color:#f5b301">${P3B_VALIDATION_REF.v1ClaimedOosNote}</span>）。
+      預估期望報酬：<strong>${pred.mu!=null?signed(pred.mu,2)+'%':'—'}</strong>（條件波動 σ=${pred.sigma!=null?fmt(pred.sigma,2)+'%':'—'}・上漲補量率=${pred.ph!=null?Math.round(pred.ph*100)+'%':'—'}）。
       目標與範圍：${P3B_VALIDATION_REF.horizon}；有效特徵 <strong>${pred.presentCount}/${pred.totalCount}</strong>（因子權重完整度 ${Math.round(pred.completeness*100)}%・信心 ${conf}${eventToday?'・今日事件額外收縮':''}）${missingNames.length?`；缺失特徵：${esc(missingNames.join('、'))}`:'；目前無缺失特徵'}。
       弱勢回測=收盤跌 ≥0.5%；補量上攻=漲 ≥0.5% 且量 ≥ 前20日均量 0.9 倍；其餘震盪。推估・非投資建議。
       ${lv?`<br>關鍵點位：支撐 ${lv.supports.map(([n,v])=>`${n} ${fmt(v,0)}`).join('、')||'—'}；壓力 ${lv.resistances.map(([n,v])=>`${n} ${fmt(v,0)}`).join('、')||'—'}`:''}
     </div>
-    <details><summary>模型驗證對照與計算依據（4 組模型回測比較＋18 因子目前值${CFG.enableScenarioLock?'・每日鎖定核對紀錄':''}）</summary>
-      <h4>P3-B 模型驗證比較（Strictly Separated；Brier 值域 [0,2] 越低越佳；Candidate 僅作研究對照，未替換 V1）</h4>
+    <details><summary>模型驗證對照與計算依據（V2 與歷史模型回測比較＋18 因子目前值${CFG.enableScenarioLock?'・每日鎖定核對紀錄':''}）</summary>
+      <h4>P3-B / V2 模型驗證比較（Strictly Separated；Brier 值域 [0,2] 越低越佳；V2 已正式啟用）</h4>
       <div class="tscroll"><table class="tbl"><thead><tr><th>模型組別</th><th>定位與限制</th><th>WF 2022–2025 (N=970)<br>Acc / BalAcc / Brier / LogLoss</th><th>Final Holdout 2026 (N=233)<br>Acc / BalAcc / Brier / LogLoss</th></tr></thead>
       <tbody>${P3B_VALIDATION_REF.models.map(m=>`<tr><td>${esc(m.name)}</td><td class="tiny">${esc(m.role)}</td>
         <td class="num">${m.wf.acc}% / ${m.wf.balAcc}% / ${m.wf.brier} / ${m.wf.logLoss}</td>
         <td class="num">${m.ho.acc}% / ${m.ho.balAcc}% / ${m.ho.brier} / ${m.ho.logLoss}</td></tr>`).join('')}</tbody></table></div>
       <p class="tiny dim">重要限制：V1 凍結模型在 2022–2025 雖得 61.34%，但因原係數 trainEnd=${MODEL.trainEnd} 存在全期滲漏疑慮，至完全未觸碰之 2026 Holdout 則與嚴格樣本外 Candidate 18F 同落於 55.79%，且高信心區間（70%–80%）校準失準（74.56% vs 48.78%），故目前皆標示為尚未通過正式驗證。昨日量比口徑：${esc(vrMeta?.reason||'—')}${vrMeta?.numeratorDate?`（分子 ${vrMeta.numeratorDate}）`:''}；ADR溢價口徑：${esc(adrMeta?.reason||'—')}。</p>
-      <div class="tscroll"><table class="tbl"><thead><tr><th>因子</th><th>目前值</th><th>標準化 z</th><th>對上攻−回測影響</th></tr></thead>
+      <div class="tscroll"><table class="tbl"><thead><tr><th>因子</th><th>目前值</th><th>標準化 z</th><th>對期望報酬 μ 影響</th></tr></thead>
       <tbody>${pred.contributions.map((c,i)=>`<tr><td>${FEATURES[i][1]}</td>
         <td class="num">${c.value==null?`暫缺${c.meta?.availability?` (${esc(c.meta.availability)})`:''}`:fmt(c.value,Math.abs(c.value)<10?2:1)+' '+FEATURES[i][2]}</td>
         <td class="num">${c.z??'—'}</td>

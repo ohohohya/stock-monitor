@@ -27,6 +27,30 @@ BACKTEST_DIR = ROOT / "data" / "backtest"
 RAW_DIR = BACKTEST_DIR / "raw"
 MANIFEST_PATH = BACKTEST_DIR / "raw_manifest.json"
 REPORT_PATH = BACKTEST_DIR / "backtest_report.json"
+MODEL_V2_PARAMS_PATH = BACKTEST_DIR / "model_v2_params.json"
+
+DER7_KEYS: tuple[str, ...] = (
+    "absTxNight", "absTxSpreadSpot", "absSoxRet", "absAdrGap",
+    "txNightOverVol", "absTxNightOverVol", "upGapVolInt",
+)
+CAL_KEYS: tuple[str, ...] = ("gapDays", "isMon", "settleDay", "settleWeek")
+VOLD_KEYS: tuple[str, ...] = ("vol5Ratio", "logVolRatioPrev", "nightVolRatio", "upGapNightVol", "rvRatio")
+V2_MU_KEYS: tuple[str, ...] = (
+    "txNight", "txSpreadSpot", "cdfNight", "soxRet", "adrGap",
+    "vixRet", "vixLevel", "dxyRet", "fxRet", "oilRet",
+    "oiNet", "oiChange", "instTotal", "tnxBp", "bias20",
+    "ret5", "volRatioPrev", "realVol20",
+)
+V2_SIG_KEYS: tuple[str, ...] = (
+    "realVol20", "vixLevel", "absTxNight", "absTxSpreadSpot", "absSoxRet",
+    "absAdrGap", "gapDays", "rvRatio", "nightVolRatio",
+)
+V2_H2_KEYS: tuple[str, ...] = V2_MU_KEYS + DER7_KEYS + CAL_KEYS + VOLD_KEYS
+
+
+def _third_wednesday(year: int, month: int) -> dt.date:
+    d = dt.date(year, month, 1)
+    return d + dt.timedelta(days=(2 - d.weekday()) % 7 + 14)
 
 UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -856,6 +880,8 @@ def build_strict_premarket_dataset(datasets: dict[str, dict[str, Any]]) -> list[
         return mp
 
     tx_night_map = _index_night(datasets["fm_tx_night"]["rows"])
+    tx_night_sorted = sorted(datasets["fm_tx_night"]["rows"], key=lambda r: r["date"])
+    tx_night_pos = {r["date"]: i for i, r in enumerate(tx_night_sorted)}
     cdf_night_map = _index_night(datasets["fm_cdf_night"]["rows"])
 
     records: list[dict[str, Any]] = []
@@ -1017,6 +1043,63 @@ def build_strict_premarket_dataset(datasets: dict[str, dict[str, Any]]) -> list[
         else:
             avail = "UNAVAILABLE_NOT_LAUNCHED" if target_date < "2024-01-22" else "UNAVAILABLE"
             feats["cdfNight"] = _feat_entry(None, None, None, "Asia/Taipei", avail)
+
+        # --- V2 strictly causal derived features (DER7, CAL, VOLD; timestamps strictly < cutoff_ts) ---
+        def _fv(key: str) -> float | None:
+            e = feats.get(key)
+            val = e.get("featureValue") if e else None
+            return float(val) if (val is not None and math.isfinite(float(val))) else None
+
+        f_txn, f_txs, f_sox, f_adr = _fv("txNight"), _fv("txSpreadSpot"), _fv("soxRet"), _fv("adrGap")
+        f_rv, f_vr = _fv("realVol20"), _fv("volRatioPrev")
+        rv_safe = max(0.5, f_rv) if f_rv is not None else None
+        txn_iso = feats["txNight"]["sourceMarketTime"] or prev_mkt_iso
+        sox_iso = feats["soxRet"]["sourceMarketTime"] or prev_mkt_iso
+        adr_iso = feats["adrGap"]["sourceMarketTime"] or prev_mkt_iso
+
+        def _put_der(k: str, v: float | None, sd_lbl: str, mt_iso: str, tz_lbl: str = "Asia/Taipei") -> None:
+            feats[k] = _feat_entry(v, sd_lbl if v is not None else None, mt_iso if v is not None else None, tz_lbl, "AVAILABLE" if v is not None else "UNAVAILABLE")
+
+        _put_der("absTxNight", abs(f_txn) if f_txn is not None else None, target_date, txn_iso)
+        _put_der("absTxSpreadSpot", abs(f_txs) if f_txs is not None else None, target_date, txn_iso)
+        _put_der("absSoxRet", abs(f_sox) if f_sox is not None else None, prev_date, sox_iso, "America/New_York")
+        _put_der("absAdrGap", abs(f_adr) if f_adr is not None else None, prev_date, adr_iso, "America/New_York+Europe/London+Asia/Taipei")
+        _put_der("txNightOverVol", (f_txn / rv_safe) if (f_txn is not None and rv_safe is not None) else None, target_date, txn_iso)
+        _put_der("absTxNightOverVol", (abs(f_txn) / rv_safe) if (f_txn is not None and rv_safe is not None) else None, target_date, txn_iso)
+        _put_der("upGapVolInt", (max(0.0, f_txn) * f_vr) if (f_txn is not None and f_vr is not None) else None, target_date, txn_iso)
+
+        td_obj = dt.date.fromisoformat(target_date)
+        pd_obj = dt.date.fromisoformat(prev_date)
+        tw3 = _third_wednesday(td_obj.year, td_obj.month)
+        _put_der("gapDays", float((td_obj - pd_obj).days), prev_date, prev_mkt_iso)
+        _put_der("isMon", 1.0 if td_obj.weekday() == 0 else 0.0, prev_date, prev_mkt_iso)
+        _put_der("settleDay", 1.0 if td_obj == tw3 else 0.0, prev_date, prev_mkt_iso)
+        _put_der("settleWeek", 1.0 if 0 <= (tw3 - td_obj).days <= 2 else 0.0, prev_date, prev_mkt_iso)
+
+        if tw_idx >= 25:
+            c26 = [twse_rows[j]["close"] for j in range(tw_idx - 25, tw_idx + 1)]
+            v26 = [twse_rows[j].get("volumeShares") or 0.0 for j in range(tw_idx - 25, tw_idx + 1)]
+            r25 = [(c26[j] / c26[j - 1] - 1.0) * 100.0 for j in range(1, len(c26))]
+            a20_prev = sum(v26[-21:-1]) / 20.0
+            vol5_r = (sum(v26[-5:]) / 5.0) / a20_prev if a20_prev > 0 else None
+            rv5 = math.sqrt(sum(x * x for x in r25[-5:]) / 5.0)
+            rv_ratio = (rv5 / rv_safe) if rv_safe is not None else None
+        else:
+            vol5_r = None
+            rv_ratio = None
+        _put_der("vol5Ratio", vol5_r, prev_date, prev_mkt_iso)
+        _put_der("logVolRatioPrev", math.log(f_vr) if (f_vr is not None and f_vr > 0) else None, prev_date, prev_mkt_iso)
+        _put_der("rvRatio", rv_ratio, prev_date, prev_mkt_iso)
+
+        n_pos = tx_night_pos.get(target_date)
+        if txn and txn["closeTs"] < cutoff_ts and n_pos is not None and n_pos >= 20 and txn.get("nightVolume"):
+            nv_prev20 = [float(tx_night_sorted[j].get("nightVolume") or 0.0) for j in range(n_pos - 20, n_pos)]
+            nv_mean = sum(nv_prev20) / 20.0
+            nv_ratio = float(txn["nightVolume"]) / nv_mean if nv_mean > 0 else None
+        else:
+            nv_ratio = None
+        _put_der("nightVolRatio", nv_ratio, target_date if nv_ratio is not None else prev_date, txn_iso)
+        _put_der("upGapNightVol", (max(0.0, f_txn) * nv_ratio) if (f_txn is not None and nv_ratio is not None) else None, target_date, txn_iso)
 
         records.append({
             "predictionCutoffAt": cutoff_iso,
@@ -1454,6 +1537,228 @@ def _feature_coverage_stats(obs_list: list[dict[str, Any]], feature_keys: tuple[
 
 
 # ---------------------------------------------------------------------------
+# V2 Opus 5.5 A-logistic (Heteroskedastic Continuous Return + Borrowed H2)
+# ---------------------------------------------------------------------------
+
+
+def _solve_linear(A: list[list[float]], b: list[float]) -> list[float]:
+    n = len(A)
+    M = [row[:] + [b[i]] for i, row in enumerate(A)]
+    for c in range(n):
+        p = max(range(c, n), key=lambda r: abs(M[r][c]))
+        M[c], M[p] = M[p], M[c]
+        pv = M[c][c]
+        if abs(pv) < 1e-14:
+            continue
+        for r in range(c + 1, n):
+            fct = M[r][c] / pv
+            if fct:
+                Mr, Mc = M[r], M[c]
+                for k in range(c, n + 1):
+                    Mr[k] -= fct * Mc[k]
+    x = [0.0] * n
+    for r in range(n - 1, -1, -1):
+        s = M[r][n] - sum(M[r][k] * x[k] for k in range(r + 1, n))
+        x[r] = s / M[r][r] if abs(M[r][r]) > 1e-14 else 0.0
+    return x
+
+
+def _fit_ridge(X: list[list[float]], y: list[float], lam: float, w: list[float] | None = None) -> list[float]:
+    n = len(X)
+    d = len(X[0])
+    weights = w if w is not None else [1.0] * n
+    A = [[0.0] * (d + 1) for _ in range(d + 1)]
+    b = [0.0] * (d + 1)
+    for i in range(n):
+        xi = X[i] + [1.0]
+        wi = weights[i]
+        for a in range(d + 1):
+            xa = xi[a] * wi
+            if xa == 0.0:
+                continue
+            b[a] += xa * y[i]
+            Aa = A[a]
+            for c in range(d + 1):
+                Aa[c] += xa * xi[c]
+    for a in range(d):
+        A[a][a] += lam
+    return _solve_linear(A, b)
+
+
+def _fit_binary_newton(X: list[list[float]], y: list[int], lam: float, w: list[float] | None = None, iters: int = 30) -> list[float]:
+    n = len(X)
+    d = len(X[0])
+    weights = w if w is not None else [1.0] * n
+    W_sum = sum(weights)
+    beta = [0.0] * (d + 1)
+    for _ in range(iters):
+        g = [0.0] * (d + 1)
+        H = [[0.0] * (d + 1) for _ in range(d + 1)]
+        for i in range(n):
+            xi = X[i] + [1.0]
+            s = max(-35.0, min(35.0, sum(a * b for a, b in zip(xi, beta))))
+            p = 1.0 / (1.0 + math.exp(-s))
+            e = (p - y[i]) * weights[i]
+            h = p * (1.0 - p) * weights[i]
+            for a in range(d + 1):
+                xa = xi[a]
+                if xa == 0.0:
+                    continue
+                g[a] += e * xa
+                ha = h * xa
+                Ha = H[a]
+                for b_idx in range(a, d + 1):
+                    Ha[b_idx] += ha * xi[b_idx]
+        for a in range(d + 1):
+            for b_idx in range(a):
+                H[a][b_idx] = H[b_idx][a]
+        for a in range(d + 1):
+            g[a] /= W_sum
+            H[a] = [v / W_sum for v in H[a]]
+        for a in range(d):
+            g[a] += (lam / n) * beta[a]
+            H[a][a] += lam / n
+        H[d][d] += 1e-9
+        step = _solve_linear(H, g)
+        beta = [b_val - s_val for b_val, s_val in zip(beta, step)]
+        if max(abs(s_val) for s_val in step) < 1e-7:
+            break
+    return beta
+
+
+def _logistic_unit_cdf(z: float) -> float:
+    return 1.0 / (1.0 + math.exp(-max(-35.0, min(35.0, z * math.pi / math.sqrt(3.0)))))
+
+
+def _encode_single(obs: dict[str, Any], keys: tuple[str, ...], mu: list[float], sd: list[float], active: list[bool]) -> list[float]:
+    out: list[float] = []
+    for j, k in enumerate(keys):
+        if not active[j]:
+            out.append(0.0)
+            continue
+        fv = obs["features"].get(k, {}).get("featureValue")
+        if fv is None or not math.isfinite(float(fv)):
+            out.append(0.0)
+        else:
+            out.append(max(-5.0, min(5.0, (float(fv) - mu[j]) / sd[j])))
+    return out
+
+
+def fit_v2_alogistic(
+    train_obs: list[dict[str, Any]],
+    hl: float = 500.0,
+    lam_mu: float = 50.0,
+    lam_sig: float = 5.0,
+    lam_h2: float = 100.0,
+    iters: int = 3,
+) -> dict[str, Any]:
+    n = len(train_obs)
+    w = [0.5 ** ((n - 1 - i) / hl) for i in range(n)] if hl else [1.0] * n
+    mu, sd, act, base_rates, class_mean_ret = compute_train_stats(train_obs, V2_MU_KEYS)
+    X = _encode_standardized_rows(train_obs, V2_MU_KEYS, mu, sd, act)[0]
+    y_ret = [float(o["actualRetPct"]) for o in train_obs]
+
+    smu, ssd, sact, _, _ = compute_train_stats(train_obs, V2_SIG_KEYS)
+    Z = _encode_standardized_rows(train_obs, V2_SIG_KEYS, smu, ssd, sact)[0]
+
+    sig = [1.0] * n
+    bmu = [0.0] * (len(V2_MU_KEYS) + 1)
+    bsg = [0.0] * (len(V2_SIG_KEYS) + 1)
+    res = [0.0] * n
+    for _ in range(iters):
+        bmu = _fit_ridge(X, y_ret, lam_mu, [w[i] / (sig[i] ** 2) for i in range(n)])
+        res = [y_ret[i] - (bmu[-1] + sum(a * b for a, b in zip(X[i], bmu))) for i in range(n)]
+        la = [math.log(abs(r) + 1e-3) + 0.635 for r in res]
+        bsg = _fit_ridge(Z, la, lam_sig, w)
+        sig = [math.exp(bsg[-1] + sum(a * b for a, b in zip(Z[i], bsg))) for i in range(n)]
+    zres = [res[i] / sig[i] for i in range(n)]
+    sc = math.sqrt(sum(z * z for z in zres) / n)
+
+    # Head 2: all-days borrowed L2 binary Newton, folded to (u=1, dn=0) linear weights
+    h2_mu, h2_sd, h2_act, _, _ = compute_train_stats(train_obs, V2_H2_KEYS)
+    X_h2 = _encode_standardized_rows(train_obs, V2_H2_KEYS, h2_mu, h2_sd, h2_act)[0]
+    d2 = len(V2_H2_KEYS)
+    Xa: list[list[float]] = []
+    y_hv: list[int] = []
+    for i, o in enumerate(train_obs):
+        u = 1.0 if float(o["actualRetPct"]) >= 0.5 else 0.0
+        dn = 1.0 if float(o["actualRetPct"]) <= -0.5 else 0.0
+        Xa.append(X_h2[i] + [u, dn] + [u * X_h2[i][j] for j in range(d2)])
+        avg20 = o.get("avg20VolTarget")
+        vol = o.get("targetVolumeShares")
+        y_hv.append(1 if (avg20 and vol is not None and vol >= 0.9 * avg20) else 0)
+    B = _fit_binary_newton(Xa, y_hv, lam_h2, None)
+    # Fold for u=1, dn=0
+    h2_w = [B[j] + B[d2 + 2 + j] for j in range(d2)]
+    h2_b = B[-1] + B[d2]
+
+    return {
+        "version": 2,
+        "name": "A-logistic",
+        "muKeys": list(V2_MU_KEYS),
+        "sigKeys": list(V2_SIG_KEYS),
+        "h2Keys": list(V2_H2_KEYS),
+        "halfLifeDays": hl,
+        "lamMu": lam_mu,
+        "lamSig": lam_sig,
+        "lamH2": lam_h2,
+        "mu": mu, "sd": sd, "active": act, "bmu": bmu,
+        "smu": smu, "ssd": ssd, "sact": sact, "bsg": bsg, "sc": sc,
+        "h2mu": h2_mu, "h2sd": h2_sd, "h2act": h2_act, "h2w": h2_w, "h2b": h2_b,
+        "baseRates": base_rates,
+        "classMeanRet": class_mean_ret,
+    }
+
+
+def predict_v2_alogistic(obs: dict[str, Any], mod: dict[str, Any]) -> tuple[list[float], float, int, float, float, float]:
+    mu_keys = tuple(mod["muKeys"])
+    sig_keys = tuple(mod["sigKeys"])
+    h2_keys = tuple(mod["h2Keys"])
+    x = _encode_single(obs, mu_keys, mod["mu"], mod["sd"], mod["active"])
+    z = _encode_single(obs, sig_keys, mod["smu"], mod["ssd"], mod["sact"])
+    xh2 = _encode_single(obs, h2_keys, mod["h2mu"], mod["h2sd"], mod["h2act"])
+
+    bmu = mod["bmu"]
+    m = bmu[-1] + sum(a * b for a, b in zip(x, bmu))
+    bsg = mod["bsg"]
+    s = math.exp(bsg[-1] + sum(a * b for a, b in zip(z, bsg))) * mod["sc"]
+    s = max(0.05, s)
+
+    p0 = min(1.0, max(1e-4, _logistic_unit_cdf((-0.5 - m) / s)))
+    p2_raw = min(1.0, max(1e-4, 1.0 - _logistic_unit_cdf((0.5 - m) / s)))
+
+    s_h2 = max(-35.0, min(35.0, mod["h2b"] + sum(a * b for a, b in zip(xh2, mod["h2w"]))))
+    ph = 1.0 / (1.0 + math.exp(-s_h2))
+
+    p_adv = p2_raw * ph
+    p_rng = max(1e-4, 1.0 - p0 - p_adv)
+    total = p0 + p_rng + p_adv
+    probs = [p0 / total, p_rng / total, p_adv / total]
+
+    # Importance-weighted completeness over the 18 base features
+    imp = [abs(bmu[j]) + 0.02 for j in range(len(mu_keys))]
+    tot_imp = sum(imp) or 1.0
+    pres_imp = 0.0
+    pres_cnt = 0
+    for j, k in enumerate(mu_keys):
+        fv = obs["features"].get(k, {}).get("featureValue")
+        if fv is not None and math.isfinite(float(fv)):
+            pres_imp += imp[j]
+            pres_cnt += 1
+    return probs, pres_imp / tot_imp, pres_cnt, m, s, ph
+
+
+def _round_nested(obj: Any, ndigits: int = 6) -> Any:
+    if isinstance(obj, float):
+        return round(obj, ndigits)
+    if isinstance(obj, list):
+        return [_round_nested(x, ndigits) for x in obj]
+    if isinstance(obj, dict):
+        return {k: _round_nested(v, ndigits) for k, v in obj.items()}
+    return obj
+
+
+# ---------------------------------------------------------------------------
 # Full Walk-Forward + Holdout Experiment Runner
 # ---------------------------------------------------------------------------
 
@@ -1472,6 +1777,7 @@ def run_walk_forward_backtest(
         "CANDIDATE_12F",
         "CANDIDATE_18F",
         "CANDIDATE_18F_CALIBRATED",
+        "CANDIDATE_V2_ALOGISTIC",
         "BASELINE_MAJORITY",
         "BASELINE_EXPANDING_BASERATE",
         "BASELINE_SOX_ONLY",
@@ -1535,6 +1841,7 @@ def run_walk_forward_backtest(
 
         cand_12 = train_candidate_fold(tr, A_CLASS_FEATURE_KEYS)
         cand_18 = train_candidate_fold(tr, ALL_FEATURE_KEYS)
+        cand_v2 = fit_v2_alogistic(tr)
         sox_only = train_candidate_fold(tr, ("soxRet",))
 
         fold_preds: dict[str, list[dict[str, Any]]] = {m: [] for m in model_ids}
@@ -1564,6 +1871,7 @@ def run_walk_forward_backtest(
             p_c18, comp_c18, cnt_c18 = predict_linear_model(o, ALL_FEATURE_KEYS, cand_18, apply_completeness_shrink=True)
             t_cal = cal_cfg["tHighVol"] if _is_high_vol(o) else cal_cfg["tNorm"]
             p_c18_cal, comp_c18_cal, cnt_c18_cal = predict_linear_model(o, ALL_FEATURE_KEYS, cand_18, apply_completeness_shrink=True, temperature=t_cal)
+            p_v2, comp_v2, cnt_v2, mu_v2, _, _ = predict_v2_alogistic(o, cand_v2)
             if sp["kind"] == "walk_forward":
                 wf_oof_pairs.append((o, cand_18))
 
@@ -1581,6 +1889,7 @@ def run_walk_forward_backtest(
                 "CANDIDATE_12F": (p_c12, _exp_r(p_c12, cand_12["classMeanRet"]), comp_c12, cnt_c12),
                 "CANDIDATE_18F": (p_c18, _exp_r(p_c18, cand_18["classMeanRet"]), comp_c18, cnt_c18),
                 "CANDIDATE_18F_CALIBRATED": (p_c18_cal, _exp_r(p_c18_cal, cand_18["classMeanRet"]), comp_c18_cal, cnt_c18_cal),
+                "CANDIDATE_V2_ALOGISTIC": (p_v2, mu_v2, comp_v2, cnt_v2),
                 "BASELINE_MAJORITY": (maj_probs, tr_class_mean_ret[maj_cls], 1.0, 0),
                 "BASELINE_EXPANDING_BASERATE": (ebr, _exp_r(ebr, eCMR := ecmr), 1.0, 0),
                 "BASELINE_SOX_ONLY": (p_sox, _exp_r(p_sox, sox_only["classMeanRet"]), 1.0, 1),
@@ -1656,6 +1965,27 @@ def run_walk_forward_backtest(
             ret_yf = (yf_twii_map[d1] / yf_twii_map[d0] - 1.0) * 100.0
             max_ret_diff = max(max_ret_diff, abs(ret_twse - ret_yf))
 
+    # Train production V2 A-logistic parameters on all aligned historical data (exported to model_v2_params.json)
+    prod_v2 = _round_nested(fit_v2_alogistic(obs), 6)
+    prod_v2["trainStart"] = obs[0]["targetDate"] if obs else None
+    prod_v2["trainEnd"] = obs[-1]["targetDate"] if obs else None
+    prod_v2["sampleN"] = len(obs)
+    _write_json(MODEL_V2_PARAMS_PATH, prod_v2)
+
+    v2_parity_samples = []
+    for row in audit_samples:
+        pv, comp_v, cnt_v, m_v, s_v, ph_v = predict_v2_alogistic(row, prod_v2)
+        v2_parity_samples.append({
+            "targetDate": row["targetDate"],
+            "features": {k: row["features"][k]["featureValue"] for k in V2_H2_KEYS if k in row["features"]},
+            "probs": [round(x, 8) for x in pv],
+            "mu": round(m_v, 8),
+            "sigma": round(s_v, 8),
+            "ph": round(ph_v, 8),
+            "completeness": round(comp_v, 6),
+            "presentCount": cnt_v,
+        })
+
     # Candidate ablation: raw softmax vs completeness shrinkage on 2022-2026
     report = {
         "generatedAt": dt.datetime.now(TZ_TP).isoformat(),
@@ -1686,6 +2016,8 @@ def run_walk_forward_backtest(
             "combinedOos_2022_2026": {mid: evaluate_predictions(all_oos_preds[mid]) for mid in model_ids},
         },
         "auditSamples": audit_samples,
+        "v2ParitySamples": v2_parity_samples,
+        "modelV2ParamsRef": str(MODEL_V2_PARAMS_PATH.relative_to(ROOT)).replace("\\", "/"),
         "manifestRef": str(MANIFEST_PATH.relative_to(ROOT)).replace("\\", "/"),
     }
     return report

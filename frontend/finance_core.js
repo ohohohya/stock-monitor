@@ -1446,6 +1446,168 @@
     };
   }
 
+  function logisticUnitCdf(z) {
+    const t = Math.max(-35, Math.min(35, z * Math.PI / Math.sqrt(3)));
+    return 1 / (1 + Math.exp(-t));
+  }
+
+  function thirdWednesdayYmd(year, month) {
+    const d1 = new Date(Date.UTC(year, month - 1, 1));
+    const off = (3 - d1.getUTCDay() + 7) % 7;
+    const day = 1 + off + 14;
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  }
+
+  function deriveScenarioFeaturesV2(baseValues = {}, ctx = {}) {
+    const out = { ...baseValues };
+    const finiteOrNull = (v) => (v != null && Number.isFinite(Number(v)) ? Number(v) : null);
+    const txn = finiteOrNull(out.txNight);
+    const txs = finiteOrNull(out.txSpreadSpot);
+    const sox = finiteOrNull(out.soxRet);
+    const adr = finiteOrNull(out.adrGap);
+    const rv = finiteOrNull(out.realVol20);
+    const vr = finiteOrNull(out.volRatioPrev);
+    const rvSafe = rv != null ? Math.max(0.5, rv) : null;
+
+    out.absTxNight = txn != null ? Math.abs(txn) : null;
+    out.absTxSpreadSpot = txs != null ? Math.abs(txs) : null;
+    out.absSoxRet = sox != null ? Math.abs(sox) : null;
+    out.absAdrGap = adr != null ? Math.abs(adr) : null;
+    out.txNightOverVol = (txn != null && rvSafe != null) ? (txn / rvSafe) : null;
+    out.absTxNightOverVol = (txn != null && rvSafe != null) ? (Math.abs(txn) / rvSafe) : null;
+    out.upGapVolInt = (txn != null && vr != null) ? (Math.max(0, txn) * vr) : null;
+
+    const targetDate = ctx.targetDate || null;
+    const prevTwDate = ctx.prevTwDate || null;
+    if (targetDate && prevTwDate && /^\d{4}-\d{2}-\d{2}$/.test(targetDate) && /^\d{4}-\d{2}-\d{2}$/.test(prevTwDate)) {
+      const tdMs = Date.parse(targetDate + 'T00:00:00Z');
+      const pdMs = Date.parse(prevTwDate + 'T00:00:00Z');
+      const td = new Date(tdMs);
+      const yr = td.getUTCFullYear();
+      const mo = td.getUTCMonth() + 1;
+      const tw3 = thirdWednesdayYmd(yr, mo);
+      const diffDays = (Date.parse(tw3 + 'T00:00:00Z') - tdMs) / 86400000;
+      out.gapDays = (tdMs - pdMs) / 86400000;
+      out.isMon = td.getUTCDay() === 1 ? 1 : 0;
+      out.settleDay = targetDate === tw3 ? 1 : 0;
+      out.settleWeek = (diffDays >= 0 && diffDays <= 2) ? 1 : 0;
+    } else {
+      out.gapDays = finiteOrNull(out.gapDays);
+      out.isMon = finiteOrNull(out.isMon);
+      out.settleDay = finiteOrNull(out.settleDay);
+      out.settleWeek = finiteOrNull(out.settleWeek);
+    }
+
+    const bars = Array.isArray(ctx.taiexCompletedBars) ? ctx.taiexCompletedBars : null;
+    if (bars && bars.length >= 26) {
+      const slice = bars.slice(-26);
+      const c26 = slice.map((b) => Number(b[4]));
+      const v26 = slice.map((b) => Number(b[5] || 0));
+      const r25 = [];
+      for (let i = 1; i < c26.length; i++) {
+        r25.push(c26[i - 1] > 0 ? (c26[i] / c26[i - 1] - 1) * 100 : 0);
+      }
+      const a20Prev = v26.slice(-21, -1).reduce((a, b) => a + b, 0) / 20;
+      const v5Mean = v26.slice(-5).reduce((a, b) => a + b, 0) / 5;
+      out.vol5Ratio = a20Prev > 0 ? (v5Mean / a20Prev) : null;
+      const r5Last = r25.slice(-5);
+      const rv5 = Math.sqrt(r5Last.reduce((a, x) => a + x * x, 0) / 5);
+      out.rvRatio = rvSafe != null ? (rv5 / rvSafe) : null;
+    } else {
+      out.vol5Ratio = finiteOrNull(out.vol5Ratio);
+      out.rvRatio = finiteOrNull(out.rvRatio);
+    }
+    out.logVolRatioPrev = (vr != null && vr > 0) ? Math.log(vr) : null;
+
+    const nvr = finiteOrNull(ctx.nightVolRatio != null ? ctx.nightVolRatio : out.nightVolRatio);
+    out.nightVolRatio = nvr;
+    out.upGapNightVol = (txn != null && nvr != null) ? (Math.max(0, txn) * nvr) : null;
+    return out;
+  }
+
+  function predictScenarioV2(values, modelV2, extraShrink = 0) {
+    const muKeys = modelV2.muKeys;
+    const sigKeys = modelV2.sigKeys;
+    const h2Keys = modelV2.h2Keys;
+
+    const encode = (keys, mu, sd, active) => keys.map((k, j) => {
+      if (!active[j]) return 0;
+      const v = values[k];
+      if (v == null || !Number.isFinite(Number(v))) return 0;
+      const s = (sd[j] && sd[j] > 1e-12) ? sd[j] : 1;
+      return Math.max(-5, Math.min(5, (Number(v) - mu[j]) / s));
+    });
+
+    const x = encode(muKeys, modelV2.mu, modelV2.sd, modelV2.active);
+    const z = encode(sigKeys, modelV2.smu, modelV2.ssd, modelV2.sact);
+    const xh2 = encode(h2Keys, modelV2.h2mu, modelV2.h2sd, modelV2.h2act);
+
+    const bmu = modelV2.bmu;
+    let m = bmu[bmu.length - 1];
+    for (let j = 0; j < muKeys.length; j++) m += x[j] * bmu[j];
+
+    const bsg = modelV2.bsg;
+    let logSig = bsg[bsg.length - 1];
+    for (let j = 0; j < sigKeys.length; j++) logSig += z[j] * bsg[j];
+    const s = Math.max(0.05, Math.exp(logSig) * modelV2.sc);
+
+    const p0 = Math.min(1, Math.max(1e-4, logisticUnitCdf((-0.5 - m) / s)));
+    const p2raw = Math.min(1, Math.max(1e-4, 1 - logisticUnitCdf((0.5 - m) / s)));
+
+    let sH2 = modelV2.h2b;
+    for (let j = 0; j < h2Keys.length; j++) sH2 += xh2[j] * modelV2.h2w[j];
+    sH2 = Math.max(-35, Math.min(35, sH2));
+    const ph = 1 / (1 + Math.exp(-sH2));
+
+    const pAdv = p2raw * ph;
+    const pRng = Math.max(1e-4, 1 - p0 - pAdv);
+    const rawTot = p0 + pRng + pAdv;
+    const raw = [p0 / rawTot, pRng / rawTot, pAdv / rawTot];
+
+    let probs = raw;
+    if (extraShrink > 0) {
+      const alpha = Math.min(0.35, extraShrink);
+      const blended = raw.map((p, k) => (1 - alpha) * p + alpha * modelV2.baseRates[k]);
+      const bs = blended.reduce((a, b) => a + b, 0);
+      probs = blended.map((p) => p / bs);
+    }
+
+    const imp = muKeys.map((_, j) => Math.abs(bmu[j]) + 0.02);
+    const totImp = imp.reduce((a, b) => a + b, 0) || 1;
+    let presImp = 0;
+    let presCnt = 0;
+    const missingKeys = [];
+    const contributions = muKeys.map((key, j) => {
+      const val = values[key];
+      const fMeta = values.__meta?.[key] || null;
+      if (val == null || !Number.isFinite(Number(val))) {
+        missingKeys.push(key);
+        return { key, value: null, z: null, effect: null, meta: fMeta };
+      }
+      presImp += imp[j];
+      presCnt += 1;
+      return {
+        key,
+        value: Number(val),
+        z: Math.round(x[j] * 100) / 100,
+        effect: Math.round(x[j] * bmu[j] * 1000) / 1000,
+        meta: fMeta,
+      };
+    });
+
+    return {
+      probs,
+      mu: m,
+      sigma: s,
+      ph,
+      completeness: Math.round((presImp / totImp) * 100) / 100,
+      presentCount: presCnt,
+      totalCount: muKeys.length,
+      missingKeys,
+      contributions,
+    };
+  }
+
   return {
     tpParts,
     tpDateStr,
@@ -1479,5 +1641,7 @@
     computeVolRatioPrev,
     computeAdrGap,
     evaluateScenarioLockState,
+    deriveScenarioFeaturesV2,
+    predictScenarioV2,
   };
 });

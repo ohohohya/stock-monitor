@@ -296,8 +296,29 @@ test('P3-C4: evaluateScenarioLockState enforces TWSE holidays, ad-hoc closures, 
 test('P3-C1: app.js preserves V1 MODEL coefficients verbatim & exposes P3-B validation + 2026 overconfidence reference', () => {
   const appSrc = fs.readFileSync(path.join(ROOT, 'frontend', 'app.js'), 'utf8');
   assert.ok(appSrc.includes("const MODEL={version:1,calibratedAt:'2026-12-15',trainStart:'2019-01-02',trainEnd:'2026-12-11',sampleN:1915"));
+  assert.ok(appSrc.includes('const MODEL_V2='));
   assert.ok(appSrc.includes('const P3B_VALIDATION_REF={'));
   assert.ok(appSrc.includes('meanPredPct:74.56'));
   assert.ok(appSrc.includes('observedHitPct:48.78'));
   assert.ok(appSrc.includes('歷史 Walk-Forward 回測結果，尚未完成正式模型驗證。'));
+});
+
+test('V2 A-logistic: JS predictScenarioV2 matches Python model_backtest.py across all parity samples', () => {
+  const paramsPath = path.join(ROOT, 'data', 'backtest', 'model_v2_params.json');
+  const reportPath = path.join(ROOT, 'data', 'backtest', 'backtest_report.json');
+  const v2Params = JSON.parse(fs.readFileSync(paramsPath, 'utf8'));
+  const v2Report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+  const samples = v2Report.v2ParitySamples || [];
+  assert.ok(samples.length >= 5, 'Expected v2ParitySamples in backtest_report.json');
+  for (const s of samples) {
+    const res = FC.predictScenarioV2(s.features, v2Params, 0);
+    const sum = res.probs.reduce((a, b) => a + b, 0);
+    assert.ok(Math.abs(sum - 1) < 1e-12, `Prob sum mismatch on ${s.targetDate}: ${sum}`);
+    assert.ok(Math.abs(res.mu - s.mu) < 1e-5, `mu mismatch on ${s.targetDate}: ${res.mu} vs ${s.mu}`);
+    assert.ok(Math.abs(res.sigma - s.sigma) < 1e-5, `sigma mismatch on ${s.targetDate}: ${res.sigma} vs ${s.sigma}`);
+    assert.ok(Math.abs(res.ph - s.ph) < 1e-5, `ph mismatch on ${s.targetDate}: ${res.ph} vs ${s.ph}`);
+    for (let k = 0; k < 3; k++) {
+      assert.ok(Math.abs(res.probs[k] - s.probs[k]) < 1e-5, `prob[${k}] mismatch on ${s.targetDate}: ${res.probs[k]} vs ${s.probs[k]}`);
+    }
+  }
 });

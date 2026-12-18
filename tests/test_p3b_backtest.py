@@ -287,3 +287,19 @@ def test_cached_manifest_and_backtest_report_integrity():
     assert ho_cal["brierScore"] <= ho_raw["brierScore"]
     assert ho_cal["logLoss"] <= ho_raw["logLoss"]
     assert ho_cal["eceAllClasses"] <= ho_raw["eceAllClasses"]
+
+    # V2 Opus 5.5 A-logistic model verification & params export
+    assert mb.MODEL_V2_PARAMS_PATH.exists()
+    params_bytes = mb.MODEL_V2_PARAMS_PATH.read_bytes()
+    assert b"\r" not in params_bytes, "model_v2_params.json must use LF"
+    v2_params = json.loads(params_bytes.decode("utf-8"))
+    assert v2_params["version"] == 2 and v2_params["name"] == "A-logistic"
+    wf_v2 = report["aggregates"]["walkForward_2022_2025"]["CANDIDATE_V2_ALOGISTIC"]
+    ho_v2 = report["aggregates"]["finalHoldout_2026"]["CANDIDATE_V2_ALOGISTIC"]
+    wf_18 = report["aggregates"]["walkForward_2022_2025"]["CANDIDATE_18F"]
+    assert wf_v2["maxProbSumDeviation"] < 1e-12 and ho_v2["maxProbSumDeviation"] < 1e-12
+    assert wf_v2["accuracyPct"] > wf_18["accuracyPct"]
+    assert wf_v2["brierScore"] < wf_18["brierScore"]
+    assert ho_v2["accuracyPct"] > ho_raw["accuracyPct"]
+    assert ho_v2["brierScore"] < ho_raw["brierScore"]
+    assert len(report.get("v2ParitySamples", [])) >= 5

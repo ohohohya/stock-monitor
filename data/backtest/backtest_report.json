@@ -1275,6 +1275,188 @@
         },
         "rmseRetPct": 1.2466
       },
+      "CANDIDATE_V2_ALOGISTIC": {
+        "accuracy": 0.6218,
+        "accuracyPct": 62.18,
+        "balancedAccuracy": 0.5914,
+        "balancedAccuracyPct": 59.14,
+        "brierFormula": "mean(sum_{k=0..2} (p_k - y_k)^2), range [0, 2]",
+        "brierScore": 0.499,
+        "calibrationAllClasses": [
+          {
+            "bin": "0-10%",
+            "count": 863,
+            "meanPred": 0.0454,
+            "observedFreq": 0.0545
+          },
+          {
+            "bin": "10-20%",
+            "count": 551,
+            "meanPred": 0.1488,
+            "observedFreq": 0.1615
+          },
+          {
+            "bin": "20-30%",
+            "count": 400,
+            "meanPred": 0.2475,
+            "observedFreq": 0.2525
+          },
+          {
+            "bin": "30-40%",
+            "count": 387,
+            "meanPred": 0.3497,
+            "observedFreq": 0.3359
+          },
+          {
+            "bin": "40-50%",
+            "count": 348,
+            "meanPred": 0.4504,
+            "observedFreq": 0.454
+          },
+          {
+            "bin": "50-60%",
+            "count": 428,
+            "meanPred": 0.553,
+            "observedFreq": 0.5561
+          },
+          {
+            "bin": "60-70%",
+            "count": 355,
+            "meanPred": 0.6475,
+            "observedFreq": 0.6394
+          },
+          {
+            "bin": "70-80%",
+            "count": 138,
+            "meanPred": 0.7392,
+            "observedFreq": 0.7101
+          },
+          {
+            "bin": "80-90%",
+            "count": 93,
+            "meanPred": 0.8437,
+            "observedFreq": 0.8172
+          },
+          {
+            "bin": "90-100%",
+            "count": 46,
+            "meanPred": 0.9515,
+            "observedFreq": 0.8478
+          }
+        ],
+        "calibrationTopClass": [
+          {
+            "bin": "0-10%",
+            "count": 0,
+            "meanPred": null,
+            "observedFreq": null
+          },
+          {
+            "bin": "10-20%",
+            "count": 0,
+            "meanPred": null,
+            "observedFreq": null
+          },
+          {
+            "bin": "20-30%",
+            "count": 0,
+            "meanPred": null,
+            "observedFreq": null
+          },
+          {
+            "bin": "30-40%",
+            "count": 1,
+            "meanPred": 0.3593,
+            "observedFreq": 1.0
+          },
+          {
+            "bin": "40-50%",
+            "count": 142,
+            "meanPred": 0.4739,
+            "observedFreq": 0.4859
+          },
+          {
+            "bin": "50-60%",
+            "count": 428,
+            "meanPred": 0.553,
+            "observedFreq": 0.5561
+          },
+          {
+            "bin": "60-70%",
+            "count": 355,
+            "meanPred": 0.6475,
+            "observedFreq": 0.6394
+          },
+          {
+            "bin": "70-80%",
+            "count": 138,
+            "meanPred": 0.7392,
+            "observedFreq": 0.7101
+          },
+          {
+            "bin": "80-90%",
+            "count": 93,
+            "meanPred": 0.8437,
+            "observedFreq": 0.8172
+          },
+          {
+            "bin": "90-100%",
+            "count": 46,
+            "meanPred": 0.9515,
+            "observedFreq": 0.8478
+          }
+        ],
+        "confusionMatrix": [
+          [
+            191,
+            148,
+            7
+          ],
+          [
+            77,
+            412,
+            65
+          ],
+          [
+            10,
+            148,
+            145
+          ]
+        ],
+        "eceAllClasses": 0.0108,
+        "eceTopClass": 0.0148,
+        "logLoss": 0.8255,
+        "maeRetPct": 0.7521,
+        "maxProbSumDeviation": 2.220446049250313e-16,
+        "n": 1203,
+        "perClass": {
+          "0": {
+            "f1": 0.6122,
+            "name": "弱勢回測",
+            "precision": 0.6871,
+            "predictedCount": 278,
+            "recall": 0.552,
+            "support": 346
+          },
+          "1": {
+            "f1": 0.6529,
+            "name": "區間震盪",
+            "precision": 0.5819,
+            "predictedCount": 708,
+            "recall": 0.7437,
+            "support": 554
+          },
+          "2": {
+            "f1": 0.5577,
+            "name": "補量上攻",
+            "precision": 0.6682,
+            "predictedCount": 217,
+            "recall": 0.4785,
+            "support": 303
+          }
+        },
+        "rmseRetPct": 1.0988
+      },
       "V1_FROZEN_12F": {
         "accuracy": 0.4722,
         "accuracyPct": 47.22,
@@ -2914,6 +3096,188 @@
           }
         },
         "rmseRetPct": 1.8537
+      },
+      "CANDIDATE_V2_ALOGISTIC": {
+        "accuracy": 0.6052,
+        "accuracyPct": 60.52,
+        "balancedAccuracy": 0.607,
+        "balancedAccuracyPct": 60.7,
+        "brierFormula": "mean(sum_{k=0..2} (p_k - y_k)^2), range [0, 2]",
+        "brierScore": 0.5276,
+        "calibrationAllClasses": [
+          {
+            "bin": "0-10%",
+            "count": 217,
+            "meanPred": 0.0368,
+            "observedFreq": 0.0783
+          },
+          {
+            "bin": "10-20%",
+            "count": 81,
+            "meanPred": 0.147,
+            "observedFreq": 0.1975
+          },
+          {
+            "bin": "20-30%",
+            "count": 64,
+            "meanPred": 0.2499,
+            "observedFreq": 0.3594
+          },
+          {
+            "bin": "30-40%",
+            "count": 61,
+            "meanPred": 0.3489,
+            "observedFreq": 0.3607
+          },
+          {
+            "bin": "40-50%",
+            "count": 66,
+            "meanPred": 0.446,
+            "observedFreq": 0.4394
+          },
+          {
+            "bin": "50-60%",
+            "count": 62,
+            "meanPred": 0.5495,
+            "observedFreq": 0.4355
+          },
+          {
+            "bin": "60-70%",
+            "count": 61,
+            "meanPred": 0.648,
+            "observedFreq": 0.5738
+          },
+          {
+            "bin": "70-80%",
+            "count": 34,
+            "meanPred": 0.7538,
+            "observedFreq": 0.7059
+          },
+          {
+            "bin": "80-90%",
+            "count": 32,
+            "meanPred": 0.8447,
+            "observedFreq": 0.7188
+          },
+          {
+            "bin": "90-100%",
+            "count": 21,
+            "meanPred": 0.959,
+            "observedFreq": 0.8095
+          }
+        ],
+        "calibrationTopClass": [
+          {
+            "bin": "0-10%",
+            "count": 0,
+            "meanPred": null,
+            "observedFreq": null
+          },
+          {
+            "bin": "10-20%",
+            "count": 0,
+            "meanPred": null,
+            "observedFreq": null
+          },
+          {
+            "bin": "20-30%",
+            "count": 0,
+            "meanPred": null,
+            "observedFreq": null
+          },
+          {
+            "bin": "30-40%",
+            "count": 0,
+            "meanPred": null,
+            "observedFreq": null
+          },
+          {
+            "bin": "40-50%",
+            "count": 23,
+            "meanPred": 0.4746,
+            "observedFreq": 0.6522
+          },
+          {
+            "bin": "50-60%",
+            "count": 62,
+            "meanPred": 0.5495,
+            "observedFreq": 0.4355
+          },
+          {
+            "bin": "60-70%",
+            "count": 61,
+            "meanPred": 0.648,
+            "observedFreq": 0.5738
+          },
+          {
+            "bin": "70-80%",
+            "count": 34,
+            "meanPred": 0.7538,
+            "observedFreq": 0.7059
+          },
+          {
+            "bin": "80-90%",
+            "count": 32,
+            "meanPred": 0.8447,
+            "observedFreq": 0.7188
+          },
+          {
+            "bin": "90-100%",
+            "count": 21,
+            "meanPred": 0.959,
+            "observedFreq": 0.8095
+          }
+        ],
+        "confusionMatrix": [
+          [
+            51,
+            23,
+            3
+          ],
+          [
+            23,
+            54,
+            18
+          ],
+          [
+            3,
+            22,
+            36
+          ]
+        ],
+        "eceAllClasses": 0.0596,
+        "eceTopClass": 0.105,
+        "logLoss": 0.8914,
+        "maeRetPct": 1.2045,
+        "maxProbSumDeviation": 2.220446049250313e-16,
+        "n": 233,
+        "perClass": {
+          "0": {
+            "f1": 0.6623,
+            "name": "弱勢回測",
+            "precision": 0.6623,
+            "predictedCount": 77,
+            "recall": 0.6623,
+            "support": 77
+          },
+          "1": {
+            "f1": 0.5567,
+            "name": "區間震盪",
+            "precision": 0.5455,
+            "predictedCount": 99,
+            "recall": 0.5684,
+            "support": 95
+          },
+          "2": {
+            "f1": 0.6102,
+            "name": "補量上攻",
+            "precision": 0.6316,
+            "predictedCount": 57,
+            "recall": 0.5902,
+            "support": 61
+          }
+        },
+        "rmseRetPct": 1.6534
       },
       "V1_FROZEN_12F": {
         "accuracy": 0.4077,
@@ -4555,6 +4919,188 @@
         },
         "rmseRetPct": 1.0498
       },
+      "CANDIDATE_V2_ALOGISTIC": {
+        "accuracy": 0.6258,
+        "accuracyPct": 62.58,
+        "balancedAccuracy": 0.5836,
+        "balancedAccuracyPct": 58.36,
+        "brierFormula": "mean(sum_{k=0..2} (p_k - y_k)^2), range [0, 2]",
+        "brierScore": 0.4921,
+        "calibrationAllClasses": [
+          {
+            "bin": "0-10%",
+            "count": 646,
+            "meanPred": 0.0482,
+            "observedFreq": 0.0464
+          },
+          {
+            "bin": "10-20%",
+            "count": 470,
+            "meanPred": 0.1491,
+            "observedFreq": 0.1553
+          },
+          {
+            "bin": "20-30%",
+            "count": 336,
+            "meanPred": 0.247,
+            "observedFreq": 0.2321
+          },
+          {
+            "bin": "30-40%",
+            "count": 326,
+            "meanPred": 0.3498,
+            "observedFreq": 0.3313
+          },
+          {
+            "bin": "40-50%",
+            "count": 282,
+            "meanPred": 0.4515,
+            "observedFreq": 0.4574
+          },
+          {
+            "bin": "50-60%",
+            "count": 366,
+            "meanPred": 0.5536,
+            "observedFreq": 0.5765
+          },
+          {
+            "bin": "60-70%",
+            "count": 294,
+            "meanPred": 0.6474,
+            "observedFreq": 0.6531
+          },
+          {
+            "bin": "70-80%",
+            "count": 104,
+            "meanPred": 0.7345,
+            "observedFreq": 0.7115
+          },
+          {
+            "bin": "80-90%",
+            "count": 61,
+            "meanPred": 0.8432,
+            "observedFreq": 0.8689
+          },
+          {
+            "bin": "90-100%",
+            "count": 25,
+            "meanPred": 0.9452,
+            "observedFreq": 0.88
+          }
+        ],
+        "calibrationTopClass": [
+          {
+            "bin": "0-10%",
+            "count": 0,
+            "meanPred": null,
+            "observedFreq": null
+          },
+          {
+            "bin": "10-20%",
+            "count": 0,
+            "meanPred": null,
+            "observedFreq": null
+          },
+          {
+            "bin": "20-30%",
+            "count": 0,
+            "meanPred": null,
+            "observedFreq": null
+          },
+          {
+            "bin": "30-40%",
+            "count": 1,
+            "meanPred": 0.3593,
+            "observedFreq": 1.0
+          },
+          {
+            "bin": "40-50%",
+            "count": 119,
+            "meanPred": 0.4737,
+            "observedFreq": 0.4538
+          },
+          {
+            "bin": "50-60%",
+            "count": 366,
+            "meanPred": 0.5536,
+            "observedFreq": 0.5765
+          },
+          {
+            "bin": "60-70%",
+            "count": 294,
+            "meanPred": 0.6474,
+            "observedFreq": 0.6531
+          },
+          {
+            "bin": "70-80%",
+            "count": 104,
+            "meanPred": 0.7345,
+            "observedFreq": 0.7115
+          },
+          {
+            "bin": "80-90%",
+            "count": 61,
+            "meanPred": 0.8432,
+            "observedFreq": 0.8689
+          },
+          {
+            "bin": "90-100%",
+            "count": 25,
+            "meanPred": 0.9452,
+            "observedFreq": 0.88
+          }
+        ],
+        "confusionMatrix": [
+          [
+            140,
+            125,
+            4
+          ],
+          [
+            54,
+            358,
+            47
+          ],
+          [
+            7,
+            126,
+            109
+          ]
+        ],
+        "eceAllClasses": 0.0111,
+        "eceTopClass": 0.0192,
+        "logLoss": 0.8097,
+        "maeRetPct": 0.6435,
+        "maxProbSumDeviation": 2.220446049250313e-16,
+        "n": 970,
+        "perClass": {
+          "0": {
+            "f1": 0.5957,
+            "name": "弱勢回測",
+            "precision": 0.6965,
+            "predictedCount": 201,
+            "recall": 0.5204,
+            "support": 269
+          },
+          "1": {
+            "f1": 0.6704,
+            "name": "區間震盪",
+            "precision": 0.5878,
+            "predictedCount": 609,
+            "recall": 0.78,
+            "support": 459
+          },
+          "2": {
+            "f1": 0.5423,
+            "name": "補量上攻",
+            "precision": 0.6813,
+            "predictedCount": 160,
+            "recall": 0.4504,
+            "support": 242
+          }
+        },
+        "rmseRetPct": 0.9169
+      },
       "V1_FROZEN_12F": {
         "accuracy": 0.4876,
         "accuracyPct": 48.76,
@@ -4928,6 +5474,41 @@
       "avg20VolTarget": 3816785970.25,
       "cutoffTs": 1549845000,
       "features": {
+        "absAdrGap": {
+          "featureAvailability": "UNAVAILABLE",
+          "featureSourceDate": null,
+          "featureValue": null,
+          "sourceMarketTime": null,
+          "sourceTimeZone": "America/New_York+Europe/London+Asia/Taipei"
+        },
+        "absSoxRet": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2019-01-30",
+          "featureValue": 0.11503772849916771,
+          "sourceMarketTime": "2019-02-08T16:00:00-05:00",
+          "sourceTimeZone": "America/New_York"
+        },
+        "absTxNight": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2019-02-11",
+          "featureValue": 0.8162031438935902,
+          "sourceMarketTime": "2019-01-31T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "absTxNightOverVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2019-02-11",
+          "featureValue": 0.9887755417975428,
+          "sourceMarketTime": "2019-01-31T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "absTxSpreadSpot": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2019-02-11",
+          "featureValue": 0.7323610135054892,
+          "sourceMarketTime": "2019-01-31T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "adrGap": {
           "featureAvailability": "UNAVAILABLE",
           "featureSourceDate": null,
@@ -4963,11 +5544,39 @@
           "sourceMarketTime": "2019-02-08T23:59:00+00:00",
           "sourceTimeZone": "Europe/London"
         },
+        "gapDays": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2019-01-30",
+          "featureValue": 12.0,
+          "sourceMarketTime": "2019-01-30T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "instTotal": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "2019-01-30",
           "featureValue": 14.6031,
           "sourceMarketTime": "2019-01-30T15:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "isMon": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2019-01-30",
+          "featureValue": 1.0,
+          "sourceMarketTime": "2019-01-30T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "logVolRatioPrev": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2019-01-30",
+          "featureValue": -0.1445789023062616,
+          "sourceMarketTime": "2019-01-30T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "nightVolRatio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2019-02-11",
+          "featureValue": 0.6555321618677801,
+          "sourceMarketTime": "2019-01-31T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
         "oiChange": {
@@ -5005,6 +5614,27 @@
           "sourceMarketTime": "2019-01-30T13:30:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
+        "rvRatio": {
+          "featureAvailability": "UNAVAILABLE",
+          "featureSourceDate": null,
+          "featureValue": null,
+          "sourceMarketTime": null,
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "settleDay": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2019-01-30",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2019-01-30T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "settleWeek": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2019-01-30",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2019-01-30T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "soxRet": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "2019-02-08",
@@ -5026,10 +5656,31 @@
           "sourceMarketTime": "2019-01-31T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
+        "txNightOverVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2019-02-11",
+          "featureValue": 0.9887755417975428,
+          "sourceMarketTime": "2019-01-31T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "txSpreadSpot": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "TX:2019-02-11|TAIEX:2019-01-30",
           "featureValue": 0.7323610135054892,
+          "sourceMarketTime": "2019-01-31T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "upGapNightVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2019-02-11",
+          "featureValue": 0.5350474114398439,
+          "sourceMarketTime": "2019-01-31T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "upGapVolInt": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2019-02-11",
+          "featureValue": 0.706331287035319,
           "sourceMarketTime": "2019-01-31T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
@@ -5046,6 +5697,13 @@
           "featureValue": -3.970681361522943,
           "sourceMarketTime": "2019-02-08T15:15:00-06:00",
           "sourceTimeZone": "America/Chicago"
+        },
+        "vol5Ratio": {
+          "featureAvailability": "UNAVAILABLE",
+          "featureSourceDate": null,
+          "featureValue": null,
+          "sourceMarketTime": null,
+          "sourceTimeZone": "Asia/Taipei"
         },
         "volRatioPrev": {
           "featureAvailability": "AVAILABLE",
@@ -5068,6 +5726,41 @@
       "avg20VolTarget": 6838336139.35,
       "cutoffTs": 1641169800,
       "features": {
+        "absAdrGap": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2021-12-30",
+          "featureValue": 8.215227412207549,
+          "sourceMarketTime": "TSM:2021-12-31T16:00:00-05:00|FX:2021-12-31T23:59:00+00:00|2330:2021-12-30T13:30:00+08:00",
+          "sourceTimeZone": "America/New_York+Europe/London+Asia/Taipei"
+        },
+        "absSoxRet": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2021-12-30",
+          "featureValue": 0.14853384908752876,
+          "sourceMarketTime": "2021-12-31T16:00:00-05:00",
+          "sourceTimeZone": "America/New_York"
+        },
+        "absTxNight": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2022-01-03",
+          "featureValue": 0.20319622164863826,
+          "sourceMarketTime": "2021-12-31T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "absTxNightOverVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2022-01-03",
+          "featureValue": 0.40639244329727653,
+          "sourceMarketTime": "2021-12-31T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "absTxSpreadSpot": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2022-01-03",
+          "featureValue": 0.14907645053143792,
+          "sourceMarketTime": "2021-12-31T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "adrGap": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "TSM:2021-12-31|FX:2021-12-31|2330:2021-12-30",
@@ -5103,11 +5796,39 @@
           "sourceMarketTime": "2021-12-31T23:59:00+00:00",
           "sourceTimeZone": "Europe/London"
         },
+        "gapDays": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2021-12-30",
+          "featureValue": 4.0,
+          "sourceMarketTime": "2021-12-30T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "instTotal": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "2021-12-30",
           "featureValue": 20.4119,
           "sourceMarketTime": "2021-12-30T15:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "isMon": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2021-12-30",
+          "featureValue": 1.0,
+          "sourceMarketTime": "2021-12-30T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "logVolRatioPrev": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2021-12-30",
+          "featureValue": -0.07940976510118306,
+          "sourceMarketTime": "2021-12-30T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "nightVolRatio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2022-01-03",
+          "featureValue": 0.4458386879675708,
+          "sourceMarketTime": "2021-12-31T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
         "oiChange": {
@@ -5145,6 +5866,27 @@
           "sourceMarketTime": "2021-12-30T13:30:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
+        "rvRatio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2021-12-30",
+          "featureValue": 0.9035210941051844,
+          "sourceMarketTime": "2021-12-30T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "settleDay": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2021-12-30",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2021-12-30T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "settleWeek": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2021-12-30",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2021-12-30T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "soxRet": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "2021-12-31",
@@ -5166,10 +5908,31 @@
           "sourceMarketTime": "2021-12-31T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
+        "txNightOverVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2022-01-03",
+          "featureValue": 0.40639244329727653,
+          "sourceMarketTime": "2021-12-31T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "txSpreadSpot": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "TX:2022-01-03|TAIEX:2021-12-30",
           "featureValue": 0.14907645053143792,
+          "sourceMarketTime": "2021-12-31T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "upGapNightVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2022-01-03",
+          "featureValue": 0.09059273685979659,
+          "sourceMarketTime": "2021-12-31T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "upGapVolInt": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2022-01-03",
+          "featureValue": 0.18768449898305442,
           "sourceMarketTime": "2021-12-31T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
@@ -5186,6 +5949,13 @@
           "featureValue": -0.6347409742402221,
           "sourceMarketTime": "2021-12-31T15:15:00-06:00",
           "sourceTimeZone": "America/Chicago"
+        },
+        "vol5Ratio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2021-12-30",
+          "featureValue": 0.902133851753751,
+          "sourceMarketTime": "2021-12-30T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
         },
         "volRatioPrev": {
           "featureAvailability": "AVAILABLE",
@@ -5208,6 +5978,41 @@
       "avg20VolTarget": 6389919342.7,
       "cutoffTs": 1705883400,
       "features": {
+        "absAdrGap": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-19",
+          "featureValue": 15.223786196909096,
+          "sourceMarketTime": "TSM:2024-01-19T16:00:00-05:00|FX:2024-01-19T23:59:00+00:00|2330:2024-01-19T13:30:00+08:00",
+          "sourceTimeZone": "America/New_York+Europe/London+Asia/Taipei"
+        },
+        "absSoxRet": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-19",
+          "featureValue": 4.020660356475547,
+          "sourceMarketTime": "2024-01-19T16:00:00-05:00",
+          "sourceTimeZone": "America/New_York"
+        },
+        "absTxNight": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-22",
+          "featureValue": 0.5940930179925363,
+          "sourceMarketTime": "2024-01-20T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "absTxNightOverVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-22",
+          "featureValue": 0.6993488091763105,
+          "sourceMarketTime": "2024-01-20T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "absTxSpreadSpot": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-22",
+          "featureValue": 0.5513100683651517,
+          "sourceMarketTime": "2024-01-20T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "adrGap": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "TSM:2024-01-19|FX:2024-01-19|2330:2024-01-19",
@@ -5243,11 +6048,39 @@
           "sourceMarketTime": "2024-01-19T23:59:00+00:00",
           "sourceTimeZone": "Europe/London"
         },
+        "gapDays": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-19",
+          "featureValue": 3.0,
+          "sourceMarketTime": "2024-01-19T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "instTotal": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "2024-01-19",
           "featureValue": 854.8898,
           "sourceMarketTime": "2024-01-19T15:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "isMon": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-19",
+          "featureValue": 1.0,
+          "sourceMarketTime": "2024-01-19T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "logVolRatioPrev": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-19",
+          "featureValue": 0.14208915372353528,
+          "sourceMarketTime": "2024-01-19T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "nightVolRatio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-22",
+          "featureValue": 1.4364404009179397,
+          "sourceMarketTime": "2024-01-20T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
         "oiChange": {
@@ -5285,6 +6118,27 @@
           "sourceMarketTime": "2024-01-19T13:30:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
+        "rvRatio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-19",
+          "featureValue": 1.6276365351405608,
+          "sourceMarketTime": "2024-01-19T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "settleDay": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-19",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2024-01-19T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "settleWeek": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-19",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2024-01-19T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "soxRet": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "2024-01-19",
@@ -5306,10 +6160,31 @@
           "sourceMarketTime": "2024-01-20T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
+        "txNightOverVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-22",
+          "featureValue": 0.6993488091763105,
+          "sourceMarketTime": "2024-01-20T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "txSpreadSpot": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "TX:2024-01-22|TAIEX:2024-01-19",
           "featureValue": 0.5513100683651517,
+          "sourceMarketTime": "2024-01-20T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "upGapNightVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-22",
+          "featureValue": 0.8533792129477477,
+          "sourceMarketTime": "2024-01-20T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "upGapVolInt": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-22",
+          "featureValue": 0.6847987892375633,
           "sourceMarketTime": "2024-01-20T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
@@ -5326,6 +6201,13 @@
           "featureValue": -5.874026305617585,
           "sourceMarketTime": "2024-01-19T15:15:00-06:00",
           "sourceTimeZone": "America/Chicago"
+        },
+        "vol5Ratio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-19",
+          "featureValue": 1.0911132643807737,
+          "sourceMarketTime": "2024-01-19T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
         },
         "volRatioPrev": {
           "featureAvailability": "AVAILABLE",
@@ -5348,6 +6230,41 @@
       "avg20VolTarget": 6418016783.7,
       "cutoffTs": 1705969800,
       "features": {
+        "absAdrGap": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-22",
+          "featureValue": 13.332617666126744,
+          "sourceMarketTime": "TSM:2024-01-22T16:00:00-05:00|FX:2024-01-22T23:59:00+00:00|2330:2024-01-22T13:30:00+08:00",
+          "sourceTimeZone": "America/New_York+Europe/London+Asia/Taipei"
+        },
+        "absSoxRet": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-22",
+          "featureValue": 0.2502530037111761,
+          "sourceMarketTime": "2024-01-22T16:00:00-05:00",
+          "sourceTimeZone": "America/New_York"
+        },
+        "absTxNight": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-23",
+          "featureValue": 0.1571709233791796,
+          "sourceMarketTime": "2024-01-23T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "absTxNightOverVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-23",
+          "featureValue": 0.1823162236733301,
+          "sourceMarketTime": "2024-01-23T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "absTxSpreadSpot": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-23",
+          "featureValue": 0.15773136272038135,
+          "sourceMarketTime": "2024-01-23T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "adrGap": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "TSM:2024-01-22|FX:2024-01-22|2330:2024-01-22",
@@ -5383,11 +6300,39 @@
           "sourceMarketTime": "2024-01-22T23:59:00+00:00",
           "sourceTimeZone": "Europe/London"
         },
+        "gapDays": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-22",
+          "featureValue": 1.0,
+          "sourceMarketTime": "2024-01-22T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "instTotal": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "2024-01-22",
           "featureValue": 398.2061,
           "sourceMarketTime": "2024-01-22T15:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "isMon": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-22",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2024-01-22T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "logVolRatioPrev": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-22",
+          "featureValue": 0.15219236936791253,
+          "sourceMarketTime": "2024-01-22T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "nightVolRatio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-23",
+          "featureValue": 0.8396835718750197,
+          "sourceMarketTime": "2024-01-23T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
         "oiChange": {
@@ -5425,6 +6370,27 @@
           "sourceMarketTime": "2024-01-22T13:30:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
+        "rvRatio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-22",
+          "featureValue": 1.6479930597294532,
+          "sourceMarketTime": "2024-01-22T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "settleDay": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-22",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2024-01-22T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "settleWeek": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-22",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2024-01-22T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "soxRet": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "2024-01-22",
@@ -5446,10 +6412,31 @@
           "sourceMarketTime": "2024-01-23T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
+        "txNightOverVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-23",
+          "featureValue": -0.1823162236733301,
+          "sourceMarketTime": "2024-01-23T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "txSpreadSpot": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "TX:2024-01-23|TAIEX:2024-01-22",
           "featureValue": -0.15773136272038135,
+          "sourceMarketTime": "2024-01-23T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "upGapNightVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-23",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2024-01-23T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "upGapVolInt": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-23",
+          "featureValue": 0.0,
           "sourceMarketTime": "2024-01-23T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
@@ -5466,6 +6453,13 @@
           "featureValue": -0.827072246421412,
           "sourceMarketTime": "2024-01-22T15:15:00-06:00",
           "sourceTimeZone": "America/Chicago"
+        },
+        "vol5Ratio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2024-01-22",
+          "featureValue": 1.1364061798206837,
+          "sourceMarketTime": "2024-01-22T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
         },
         "volRatioPrev": {
           "featureAvailability": "AVAILABLE",
@@ -5488,6 +6482,41 @@
       "avg20VolTarget": 8786737661.85,
       "cutoffTs": 1762129800,
       "features": {
+        "absAdrGap": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2025-10-31",
+          "featureValue": 23.098984499718057,
+          "sourceMarketTime": "TSM:2025-10-31T16:00:00-04:00|FX:2025-10-31T23:59:00+00:00|2330:2025-10-31T13:30:00+08:00",
+          "sourceTimeZone": "America/New_York+Europe/London+Asia/Taipei"
+        },
+        "absSoxRet": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2025-10-31",
+          "featureValue": 0.1754456243070912,
+          "sourceMarketTime": "2025-10-31T16:00:00-04:00",
+          "sourceTimeZone": "America/New_York"
+        },
+        "absTxNight": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2025-11-03",
+          "featureValue": 0.5803728455856527,
+          "sourceMarketTime": "2025-11-01T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "absTxNightOverVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2025-11-03",
+          "featureValue": 0.5771603316700235,
+          "sourceMarketTime": "2025-11-01T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "absTxSpreadSpot": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2025-11-03",
+          "featureValue": 0.11210146865321402,
+          "sourceMarketTime": "2025-11-01T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "adrGap": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "TSM:2025-10-31|FX:2025-10-31|2330:2025-10-31",
@@ -5523,11 +6552,39 @@
           "sourceMarketTime": "2025-10-31T23:59:00+00:00",
           "sourceTimeZone": "Europe/London"
         },
+        "gapDays": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2025-10-31",
+          "featureValue": 3.0,
+          "sourceMarketTime": "2025-10-31T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "instTotal": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "2025-10-31",
           "featureValue": -243.9402,
           "sourceMarketTime": "2025-10-31T15:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "isMon": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2025-10-31",
+          "featureValue": 1.0,
+          "sourceMarketTime": "2025-10-31T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "logVolRatioPrev": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2025-10-31",
+          "featureValue": -0.04280250254464497,
+          "sourceMarketTime": "2025-10-31T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "nightVolRatio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2025-11-03",
+          "featureValue": 0.9251453327243623,
+          "sourceMarketTime": "2025-11-01T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
         "oiChange": {
@@ -5565,6 +6622,27 @@
           "sourceMarketTime": "2025-10-31T13:30:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
+        "rvRatio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2025-10-31",
+          "featureValue": 0.9328929472857621,
+          "sourceMarketTime": "2025-10-31T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "settleDay": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2025-10-31",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2025-10-31T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "settleWeek": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2025-10-31",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2025-10-31T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "soxRet": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "2025-10-31",
@@ -5586,10 +6664,31 @@
           "sourceMarketTime": "2025-11-01T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
+        "txNightOverVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2025-11-03",
+          "featureValue": -0.5771603316700235,
+          "sourceMarketTime": "2025-11-01T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "txSpreadSpot": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "TX:2025-11-03|TAIEX:2025-10-31",
           "featureValue": 0.11210146865321402,
+          "sourceMarketTime": "2025-11-01T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "upGapNightVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2025-11-03",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2025-11-01T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "upGapVolInt": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2025-11-03",
+          "featureValue": 0.0,
           "sourceMarketTime": "2025-11-01T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
@@ -5606,6 +6705,13 @@
           "featureValue": 3.1342441834889767,
           "sourceMarketTime": "2025-10-31T15:15:00-05:00",
           "sourceTimeZone": "America/Chicago"
+        },
+        "vol5Ratio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2025-10-31",
+          "featureValue": 1.0288561567223817,
+          "sourceMarketTime": "2025-10-31T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
         },
         "volRatioPrev": {
           "featureAvailability": "AVAILABLE",
@@ -5628,6 +6734,41 @@
       "avg20VolTarget": 12624486757.5,
       "cutoffTs": 1773102600,
       "features": {
+        "absAdrGap": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-03-09",
+          "featureValue": 22.53549418443537,
+          "sourceMarketTime": "TSM:2026-03-09T16:00:00-04:00|FX:2026-03-09T23:59:00+00:00|2330:2026-03-09T13:30:00+08:00",
+          "sourceTimeZone": "America/New_York+Europe/London+Asia/Taipei"
+        },
+        "absSoxRet": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-03-09",
+          "featureValue": 3.9343963829421735,
+          "sourceMarketTime": "2026-03-09T16:00:00-04:00",
+          "sourceTimeZone": "America/New_York"
+        },
+        "absTxNight": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-03-10",
+          "featureValue": 4.739514763964636,
+          "sourceMarketTime": "2026-03-10T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "absTxNightOverVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-03-10",
+          "featureValue": 2.3162183695162457,
+          "sourceMarketTime": "2026-03-10T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "absTxSpreadSpot": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-03-10",
+          "featureValue": 4.059679069909405,
+          "sourceMarketTime": "2026-03-10T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "adrGap": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "TSM:2026-03-09|FX:2026-03-09|2330:2026-03-09",
@@ -5663,11 +6804,39 @@
           "sourceMarketTime": "2026-03-09T23:59:00+00:00",
           "sourceTimeZone": "Europe/London"
         },
+        "gapDays": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-03-09",
+          "featureValue": 1.0,
+          "sourceMarketTime": "2026-03-09T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "instTotal": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "2026-03-09",
           "featureValue": -1658.8469,
           "sourceMarketTime": "2026-03-09T15:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "isMon": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-03-09",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2026-03-09T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "logVolRatioPrev": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-03-09",
+          "featureValue": 0.14155518254698704,
+          "sourceMarketTime": "2026-03-09T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "nightVolRatio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-03-10",
+          "featureValue": 1.1183659595507007,
+          "sourceMarketTime": "2026-03-10T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
         "oiChange": {
@@ -5705,6 +6874,27 @@
           "sourceMarketTime": "2026-03-09T13:30:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
+        "rvRatio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-03-09",
+          "featureValue": 1.5469236927403465,
+          "sourceMarketTime": "2026-03-09T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "settleDay": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-03-09",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2026-03-09T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "settleWeek": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-03-09",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2026-03-09T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "soxRet": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "2026-03-09",
@@ -5726,10 +6916,31 @@
           "sourceMarketTime": "2026-03-10T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
+        "txNightOverVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-03-10",
+          "featureValue": 2.3162183695162457,
+          "sourceMarketTime": "2026-03-10T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "txSpreadSpot": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "TX:2026-03-10|TAIEX:2026-03-09",
           "featureValue": 4.059679069909405,
+          "sourceMarketTime": "2026-03-10T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "upGapNightVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-03-10",
+          "featureValue": 5.300511976806023,
+          "sourceMarketTime": "2026-03-10T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "upGapVolInt": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-03-10",
+          "featureValue": 5.460224698831462,
           "sourceMarketTime": "2026-03-10T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
@@ -5746,6 +6957,13 @@
           "featureValue": -13.530009501817219,
           "sourceMarketTime": "2026-03-09T15:15:00-05:00",
           "sourceTimeZone": "America/Chicago"
+        },
+        "vol5Ratio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-03-09",
+          "featureValue": 1.1156681352325082,
+          "sourceMarketTime": "2026-03-09T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
         },
         "volRatioPrev": {
           "featureAvailability": "AVAILABLE",
@@ -5768,6 +6986,41 @@
       "avg20VolTarget": 12090833765.6,
       "cutoffTs": 1797294600,
       "features": {
+        "absAdrGap": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-14",
+          "featureValue": 4.19463653348886,
+          "sourceMarketTime": "TSM:2026-12-14T16:00:00-05:00|FX:2026-12-14T23:59:00+00:00|2330:2026-12-14T13:30:00+08:00",
+          "sourceTimeZone": "America/New_York+Europe/London+Asia/Taipei"
+        },
+        "absSoxRet": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-14",
+          "featureValue": 3.0733495613700534,
+          "sourceMarketTime": "2026-12-14T16:00:00-05:00",
+          "sourceTimeZone": "America/New_York"
+        },
+        "absTxNight": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-15",
+          "featureValue": 1.2774902975420388,
+          "sourceMarketTime": "2026-12-15T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "absTxNightOverVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-15",
+          "featureValue": 0.3521978119171371,
+          "sourceMarketTime": "2026-12-15T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "absTxSpreadSpot": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-15",
+          "featureValue": 1.0753164415092553,
+          "sourceMarketTime": "2026-12-15T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "adrGap": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "TSM:2026-12-14|FX:2026-12-14|2330:2026-12-14",
@@ -5803,11 +7056,39 @@
           "sourceMarketTime": "2026-12-14T23:59:00+00:00",
           "sourceTimeZone": "Europe/London"
         },
+        "gapDays": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-14",
+          "featureValue": 1.0,
+          "sourceMarketTime": "2026-12-14T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "instTotal": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "2026-12-14",
           "featureValue": 229.7888,
           "sourceMarketTime": "2026-12-14T15:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "isMon": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-14",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2026-12-14T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "logVolRatioPrev": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-14",
+          "featureValue": -0.33230377641271663,
+          "sourceMarketTime": "2026-12-14T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "nightVolRatio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-15",
+          "featureValue": 0.6814246488005969,
+          "sourceMarketTime": "2026-12-15T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
         "oiChange": {
@@ -5845,6 +7126,27 @@
           "sourceMarketTime": "2026-12-14T13:30:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
+        "rvRatio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-14",
+          "featureValue": 0.6731155896325377,
+          "sourceMarketTime": "2026-12-14T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "settleDay": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-14",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2026-12-14T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "settleWeek": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-14",
+          "featureValue": 1.0,
+          "sourceMarketTime": "2026-12-14T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "soxRet": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "2026-12-14",
@@ -5866,10 +7168,31 @@
           "sourceMarketTime": "2026-12-15T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
+        "txNightOverVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-15",
+          "featureValue": -0.3521978119171371,
+          "sourceMarketTime": "2026-12-15T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "txSpreadSpot": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "TX:2026-12-15|TAIEX:2026-12-14",
           "featureValue": -1.0753164415092553,
+          "sourceMarketTime": "2026-12-15T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "upGapNightVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-15",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2026-12-15T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "upGapVolInt": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-15",
+          "featureValue": 0.0,
           "sourceMarketTime": "2026-12-15T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
@@ -5886,6 +7209,13 @@
           "featureValue": 5.849464990759401,
           "sourceMarketTime": "2026-12-14T15:15:00-06:00",
           "sourceTimeZone": "America/Chicago"
+        },
+        "vol5Ratio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-14",
+          "featureValue": 0.7303596092807981,
+          "sourceMarketTime": "2026-12-14T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
         },
         "volRatioPrev": {
           "featureAvailability": "AVAILABLE",
@@ -5908,6 +7238,41 @@
       "avg20VolTarget": 11654944572.3,
       "cutoffTs": 1797553800,
       "features": {
+        "absAdrGap": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-17",
+          "featureValue": 12.987889106737448,
+          "sourceMarketTime": "TSM:2026-12-17T16:00:00-05:00|FX:2026-12-17T23:59:00+00:00|2330:2026-12-17T13:30:00+08:00",
+          "sourceTimeZone": "America/New_York+Europe/London+Asia/Taipei"
+        },
+        "absSoxRet": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-17",
+          "featureValue": 8.645748825823297,
+          "sourceMarketTime": "2026-12-17T16:00:00-05:00",
+          "sourceTimeZone": "America/New_York"
+        },
+        "absTxNight": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-18",
+          "featureValue": 3.9909697174144387,
+          "sourceMarketTime": "2026-12-18T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "absTxNightOverVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-18",
+          "featureValue": 1.0912234228978586,
+          "sourceMarketTime": "2026-12-18T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "absTxSpreadSpot": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-18",
+          "featureValue": 4.724068086454114,
+          "sourceMarketTime": "2026-12-18T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "adrGap": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "TSM:2026-12-17|FX:2026-12-17|2330:2026-12-17",
@@ -5943,11 +7308,39 @@
           "sourceMarketTime": "2026-12-17T23:59:00+00:00",
           "sourceTimeZone": "Europe/London"
         },
+        "gapDays": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-17",
+          "featureValue": 1.0,
+          "sourceMarketTime": "2026-12-17T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "instTotal": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "2026-12-17",
           "featureValue": 155.8448,
           "sourceMarketTime": "2026-12-17T15:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "isMon": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-17",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2026-12-17T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "logVolRatioPrev": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-17",
+          "featureValue": -0.1200675073050499,
+          "sourceMarketTime": "2026-12-17T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "nightVolRatio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-18",
+          "featureValue": 0.7539682918744705,
+          "sourceMarketTime": "2026-12-18T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
         "oiChange": {
@@ -5985,6 +7378,27 @@
           "sourceMarketTime": "2026-12-17T13:30:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
+        "rvRatio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-17",
+          "featureValue": 0.8964006255260649,
+          "sourceMarketTime": "2026-12-17T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "settleDay": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-17",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2026-12-17T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "settleWeek": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-17",
+          "featureValue": 0.0,
+          "sourceMarketTime": "2026-12-17T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "soxRet": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "2026-12-17",
@@ -6006,10 +7420,31 @@
           "sourceMarketTime": "2026-12-18T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
+        "txNightOverVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-18",
+          "featureValue": 1.0912234228978586,
+          "sourceMarketTime": "2026-12-18T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
         "txSpreadSpot": {
           "featureAvailability": "AVAILABLE",
           "featureSourceDate": "TX:2026-12-18|TAIEX:2026-12-17",
           "featureValue": 4.724068086454114,
+          "sourceMarketTime": "2026-12-18T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "upGapNightVol": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-18",
+          "featureValue": 3.0090646207617024,
+          "sourceMarketTime": "2026-12-18T05:00:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
+        },
+        "upGapVolInt": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-18",
+          "featureValue": 3.5394336590012436,
           "sourceMarketTime": "2026-12-18T05:00:00+08:00",
           "sourceTimeZone": "Asia/Taipei"
         },
@@ -6026,6 +7461,13 @@
           "featureValue": -14.261679561263286,
           "sourceMarketTime": "2026-12-17T15:15:00-06:00",
           "sourceTimeZone": "America/Chicago"
+        },
+        "vol5Ratio": {
+          "featureAvailability": "AVAILABLE",
+          "featureSourceDate": "2026-12-17",
+          "featureValue": 0.9319562666609872,
+          "sourceMarketTime": "2026-12-17T13:30:00+08:00",
+          "sourceTimeZone": "Asia/Taipei"
         },
         "volRatioPrev": {
           "featureAvailability": "AVAILABLE",
@@ -7660,6 +9102,188 @@
             }
           },
           "rmseRetPct": 1.0758
+        },
+        "CANDIDATE_V2_ALOGISTIC": {
+          "accuracy": 0.622,
+          "accuracyPct": 62.2,
+          "balancedAccuracy": 0.585,
+          "balancedAccuracyPct": 58.5,
+          "brierFormula": "mean(sum_{k=0..2} (p_k - y_k)^2), range [0, 2]",
+          "brierScore": 0.488,
+          "calibrationAllClasses": [
+            {
+              "bin": "0-10%",
+              "count": 170,
+              "meanPred": 0.048,
+              "observedFreq": 0.0471
+            },
+            {
+              "bin": "10-20%",
+              "count": 104,
+              "meanPred": 0.1523,
+              "observedFreq": 0.1635
+            },
+            {
+              "bin": "20-30%",
+              "count": 84,
+              "meanPred": 0.2452,
+              "observedFreq": 0.1905
+            },
+            {
+              "bin": "30-40%",
+              "count": 93,
+              "meanPred": 0.3509,
+              "observedFreq": 0.3441
+            },
+            {
+              "bin": "40-50%",
+              "count": 81,
+              "meanPred": 0.4547,
+              "observedFreq": 0.4691
+            },
+            {
+              "bin": "50-60%",
+              "count": 90,
+              "meanPred": 0.5542,
+              "observedFreq": 0.5444
+            },
+            {
+              "bin": "60-70%",
+              "count": 73,
+              "meanPred": 0.6431,
+              "observedFreq": 0.6849
+            },
+            {
+              "bin": "70-80%",
+              "count": 19,
+              "meanPred": 0.7328,
+              "observedFreq": 0.7368
+            },
+            {
+              "bin": "80-90%",
+              "count": 14,
+              "meanPred": 0.8424,
+              "observedFreq": 0.9286
+            },
+            {
+              "bin": "90-100%",
+              "count": 10,
+              "meanPred": 0.9391,
+              "observedFreq": 0.9
+            }
+          ],
+          "calibrationTopClass": [
+            {
+              "bin": "0-10%",
+              "count": 0,
+              "meanPred": null,
+              "observedFreq": null
+            },
+            {
+              "bin": "10-20%",
+              "count": 0,
+              "meanPred": null,
+              "observedFreq": null
+            },
+            {
+              "bin": "20-30%",
+              "count": 0,
+              "meanPred": null,
+              "observedFreq": null
+            },
+            {
+              "bin": "30-40%",
+              "count": 0,
+              "meanPred": null,
+              "observedFreq": null
+            },
+            {
+              "bin": "40-50%",
+              "count": 40,
+              "meanPred": 0.4697,
+              "observedFreq": 0.45
+            },
+            {
+              "bin": "50-60%",
+              "count": 90,
+              "meanPred": 0.5542,
+              "observedFreq": 0.5444
+            },
+            {
+              "bin": "60-70%",
+              "count": 73,
+              "meanPred": 0.6431,
+              "observedFreq": 0.6849
+            },
+            {
+              "bin": "70-80%",
+              "count": 19,
+              "meanPred": 0.7328,
+              "observedFreq": 0.7368
+            },
+            {
+              "bin": "80-90%",
+              "count": 14,
+              "meanPred": 0.8424,
+              "observedFreq": 0.9286
+            },
+            {
+              "bin": "90-100%",
+              "count": 10,
+              "meanPred": 0.9391,
+              "observedFreq": 0.9
+            }
+          ],
+          "confusionMatrix": [
+            [
+              60,
+              30,
+              0
+            ],
+            [
+              22,
+              73,
+              4
+            ],
+            [
+              3,
+              34,
+              20
+            ]
+          ],
+          "eceAllClasses": 0.0181,
+          "eceTopClass": 0.026,
+          "logLoss": 0.8015,
+          "maeRetPct": 0.674,
+          "maxProbSumDeviation": 2.220446049250313e-16,
+          "n": 246,
+          "perClass": {
+            "0": {
+              "f1": 0.6857,
+              "name": "弱勢回測",
+              "precision": 0.7059,
+              "predictedCount": 85,
+              "recall": 0.6667,
+              "support": 90
+            },
+            "1": {
+              "f1": 0.6186,
+              "name": "區間震盪",
+              "precision": 0.5328,
+              "predictedCount": 137,
+              "recall": 0.7374,
+              "support": 99
+            },
+            "2": {
+              "f1": 0.4938,
+              "name": "補量上攻",
+              "precision": 0.8333,
+              "predictedCount": 24,
+              "recall": 0.3509,
+              "support": 57
+            }
+          },
+          "rmseRetPct": 0.8979
         },
         "V1_FROZEN_12F": {
           "accuracy": 0.4472,
@@ -9355,6 +10979,188 @@
           },
           "rmseRetPct": 0.6544
         },
+        "CANDIDATE_V2_ALOGISTIC": {
+          "accuracy": 0.6862,
+          "accuracyPct": 68.62,
+          "balancedAccuracy": 0.572,
+          "balancedAccuracyPct": 57.2,
+          "brierFormula": "mean(sum_{k=0..2} (p_k - y_k)^2), range [0, 2]",
+          "brierScore": 0.455,
+          "calibrationAllClasses": [
+            {
+              "bin": "0-10%",
+              "count": 153,
+              "meanPred": 0.0526,
+              "observedFreq": 0.0458
+            },
+            {
+              "bin": "10-20%",
+              "count": 119,
+              "meanPred": 0.1482,
+              "observedFreq": 0.0924
+            },
+            {
+              "bin": "20-30%",
+              "count": 87,
+              "meanPred": 0.2476,
+              "observedFreq": 0.2184
+            },
+            {
+              "bin": "30-40%",
+              "count": 72,
+              "meanPred": 0.3489,
+              "observedFreq": 0.2639
+            },
+            {
+              "bin": "40-50%",
+              "count": 64,
+              "meanPred": 0.4434,
+              "observedFreq": 0.4219
+            },
+            {
+              "bin": "50-60%",
+              "count": 105,
+              "meanPred": 0.5539,
+              "observedFreq": 0.6667
+            },
+            {
+              "bin": "60-70%",
+              "count": 82,
+              "meanPred": 0.6521,
+              "observedFreq": 0.7195
+            },
+            {
+              "bin": "70-80%",
+              "count": 26,
+              "meanPred": 0.7273,
+              "observedFreq": 0.6923
+            },
+            {
+              "bin": "80-90%",
+              "count": 7,
+              "meanPred": 0.836,
+              "observedFreq": 1.0
+            },
+            {
+              "bin": "90-100%",
+              "count": 2,
+              "meanPred": 0.9435,
+              "observedFreq": 1.0
+            }
+          ],
+          "calibrationTopClass": [
+            {
+              "bin": "0-10%",
+              "count": 0,
+              "meanPred": null,
+              "observedFreq": null
+            },
+            {
+              "bin": "10-20%",
+              "count": 0,
+              "meanPred": null,
+              "observedFreq": null
+            },
+            {
+              "bin": "20-30%",
+              "count": 0,
+              "meanPred": null,
+              "observedFreq": null
+            },
+            {
+              "bin": "30-40%",
+              "count": 0,
+              "meanPred": null,
+              "observedFreq": null
+            },
+            {
+              "bin": "40-50%",
+              "count": 17,
+              "meanPred": 0.4724,
+              "observedFreq": 0.4706
+            },
+            {
+              "bin": "50-60%",
+              "count": 105,
+              "meanPred": 0.5539,
+              "observedFreq": 0.6667
+            },
+            {
+              "bin": "60-70%",
+              "count": 82,
+              "meanPred": 0.6521,
+              "observedFreq": 0.7195
+            },
+            {
+              "bin": "70-80%",
+              "count": 26,
+              "meanPred": 0.7273,
+              "observedFreq": 0.6923
+            },
+            {
+              "bin": "80-90%",
+              "count": 7,
+              "meanPred": 0.836,
+              "observedFreq": 1.0
+            },
+            {
+              "bin": "90-100%",
+              "count": 2,
+              "meanPred": 0.9435,
+              "observedFreq": 1.0
+            }
+          ],
+          "confusionMatrix": [
+            [
+              19,
+              32,
+              1
+            ],
+            [
+              11,
+              122,
+              4
+            ],
+            [
+              1,
+              26,
+              23
+            ]
+          ],
+          "eceAllClasses": 0.052,
+          "eceTopClass": 0.0819,
+          "logLoss": 0.7558,
+          "maeRetPct": 0.4609,
+          "maxProbSumDeviation": 2.220446049250313e-16,
+          "n": 239,
+          "perClass": {
+            "0": {
+              "f1": 0.4578,
+              "name": "弱勢回測",
+              "precision": 0.6129,
+              "predictedCount": 31,
+              "recall": 0.3654,
+              "support": 52
+            },
+            "1": {
+              "f1": 0.7697,
+              "name": "區間震盪",
+              "precision": 0.6778,
+              "predictedCount": 180,
+              "recall": 0.8905,
+              "support": 137
+            },
+            "2": {
+              "f1": 0.5897,
+              "name": "補量上攻",
+              "precision": 0.8214,
+              "predictedCount": 28,
+              "recall": 0.46,
+              "support": 50
+            }
+          },
+          "rmseRetPct": 0.611
+        },
         "V1_FROZEN_12F": {
           "accuracy": 0.5732,
           "accuracyPct": 57.32,
@@ -11048,6 +12854,188 @@
             }
           },
           "rmseRetPct": 1.0663
+        },
+        "CANDIDATE_V2_ALOGISTIC": {
+          "accuracy": 0.6198,
+          "accuracyPct": 61.98,
+          "balancedAccuracy": 0.5743,
+          "balancedAccuracyPct": 57.43,
+          "brierFormula": "mean(sum_{k=0..2} (p_k - y_k)^2), range [0, 2]",
+          "brierScore": 0.4885,
+          "calibrationAllClasses": [
+            {
+              "bin": "0-10%",
+              "count": 184,
+              "meanPred": 0.0402,
+              "observedFreq": 0.0326
+            },
+            {
+              "bin": "10-20%",
+              "count": 125,
+              "meanPred": 0.1471,
+              "observedFreq": 0.184
+            },
+            {
+              "bin": "20-30%",
+              "count": 69,
+              "meanPred": 0.2463,
+              "observedFreq": 0.2464
+            },
+            {
+              "bin": "30-40%",
+              "count": 65,
+              "meanPred": 0.3515,
+              "observedFreq": 0.4
+            },
+            {
+              "bin": "40-50%",
+              "count": 59,
+              "meanPred": 0.4514,
+              "observedFreq": 0.4915
+            },
+            {
+              "bin": "50-60%",
+              "count": 73,
+              "meanPred": 0.5556,
+              "observedFreq": 0.5753
+            },
+            {
+              "bin": "60-70%",
+              "count": 81,
+              "meanPred": 0.6507,
+              "observedFreq": 0.5432
+            },
+            {
+              "bin": "70-80%",
+              "count": 35,
+              "meanPred": 0.7372,
+              "observedFreq": 0.7429
+            },
+            {
+              "bin": "80-90%",
+              "count": 26,
+              "meanPred": 0.8473,
+              "observedFreq": 0.8077
+            },
+            {
+              "bin": "90-100%",
+              "count": 9,
+              "meanPred": 0.9612,
+              "observedFreq": 0.8889
+            }
+          ],
+          "calibrationTopClass": [
+            {
+              "bin": "0-10%",
+              "count": 0,
+              "meanPred": null,
+              "observedFreq": null
+            },
+            {
+              "bin": "10-20%",
+              "count": 0,
+              "meanPred": null,
+              "observedFreq": null
+            },
+            {
+              "bin": "20-30%",
+              "count": 0,
+              "meanPred": null,
+              "observedFreq": null
+            },
+            {
+              "bin": "30-40%",
+              "count": 0,
+              "meanPred": null,
+              "observedFreq": null
+            },
+            {
+              "bin": "40-50%",
+              "count": 18,
+              "meanPred": 0.4787,
+              "observedFreq": 0.5
+            },
+            {
+              "bin": "50-60%",
+              "count": 73,
+              "meanPred": 0.5556,
+              "observedFreq": 0.5753
+            },
+            {
+              "bin": "60-70%",
+              "count": 81,
+              "meanPred": 0.6507,
+              "observedFreq": 0.5432
+            },
+            {
+              "bin": "70-80%",
+              "count": 35,
+              "meanPred": 0.7372,
+              "observedFreq": 0.7429
+            },
+            {
+              "bin": "80-90%",
+              "count": 26,
+              "meanPred": 0.8473,
+              "observedFreq": 0.8077
+            },
+            {
+              "bin": "90-100%",
+              "count": 9,
+              "meanPred": 0.9612,
+              "observedFreq": 0.8889
+            }
+          ],
+          "confusionMatrix": [
+            [
+              25,
+              29,
+              1
+            ],
+            [
+              12,
+              92,
+              21
+            ],
+            [
+              0,
+              29,
+              33
+            ]
+          ],
+          "eceAllClasses": 0.0325,
+          "eceTopClass": 0.0513,
+          "logLoss": 0.7912,
+          "maeRetPct": 0.6655,
+          "maxProbSumDeviation": 2.220446049250313e-16,
+          "n": 242,
+          "perClass": {
+            "0": {
+              "f1": 0.5435,
+              "name": "弱勢回測",
+              "precision": 0.6757,
+              "predictedCount": 37,
+              "recall": 0.4545,
+              "support": 55
+            },
+            "1": {
+              "f1": 0.6691,
+              "name": "區間震盪",
+              "precision": 0.6133,
+              "predictedCount": 150,
+              "recall": 0.736,
+              "support": 125
+            },
+            "2": {
+              "f1": 0.5641,
+              "name": "補量上攻",
+              "precision": 0.6,
+              "predictedCount": 55,
+              "recall": 0.5323,
+              "support": 62
+            }
+          },
+          "rmseRetPct": 0.9498
         },
         "V1_FROZEN_12F": {
           "accuracy": 0.5248,
@@ -12744,6 +14732,188 @@
           },
           "rmseRetPct": 1.2938
         },
+        "CANDIDATE_V2_ALOGISTIC": {
+          "accuracy": 0.5761,
+          "accuracyPct": 57.61,
+          "balancedAccuracy": 0.5588,
+          "balancedAccuracyPct": 55.88,
+          "brierFormula": "mean(sum_{k=0..2} (p_k - y_k)^2), range [0, 2]",
+          "brierScore": 0.5363,
+          "calibrationAllClasses": [
+            {
+              "bin": "0-10%",
+              "count": 139,
+              "meanPred": 0.0544,
+              "observedFreq": 0.0647
+            },
+            {
+              "bin": "10-20%",
+              "count": 122,
+              "meanPred": 0.1493,
+              "observedFreq": 0.1803
+            },
+            {
+              "bin": "20-30%",
+              "count": 96,
+              "meanPred": 0.2487,
+              "observedFreq": 0.2708
+            },
+            {
+              "bin": "30-40%",
+              "count": 96,
+              "meanPred": 0.3483,
+              "observedFreq": 0.3229
+            },
+            {
+              "bin": "40-50%",
+              "count": 78,
+              "meanPred": 0.4547,
+              "observedFreq": 0.4487
+            },
+            {
+              "bin": "50-60%",
+              "count": 98,
+              "meanPred": 0.5514,
+              "observedFreq": 0.5102
+            },
+            {
+              "bin": "60-70%",
+              "count": 58,
+              "meanPred": 0.6415,
+              "observedFreq": 0.6724
+            },
+            {
+              "bin": "70-80%",
+              "count": 24,
+              "meanPred": 0.7395,
+              "observedFreq": 0.6667
+            },
+            {
+              "bin": "80-90%",
+              "count": 14,
+              "meanPred": 0.84,
+              "observedFreq": 0.8571
+            },
+            {
+              "bin": "90-100%",
+              "count": 4,
+              "meanPred": 0.9252,
+              "observedFreq": 0.75
+            }
+          ],
+          "calibrationTopClass": [
+            {
+              "bin": "0-10%",
+              "count": 0,
+              "meanPred": null,
+              "observedFreq": null
+            },
+            {
+              "bin": "10-20%",
+              "count": 0,
+              "meanPred": null,
+              "observedFreq": null
+            },
+            {
+              "bin": "20-30%",
+              "count": 0,
+              "meanPred": null,
+              "observedFreq": null
+            },
+            {
+              "bin": "30-40%",
+              "count": 1,
+              "meanPred": 0.3593,
+              "observedFreq": 1.0
+            },
+            {
+              "bin": "40-50%",
+              "count": 44,
+              "meanPred": 0.4758,
+              "observedFreq": 0.4318
+            },
+            {
+              "bin": "50-60%",
+              "count": 98,
+              "meanPred": 0.5514,
+              "observedFreq": 0.5102
+            },
+            {
+              "bin": "60-70%",
+              "count": 58,
+              "meanPred": 0.6415,
+              "observedFreq": 0.6724
+            },
+            {
+              "bin": "70-80%",
+              "count": 24,
+              "meanPred": 0.7395,
+              "observedFreq": 0.6667
+            },
+            {
+              "bin": "80-90%",
+              "count": 14,
+              "meanPred": 0.84,
+              "observedFreq": 0.8571
+            },
+            {
+              "bin": "90-100%",
+              "count": 4,
+              "meanPred": 0.9252,
+              "observedFreq": 0.75
+            }
+          ],
+          "confusionMatrix": [
+            [
+              36,
+              34,
+              2
+            ],
+            [
+              9,
+              71,
+              18
+            ],
+            [
+              3,
+              37,
+              33
+            ]
+          ],
+          "eceAllClasses": 0.0257,
+          "eceTopClass": 0.0456,
+          "logLoss": 0.8893,
+          "maeRetPct": 0.7702,
+          "maxProbSumDeviation": 2.220446049250313e-16,
+          "n": 243,
+          "perClass": {
+            "0": {
+              "f1": 0.6,
+              "name": "弱勢回測",
+              "precision": 0.75,
+              "predictedCount": 48,
+              "recall": 0.5,
+              "support": 72
+            },
+            "1": {
+              "f1": 0.5917,
+              "name": "區間震盪",
+              "precision": 0.5,
+              "predictedCount": 142,
+              "recall": 0.7245,
+              "support": 98
+            },
+            "2": {
+              "f1": 0.5238,
+              "name": "補量上攻",
+              "precision": 0.6226,
+              "predictedCount": 53,
+              "recall": 0.4521,
+              "support": 73
+            }
+          },
+          "rmseRetPct": 1.1289
+        },
         "V1_FROZEN_12F": {
           "accuracy": 0.4074,
           "accuracyPct": 40.74,
@@ -14439,6 +16609,188 @@
           },
           "rmseRetPct": 1.8537
         },
+        "CANDIDATE_V2_ALOGISTIC": {
+          "accuracy": 0.6052,
+          "accuracyPct": 60.52,
+          "balancedAccuracy": 0.607,
+          "balancedAccuracyPct": 60.7,
+          "brierFormula": "mean(sum_{k=0..2} (p_k - y_k)^2), range [0, 2]",
+          "brierScore": 0.5276,
+          "calibrationAllClasses": [
+            {
+              "bin": "0-10%",
+              "count": 217,
+              "meanPred": 0.0368,
+              "observedFreq": 0.0783
+            },
+            {
+              "bin": "10-20%",
+              "count": 81,
+              "meanPred": 0.147,
+              "observedFreq": 0.1975
+            },
+            {
+              "bin": "20-30%",
+              "count": 64,
+              "meanPred": 0.2499,
+              "observedFreq": 0.3594
+            },
+            {
+              "bin": "30-40%",
+              "count": 61,
+              "meanPred": 0.3489,
+              "observedFreq": 0.3607
+            },
+            {
+              "bin": "40-50%",
+              "count": 66,
+              "meanPred": 0.446,
+              "observedFreq": 0.4394
+            },
+            {
+              "bin": "50-60%",
+              "count": 62,
+              "meanPred": 0.5495,
+              "observedFreq": 0.4355
+            },
+            {
+              "bin": "60-70%",
+              "count": 61,
+              "meanPred": 0.648,
+              "observedFreq": 0.5738
+            },
+            {
+              "bin": "70-80%",
+              "count": 34,
+              "meanPred": 0.7538,
+              "observedFreq": 0.7059
+            },
+            {
+              "bin": "80-90%",
+              "count": 32,
+              "meanPred": 0.8447,
+              "observedFreq": 0.7188
+            },
+            {
+              "bin": "90-100%",
+              "count": 21,
+              "meanPred": 0.959,
+              "observedFreq": 0.8095
+            }
+          ],
+          "calibrationTopClass": [
+            {
+              "bin": "0-10%",
+              "count": 0,
+              "meanPred": null,
+              "observedFreq": null
+            },
+            {
+              "bin": "10-20%",
+              "count": 0,
+              "meanPred": null,
+              "observedFreq": null
+            },
+            {
+              "bin": "20-30%",
+              "count": 0,
+              "meanPred": null,
+              "observedFreq": null
+            },
+            {
+              "bin": "30-40%",
+              "count": 0,
+              "meanPred": null,
+              "observedFreq": null
+            },
+            {
+              "bin": "40-50%",
+              "count": 23,
+              "meanPred": 0.4746,
+              "observedFreq": 0.6522
+            },
+            {
+              "bin": "50-60%",
+              "count": 62,
+              "meanPred": 0.5495,
+              "observedFreq": 0.4355
+            },
+            {
+              "bin": "60-70%",
+              "count": 61,
+              "meanPred": 0.648,
+              "observedFreq": 0.5738
+            },
+            {
+              "bin": "70-80%",
+              "count": 34,
+              "meanPred": 0.7538,
+              "observedFreq": 0.7059
+            },
+            {
+              "bin": "80-90%",
+              "count": 32,
+              "meanPred": 0.8447,
+              "observedFreq": 0.7188
+            },
+            {
+              "bin": "90-100%",
+              "count": 21,
+              "meanPred": 0.959,
+              "observedFreq": 0.8095
+            }
+          ],
+          "confusionMatrix": [
+            [
+              51,
+              23,
+              3
+            ],
+            [
+              23,
+              54,
+              18
+            ],
+            [
+              3,
+              22,
+              36
+            ]
+          ],
+          "eceAllClasses": 0.0596,
+          "eceTopClass": 0.105,
+          "logLoss": 0.8914,
+          "maeRetPct": 1.2045,
+          "maxProbSumDeviation": 2.220446049250313e-16,
+          "n": 233,
+          "perClass": {
+            "0": {
+              "f1": 0.6623,
+              "name": "弱勢回測",
+              "precision": 0.6623,
+              "predictedCount": 77,
+              "recall": 0.6623,
+              "support": 77
+            },
+            "1": {
+              "f1": 0.5567,
+              "name": "區間震盪",
+              "precision": 0.5455,
+              "predictedCount": 99,
+              "recall": 0.5684,
+              "support": 95
+            },
+            "2": {
+              "f1": 0.6102,
+              "name": "補量上攻",
+              "precision": 0.6316,
+              "predictedCount": 57,
+              "recall": 0.5902,
+              "support": 61
+            }
+          },
+          "rmseRetPct": 1.6534
+        },
         "V1_FROZEN_12F": {
           "accuracy": 0.4077,
           "accuracyPct": 40.77,
@@ -14828,10 +17180,11 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-19T03:22:51.136392+08:00",
+  "generatedAt": "2026-12-19T03:59:27.666095+08:00",
   "horizon": "Asia/Taipei 08:30 pre-market -> Next TWSE trading day close",
   "intradayBacktestIncluded": false,
   "manifestRef": "data/backtest/raw_manifest.json",
+  "modelV2ParamsRef": "data/backtest/model_v2_params.json",
   "v1ReportedOosReference": {
     "acc": 57.8,
     "baseAcc": 45.7,
@@ -14840,5 +17193,399 @@
     "n": 1186,
     "period": "2022–2026",
     "verificationStatus": "UNVERIFIED"
-  }
+  },
+  "v2ParitySamples": [
+    {
+      "completeness": 0.840686,
+      "features": {
+        "absAdrGap": null,
+        "absSoxRet": 0.11503772849916771,
+        "absTxNight": 0.8162031438935902,
+        "absTxNightOverVol": 0.9887755417975428,
+        "absTxSpreadSpot": 0.7323610135054892,
+        "adrGap": null,
+        "bias20": 1.6062616953602449,
+        "cdfNight": null,
+        "dxyRet": 0.13469821836131768,
+        "fxRet": 0.06821030954531349,
+        "gapDays": 12.0,
+        "instTotal": 14.6031,
+        "isMon": 1.0,
+        "logVolRatioPrev": -0.1445789023062616,
+        "nightVolRatio": 0.6555321618677801,
+        "oiChange": -1.787,
+        "oiNet": 5.042,
+        "oilRet": 0.15197916410010226,
+        "realVol20": 0.8254685814838978,
+        "ret5": 0.8719938251543713,
+        "rvRatio": null,
+        "settleDay": 0.0,
+        "settleWeek": 0.0,
+        "soxRet": -0.11503772849916771,
+        "tnxBp": -1.9999980926513672,
+        "txNight": 0.8162031438935902,
+        "txNightOverVol": 0.9887755417975428,
+        "txSpreadSpot": 0.7323610135054892,
+        "upGapNightVol": 0.5350474114398439,
+        "upGapVolInt": 0.706331287035319,
+        "vixLevel": 15.720000267028809,
+        "vixRet": -3.970681361522943,
+        "vol5Ratio": null,
+        "volRatioPrev": 0.8653866287084587
+      },
+      "mu": 0.68085799,
+      "ph": 0.8297519,
+      "presentCount": 16,
+      "probs": [
+        0.07462721,
+        0.43148436,
+        0.49388843
+      ],
+      "sigma": 0.85071561,
+      "targetDate": "2019-02-11"
+    },
+    {
+      "completeness": 0.903067,
+      "features": {
+        "absAdrGap": 8.215227412207549,
+        "absSoxRet": 0.14853384908752876,
+        "absTxNight": 0.20319622164863826,
+        "absTxNightOverVol": 0.40639244329727653,
+        "absTxSpreadSpot": 0.14907645053143792,
+        "adrGap": 8.215227412207549,
+        "bias20": 1.984385935278632,
+        "cdfNight": null,
+        "dxyRet": -0.31260086270905596,
+        "fxRet": 0.14954966241516043,
+        "gapDays": 4.0,
+        "instTotal": 20.4119,
+        "isMon": 1.0,
+        "logVolRatioPrev": -0.07940976510118306,
+        "nightVolRatio": 0.4458386879675708,
+        "oiChange": -2.065,
+        "oiNet": -2.5156,
+        "oilRet": -2.3119870485598715,
+        "realVol20": 0.489440117413723,
+        "ret5": 1.5166053182040562,
+        "rvRatio": 0.9035210941051844,
+        "settleDay": 0.0,
+        "settleWeek": 0.0,
+        "soxRet": -0.14853384908752876,
+        "tnxBp": -0.3000020980834961,
+        "txNight": 0.20319622164863826,
+        "txNightOverVol": 0.40639244329727653,
+        "txSpreadSpot": 0.14907645053143792,
+        "upGapNightVol": 0.09059273685979659,
+        "upGapVolInt": 0.18768449898305442,
+        "vixLevel": 17.219999313354492,
+        "vixRet": -0.6347409742402221,
+        "vol5Ratio": 0.902133851753751,
+        "volRatioPrev": 0.9236613626979426
+      },
+      "mu": -0.01183133,
+      "ph": 0.71169514,
+      "presentCount": 17,
+      "probs": [
+        0.17246862,
+        0.71231653,
+        0.11521485
+      ],
+      "sigma": 0.56461045,
+      "targetDate": "2022-01-03"
+    },
+    {
+      "completeness": 0.903067,
+      "features": {
+        "absAdrGap": 15.223786196909096,
+        "absSoxRet": 4.020660356475547,
+        "absTxNight": 0.5940930179925363,
+        "absTxNightOverVol": 0.6993488091763105,
+        "absTxSpreadSpot": 0.5513100683651517,
+        "adrGap": 15.223786196909096,
+        "bias20": 0.5304515413524058,
+        "cdfNight": null,
+        "dxyRet": -0.24145257657856023,
+        "fxRet": 0.12079320549103212,
+        "gapDays": 3.0,
+        "instTotal": 854.8898,
+        "isMon": 1.0,
+        "logVolRatioPrev": 0.14208915372353528,
+        "nightVolRatio": 1.4364404009179397,
+        "oiChange": 11.037,
+        "oiNet": -0.2613,
+        "oilRet": -0.9044251517073332,
+        "realVol20": 0.8494945729474482,
+        "ret5": 0.9632366670606629,
+        "rvRatio": 1.6276365351405608,
+        "settleDay": 0.0,
+        "settleWeek": 0.0,
+        "soxRet": 4.020660356475547,
+        "tnxBp": 0.19998550415039062,
+        "txNight": 0.5940930179925363,
+        "txNightOverVol": 0.6993488091763105,
+        "txSpreadSpot": 0.5513100683651517,
+        "upGapNightVol": 0.8533792129477477,
+        "upGapVolInt": 0.6847987892375633,
+        "vixLevel": 13.300000190734863,
+        "vixRet": -5.874026305617585,
+        "vol5Ratio": 1.0911132643807737,
+        "volRatioPrev": 1.1526794096175803
+      },
+      "mu": 1.07434183,
+      "ph": 0.97133219,
+      "presentCount": 17,
+      "probs": [
+        0.03530037,
+        0.21703796,
+        0.74766168
+      ],
+      "sigma": 0.86324254,
+      "targetDate": "2024-01-22"
+    },
+    {
+      "completeness": 1.0,
+      "features": {
+        "absAdrGap": 13.332617666126744,
+        "absSoxRet": 0.2502530037111761,
+        "absTxNight": 0.1571709233791796,
+        "absTxNightOverVol": 0.1823162236733301,
+        "absTxSpreadSpot": 0.15773136272038135,
+        "adrGap": 13.332617666126744,
+        "bias20": 1.2270680285546787,
+        "cdfNight": -0.4769475357710662,
+        "dxyRet": 0.03872680334280343,
+        "fxRet": -0.6231681074182815,
+        "gapDays": 1.0,
+        "instTotal": 398.2061,
+        "isMon": 0.0,
+        "logVolRatioPrev": 0.15219236936791253,
+        "nightVolRatio": 0.8396835718750197,
+        "oiChange": -4.241,
+        "oiNet": -0.6854,
+        "oilRet": 2.424735990328819,
+        "realVol20": 0.8620786467187622,
+        "ret5": 1.5289380070006908,
+        "rvRatio": 1.6479930597294532,
+        "settleDay": 0.0,
+        "settleWeek": 0.0,
+        "soxRet": 0.2502530037111761,
+        "tnxBp": -5.200004577636719,
+        "txNight": -0.1571709233791796,
+        "txNightOverVol": -0.1823162236733301,
+        "txSpreadSpot": -0.15773136272038135,
+        "upGapNightVol": 0.0,
+        "upGapVolInt": 0.0,
+        "vixLevel": 13.1899995803833,
+        "vixRet": -0.827072246421412,
+        "vol5Ratio": 1.1364061798206837,
+        "volRatioPrev": 1.1643842067427665
+      },
+      "mu": 0.04720804,
+      "ph": 0.92577255,
+      "presentCount": 18,
+      "probs": [
+        0.16956382,
+        0.63443357,
+        0.19600261
+      ],
+      "sigma": 0.62473219,
+      "targetDate": "2024-01-23"
+    },
+    {
+      "completeness": 1.0,
+      "features": {
+        "absAdrGap": 23.098984499718057,
+        "absSoxRet": 0.1754456243070912,
+        "absTxNight": 0.5803728455856527,
+        "absTxNightOverVol": 0.5771603316700235,
+        "absTxSpreadSpot": 0.11210146865321402,
+        "adrGap": 23.098984499718057,
+        "bias20": 3.037098807896732,
+        "cdfNight": -0.660066006600657,
+        "dxyRet": 0.27127928842807236,
+        "fxRet": 0.21359802296341268,
+        "gapDays": 3.0,
+        "instTotal": -243.9402,
+        "isMon": 1.0,
+        "logVolRatioPrev": -0.04280250254464497,
+        "nightVolRatio": 0.9251453327243623,
+        "oiChange": 1.81,
+        "oiNet": -2.2936,
+        "oilRet": 0.6769025086310831,
+        "realVol20": 1.0055660684550751,
+        "ret5": 2.5464309867769597,
+        "rvRatio": 0.9328929472857621,
+        "settleDay": 0.0,
+        "settleWeek": 0.0,
+        "soxRet": 0.1754456243070912,
+        "tnxBp": 0.7999897003173828,
+        "txNight": -0.5803728455856527,
+        "txNightOverVol": -0.5771603316700235,
+        "txSpreadSpot": 0.11210146865321402,
+        "upGapNightVol": 0.0,
+        "upGapVolInt": 0.0,
+        "vixLevel": 17.440000534057617,
+        "vixRet": 3.1342441834889767,
+        "vol5Ratio": 1.0288561567223817,
+        "volRatioPrev": 0.9581005938120386
+      },
+      "mu": -0.27939803,
+      "ph": 0.74108782,
+      "presentCount": 18,
+      "probs": [
+        0.38506294,
+        0.49592805,
+        0.11900901
+      ],
+      "sigma": 0.85476713,
+      "targetDate": "2025-11-03"
+    },
+    {
+      "completeness": 1.0,
+      "features": {
+        "absAdrGap": 22.53549418443537,
+        "absSoxRet": 3.9343963829421735,
+        "absTxNight": 4.739514763964636,
+        "absTxNightOverVol": 2.3162183695162457,
+        "absTxSpreadSpot": 4.059679069909405,
+        "adrGap": 22.53549418443537,
+        "bias20": -3.3268365060367233,
+        "cdfNight": 4.419889502762442,
+        "dxyRet": 0.19194105011268725,
+        "fxRet": -0.3247034292450657,
+        "gapDays": 1.0,
+        "instTotal": -1658.8469,
+        "isMon": 0.0,
+        "logVolRatioPrev": 0.14155518254698704,
+        "nightVolRatio": 1.1183659595507007,
+        "oiChange": -1.532,
+        "oiNet": -4.0462,
+        "oilRet": 4.257420299476822,
+        "realVol20": 2.0462296760708742,
+        "ret5": -8.50452299737655,
+        "rvRatio": 1.5469236927403465,
+        "settleDay": 0.0,
+        "settleWeek": 0.0,
+        "soxRet": 3.9343963829421735,
+        "tnxBp": 0.30002593994140625,
+        "txNight": 4.739514763964636,
+        "txNightOverVol": 2.3162183695162457,
+        "txSpreadSpot": 4.059679069909405,
+        "upGapNightVol": 5.300511976806023,
+        "upGapVolInt": 5.460224698831462,
+        "vixLevel": 25.5,
+        "vixRet": -13.530009501817219,
+        "vol5Ratio": 1.1156681352325082,
+        "volRatioPrev": 1.1520640763367824
+      },
+      "mu": 3.92412805,
+      "ph": 0.55890261,
+      "presentCount": 18,
+      "probs": [
+        0.03266676,
+        0.44627631,
+        0.52105693
+      ],
+      "sigma": 2.36837141,
+      "targetDate": "2026-03-10"
+    },
+    {
+      "completeness": 1.0,
+      "features": {
+        "absAdrGap": 4.19463653348886,
+        "absSoxRet": 3.0733495613700534,
+        "absTxNight": 1.2774902975420388,
+        "absTxNightOverVol": 0.3521978119171371,
+        "absTxSpreadSpot": 1.0753164415092553,
+        "adrGap": 4.19463653348886,
+        "bias20": -5.597454049367634,
+        "cdfNight": -1.2195121951219523,
+        "dxyRet": 0.3885849913882744,
+        "fxRet": 0.023613375262376834,
+        "gapDays": 1.0,
+        "instTotal": 229.7888,
+        "isMon": 0.0,
+        "logVolRatioPrev": -0.33230377641271663,
+        "nightVolRatio": 0.6814246488005969,
+        "oiChange": 4.721,
+        "oiNet": -9.1932,
+        "oilRet": 0.4145073931010046,
+        "realVol20": 3.6271954405060263,
+        "ret5": -4.778317699713119,
+        "rvRatio": 0.6731155896325377,
+        "settleDay": 0.0,
+        "settleWeek": 1.0,
+        "soxRet": -3.0733495613700534,
+        "tnxBp": -2.3999691009521484,
+        "txNight": -1.2774902975420388,
+        "txNightOverVol": -0.3521978119171371,
+        "txSpreadSpot": -1.0753164415092553,
+        "upGapNightVol": 0.0,
+        "upGapVolInt": 0.0,
+        "vixLevel": 24.610000610351562,
+        "vixRet": 5.849464990759401,
+        "vol5Ratio": 0.7303596092807981,
+        "volRatioPrev": 0.7172694002308891
+      },
+      "mu": -1.252355,
+      "ph": 0.0449079,
+      "presentCount": 18,
+      "probs": [
+        0.63989388,
+        0.3507802,
+        0.00932592
+      ],
+      "sigma": 2.373652,
+      "targetDate": "2026-12-15"
+    },
+    {
+      "completeness": 1.0,
+      "features": {
+        "absAdrGap": 12.987889106737448,
+        "absSoxRet": 8.645748825823297,
+        "absTxNight": 3.9909697174144387,
+        "absTxNightOverVol": 1.0912234228978586,
+        "absTxSpreadSpot": 4.724068086454114,
+        "adrGap": 12.987889106737448,
+        "bias20": -1.4995279189836563,
+        "cdfNight": 4.127134724857684,
+        "dxyRet": -0.534608591390695,
+        "fxRet": -0.11146591681552298,
+        "gapDays": 1.0,
+        "instTotal": 155.8448,
+        "isMon": 0.0,
+        "logVolRatioPrev": -0.1200675073050499,
+        "nightVolRatio": 0.7539682918744705,
+        "oiChange": -2.364,
+        "oiNet": -10.1935,
+        "oilRet": 4.0464717213761325,
+        "realVol20": 3.6573350916680276,
+        "ret5": -1.5763583034208772,
+        "rvRatio": 0.8964006255260649,
+        "settleDay": 0.0,
+        "settleWeek": 0.0,
+        "soxRet": 8.645748825823297,
+        "tnxBp": 7.6000213623046875,
+        "txNight": 3.9909697174144387,
+        "txNightOverVol": 1.0912234228978586,
+        "txSpreadSpot": 4.724068086454114,
+        "upGapNightVol": 3.0090646207617024,
+        "upGapVolInt": 3.5394336590012436,
+        "vixLevel": 20.3799991607666,
+        "vixRet": -14.261679561263286,
+        "vol5Ratio": 0.9319562666609872,
+        "volRatioPrev": 0.8868605651295886
+      },
+      "mu": 3.64853747,
+      "ph": 0.44083164,
+      "presentCount": 18,
+      "probs": [
+        0.11197536,
+        0.52301245,
+        0.36501219
+      ],
+      "sigma": 3.63381439,
+      "targetDate": "2026-12-18"
+    }
+  ]
 }

@@ -315,11 +315,11 @@ def verify_mode(mode: str, out_dir: Path, tmp_dir: Path) -> None:
                 assert "43,755" not in body_text and "11.15" not in body_text
                 assert "登入" not in body_text and "註冊" not in body_text
 
-            # Check P3-C1 Scenario Validation Status, 2026 Overconfidence Warning, and 100% Prob Sum
+            # Check V2 A-logistic Scenario Status, V1 Historical Reference, and 100% Prob Sum
             scen_txt = page.locator("#scenario").inner_text()
-            assert "V1 凍結係數" in scen_txt and "尚未完成正式模型驗證" in scen_txt, f"Missing unverified status: {scen_txt[:400]}"
+            assert "V2 Opus 5.5 A-logistic" in scen_txt and "60.52%" in scen_txt and "70.6%" in scen_txt, f"Missing V2 status: {scen_txt[:450]}"
             assert "歷史 Walk-Forward 回測結果，尚未完成正式模型驗證。" in scen_txt
-            assert "74.56%" in scen_txt and "48.78%" in scen_txt and "41 筆" in scen_txt, f"Missing 2026 overconfidence warning: {scen_txt}"
+            assert "74.56%" in scen_txt and "48.78%" in scen_txt and "41 筆" in scen_txt, f"Missing V1 historical comparison: {scen_txt}"
             assert "有效特徵" in scen_txt
             probs_sum = page.evaluate("""() => {
               const txt = document.querySelector('#scenario .legend')?.innerText || '';
@@ -330,7 +330,7 @@ def verify_mode(mode: str, out_dir: Path, tmp_dir: Path) -> None:
             page.click("#scenario details summary")
             time.sleep(0.2)
             scen_det = page.locator("#scenario details").inner_text()
-            assert "P3-B Candidate 18F" in scen_det and "P3-B Candidate 12F" in scen_det and "Expanding Base-Rate" in scen_det
+            assert "V2 Opus 5.5 A-logistic" in scen_det and "P3-B Candidate 18F" in scen_det and "P3-B Candidate 12F" in scen_det and "Expanding Base-Rate" in scen_det
             assert "維持未驗證" in page.locator("#scenario").inner_text()
             page.click("#scenario details summary")
 
