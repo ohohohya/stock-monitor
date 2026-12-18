@@ -1,0 +1,5 @@
+name = "tw-stock-relay"
+main = "worker.js"
+compatibility_date = "2026-12-18"
+workers_dev = true
+preview_urls = false

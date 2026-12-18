@@ -1,0 +1,15 @@
+# Sensitive / private local data (MUST NEVER be pushed to public GitHub repo)
+data/private_portfolio.json
+data/sector_cache/
+dist/
+開啟私人版.bat
+
+# Python / Node / Test caches & artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+node_modules/
+.wrangler/
+tests/artifacts/
+*.log

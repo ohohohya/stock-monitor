@@ -1,0 +1,53 @@
+name: Build & Deploy Taiwan Stock Dashboard
+
+on:
+  schedule:
+    # 台北時間週一至週五 19:30（日盤盤後法人與 ETF 淨值定稿）與 21:30（夜盤與美股開盤）
+    - cron: '30 11 * * 1-5'
+    - cron: '30 13 * * 1-5'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build public single-file dashboard
+        run: |
+          python scripts/build.py --target public --proxy-url https://tw-stock-relay.sgoylo0932.workers.dev
+          mkdir -p _site
+          cp dist/public/index.html _site/index.html
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
