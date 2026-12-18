@@ -178,7 +178,8 @@ function initCardsFromSnap(){
       else if(instArr.at(-1)[0]===dInst)instArr[instArr.length-1]=row;
     }
     const snapInst=instArr;
-    const snapNav=s.etfNav||(w.kind==='etf'?SNAP.allEtfNav?.[w.code]||null:null);
+    const rawNav=s.etfNav||(w.kind==='etf'?SNAP.allEtfNav?.[w.code]||null:null);
+    const snapNav=rawNav?{...rawNav,fromRelay:Boolean(rawNav.fromRelay),fetchedAt:rawNav.fetchedAt||snapFetchedMs,source:rawNav.source||'證交所 MIS（快照）'}:null;
     const todayStr=tpDateStr();
     const rawEx=s.exDiv&&(String(s.exDiv.date||'')>=todayStr)?s.exDiv:null;
     state.cards[w.code]={watch:w,bars:s.bars||[],quote:s.quote||null,futQuote:s.futQuote||null,
@@ -243,6 +244,15 @@ function deriveCard(code){
   c.freshnessAgeSec=fresh.ageSec;
   c.checks=verifyCard(c);
 }
+function etfPremiumOf(c){
+  if(!c||c.watch?.kind!=='etf')return null;
+  return FC.computeEtfPremium({
+    price:c.price,priceTimestamp:c.marketTimestamp,priceDate:c.quoteDate,
+    etfNav:c.etfNav,fetchedAt:c.etfNav?.fetchedAt||c.fetchedAt||Date.now(),
+    session:sessionInfo(),lastTradingDate:latestRefDate(),
+    fromRelay:Boolean(c.etfNav?.fromRelay),
+  });
+}
 function verifyCard(c){
   const checks=[];const ses=sessionInfo();
   const push=(label,ok,detail)=>checks.push({label,ok,detail});
@@ -286,9 +296,16 @@ function verifyCard(c){
   if(c.judge&&c.judge.k!=null)push('KD 範圍',c.judge.k>=0&&c.judge.k<=100,`K ${c.judge.k.toFixed(1)}／D ${c.judge.d?.toFixed(1)}`);
   if(c.bigHolder)push('千張大戶範圍',c.bigHolder.pct>=0&&c.bigHolder.pct<=100,`${c.bigHolder.pct}%（${c.bigHolder.date}）`);
   if(c.watch.kind==='etf'&&c.etfNav&&c.price!=null){
-    const prem=(c.price/c.etfNav.nav-1)*100;
-    push('ETF 折溢價重算',c.etfNav.premiumFile==null||Math.abs(prem-c.etfNav.premiumFile)<0.6,
-      `市價/預估淨值−1 = ${signed(prem,2)}%（淨值 ${c.etfNav.date} ${c.etfNav.time}）`);
+    const ep=etfPremiumOf(c);
+    if(ep&&ep.isDisplayable){
+      const matchFile=c.etfNav.premiumFile==null||Math.abs(ep.premiumPct-c.etfNav.premiumFile)<0.6;
+      push('ETF 折溢價重算（'+ep.statusLabel+'）',matchFile,
+        `市價(${ep.priceDate||'—'})/預估淨值(${ep.navDate||'—'} ${ep.navTime||''})−1 = ${signed(ep.premiumPct,2)}%・來源 ${ep.source}`);
+    }else if(ep){
+      const hardFail=ep.navStatus==='UNAVAILABLE'||ep.timeSyncStatus==='DATE_MISMATCH'||(ses.twOpen&&ep.navStatus==='STALE');
+      push('ETF 折溢價狀態（'+ep.statusLabel+'）',hardFail?false:null,
+        `${ep.reason}（市價 ${ep.priceDate||'暫缺'} vs 淨值 ${ep.navDate||'暫缺'} ${ep.navTime||''}・${ep.source}）`);
+    }
   }
   return checks;
 }
@@ -683,7 +700,9 @@ function cardFront(c){
   const stale=freshSt==='STALE'&&((ses.twOpen&&['stock','etf','index'].includes(w.kind))||(w.kind==='futures'&&(ses.futDay||ses.night)));
   const instLast=c.inst.at(-1);
   const etfNav=c.etfNav;
-  const premium=etfNav&&c.price!=null?(c.price/etfNav.nav-1)*100:null;
+  const ep=w.kind==='etf'?etfPremiumOf(c):null;
+  const premium=ep&&ep.isDisplayable?ep.premiumPct:null;
+  const premTitle=ep?(ep.canShowLivePremium?'即時折溢價':(ep.navStatus==='DELAYED'?'延遲折溢價':(ep.isDisplayable?'收盤折溢價':'折溢價（暫缺）'))):'折溢價';
   const news=c.news?.[0];
   const extra=[];
   if(w.kind==='index'&&w.code==='TAIEX'&&SNAP.marketStats)extra.push('成交/漲跌家數見查核區大盤統計');
@@ -699,7 +718,7 @@ function cardFront(c){
     <div class="price num js-front-price ${dirClass(c.change)}" data-tick-sig="${esc(frontTickSig)}">${fmt(c.price,w.dec)}
       <span style="font-size:16px">${signed(c.change,w.dec)}（${signed(c.changePct,2)}%）</span></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">${ratingPill(j)}${signalPill(j)}
-      ${w.kind==='etf'&&premium!=null?`<span class="pill ${dirClass(premium)}">即時折溢價 ${signed(premium,2)}%（${premium>=0?'溢價':'折價'}）</span>`:''}
+      ${w.kind==='etf'&&premium!=null?`<span class="pill ${dirClass(premium)}">${esc(premTitle)} ${signed(premium,2)}%（${premium>=0?'溢價':'折價'}）</span>`:''}
       ${c.exDiv?`<span class="pill">除息 ${c.exDiv.date?.slice(5)}${c.exDiv.cash!=null?' $'+c.exDiv.cash:''}</span>`:''}</div>
     ${sparkSVG(c.barsEff||[],w.dec)}
     <div class="kv num">
@@ -717,9 +736,9 @@ function cardFront(c){
       <div><span>千張大戶</span><span>${c.bigHolder?fmt(c.bigHolder.pct,2)+'%':'暫缺'}</span></div>
       <div><span>大戶日期</span><span>${c.bigHolder?dateSpan(c.bigHolder.date,String(c.bigHolder.date).replace(/(\d{4})(\d{2})(\d{2})/,'$1-$2-$3')):'<span class="date-stale">暫缺</span>'}</span></div>`:''}
       ${w.kind==='etf'?`
-      <div><span>預估淨值</span><span>${etfNav?fmt(etfNav.nav,2):'暫缺'}</span></div>
-      <div><span>即時折溢價</span><span class="${dirClass(premium)}">${premium!=null?`${signed(premium,2)}%（${premium>=0?'溢':'折'}）`:'暫缺'}</span></div>
-      <div style="grid-column:1/-1"><span>淨值基準時間</span><span>${etfNav?`${dateSpan(etfNav.date)} ${esc(etfNav.time)}（${etfNav.live?'證交所MIS即時':'證交所MIS快照'}）`:'<span class="date-stale">暫缺</span>'}</span></div>`:''}
+      <div><span>預估淨值</span><span>${ep&&ep.nav!=null?`${fmt(ep.nav,2)} <span class="fresh-tag">${esc(ep.statusLabel)}</span>`:'暫缺'}</span></div>
+      <div><span>${esc(premTitle)}</span><span class="${dirClass(premium)}">${premium!=null?`${signed(premium,2)}%（${premium>=0?'溢':'折'}）`:`<span class="date-stale">暫缺${ep?.reason?`・${esc(ep.reason)}`:''}</span>`}</span></div>
+      <div style="grid-column:1/-1"><span>淨值基準時間</span><span>${ep&&ep.navDate?`${dateSpan(ep.navDate)} ${esc(ep.navTime||'')} vs 市價 ${esc(ep.priceDate||'暫缺')}（${esc(ep.source)}）`:'<span class="date-stale">暫缺</span>'}</span></div>`:''}
       ${extra.map(e=>`<div style="grid-column:1/-1"><span></span><span class="dim" style="font-weight:400">${esc(e)}</span></div>`).join('')}
     </div>
     ${news?`<div class="small" style="margin-top:8px;line-height:1.5">📰 <a href="${esc(news.link)}" target="_blank" rel="noopener">${esc(news.title)}</a>
@@ -1957,7 +1976,8 @@ let compareSort={key:'changePct',dir:-1},etfSort={key:'aumYi',dir:-1};
 function renderCompare(){
   const rows=state.watch.map(w=>state.cards[w.code]).filter(Boolean).map(c=>{
     const chip=state.chip[c.watch.code];
-    const premium=c.etfNav&&c.price!=null?(c.price/c.etfNav.nav-1)*100:null;
+    const ep=c.watch.kind==='etf'?etfPremiumOf(c):null;
+    const premium=ep&&ep.isDisplayable?ep.premiumPct:null;
     const pos60=c.judge&&c.judge.hi60>c.judge.lo60?(c.price-c.judge.lo60)/(c.judge.hi60-c.judge.lo60)*100:null;
     return {c,code:c.watch.code,name:c.watch.name,price:c.price,changePct:c.changePct,
       rating:c.judge?.rating||'—',signal:c.judge?.signalText||'—',k:c.judge?.k,macd:c.judge?.hist,
@@ -2019,7 +2039,7 @@ function renderEtfCompare(){
     return {code,name:c?.watch.name||code,fee:(d.managementFeePct||0)+(d.custodyFeePct||0)||null,
       aumYi:d.aumYi,yieldPct:c?.price&&div365?div365/c.price*100:null,
       tsmc:d.tsmcWeightPct,top10:d.top10WeightPct,...ret,
-      premium:c?.etfNav&&c.price!=null?(c.price/c.etfNav.nav-1)*100:null,
+      premium:c?etfPremiumOf(c)?.premiumPct??null:null,
       holdingsDate:d.holdingsDate,active:!!d.active};
   });
   const {key,dir}=etfSort;
@@ -2606,9 +2626,19 @@ async function refreshQuotes(force=false){
       await Promise.allSettled([
         fetchJson(base+'/api/etf-nav',8000).then(j=>{
           if(j?.map&&Object.keys(j.map).length){
-            SNAP.allEtfNav=j.map;
-            for(const w of state.watch){if(w.kind==='etf'&&j.map[w.code]&&state.cards[w.code])state.cards[w.code].etfNav=j.map[w.code];}
-            setSource('etfnav','ETF 預估淨值（證交所 MIS 中繼）',true,'即時同步 '+Object.keys(j.map).length+' 檔 ETF');
+            const relayAt=j.fetchedAt&&Number.isFinite(Date.parse(j.fetchedAt))?Date.parse(j.fetchedAt):Date.now();
+            const tagged={};
+            for(const [k,v] of Object.entries(j.map)){
+              tagged[k]={...v,fromRelay:true,fetchedAt:relayAt,source:'證交所 MIS（中繼）'};
+            }
+            SNAP.allEtfNav=tagged;
+            for(const w of state.watch){
+              if(w.kind==='etf'&&tagged[w.code]&&state.cards[w.code]){
+                state.cards[w.code].etfNav=tagged[w.code];
+                state.cards[w.code].checks=verifyCard(state.cards[w.code]);
+              }
+            }
+            setSource('etfnav','ETF 預估淨值（證交所 MIS 中繼）',true,'即時同步 '+Object.keys(tagged).length+' 檔 ETF');
           }
         }),
         fetchJson(`${base}/api/tx-day?contract=${encodeURIComponent(cCode)}`,8000).then(j=>{
@@ -3080,7 +3110,8 @@ async function addStock(r){
   state.watch.push(w);saveWatch();
   const liveInst=state.allInstLive?.map?.[w.code]?[[state.allInstLive.date,...state.allInstLive.map[w.code]]]:[];
   const snapInst=liveInst.length?liveInst:(SNAP.allInst?.map?.[w.code]?[[SNAP.allInst.date,...SNAP.allInst.map[w.code]]]:[]);
-  const snapNav=isEtf?(SNAP.allEtfNav?.[w.code]||null):null;
+  const rawSnapNav=isEtf?(SNAP.allEtfNav?.[w.code]||null):null;
+  const snapNav=rawSnapNav?{...rawSnapNav,fromRelay:Boolean(rawSnapNav.fromRelay),source:rawSnapNav.source||'證交所 MIS（快照）'}:null;
   const tdccHit=Array.isArray(state.tdcc)?state.tdcc.find(x=>String(x['證券代號']).trim()===w.code&&x['持股分級']==='15'):null;
   const bigHolder=tdccHit?{pct:num(tdccHit['占集保庫存數比例%']),date:tdccHit['資料日期']||tdccHit['\ufeff資料日期']}:null;
   state.cards[w.code]={watch:w,bars:[],quote:null,futQuote:null,inst:snapInst,news:[],
@@ -3131,44 +3162,30 @@ function savePortfolio(){try{localStorage.setItem(PORTFOLIO_KEY,JSON.stringify(p
 function renderPortfolio(){
   const root=$('#portfolio-body');if(!root)return;
   const holdings=Array.isArray(portfolio.holdings)?portfolio.holdings:[];
-  const nameOf=code=>state.cards[code]?.watch.name||DEFAULT_WATCH.find(w=>w.code===code)?.name||'';
-  const rows=holdings.map((h,i)=>{
-    const c=state.cards[h.code];
-    const price=c?.price??num(h.price);
-    const shares=num(h.shares)||0,cost=num(h.cost);
-    const value=price!=null?price*shares:null;
-    const costAmt=cost!=null?cost*shares:null;
-    const pnl=value!=null&&costAmt!=null?value-costAmt:null;
-    const pnlPct=pnl!=null&&costAmt?pnl/costAmt*100:null;
-    return {...h,i,dispName:h.name||nameOf(h.code),price,shares,cost,value,pnl,pnlPct};
-  });
-  const total=rows.reduce((n,h)=>n+(h.value||0),0),cash=num(portfolio.cash)||0,exposure=total+cash;
-  const totalCost=rows.reduce((n,h)=>n+(h.cost!=null?h.cost*h.shares:0),0);
-  const totalPnl=rows.some(h=>h.pnl!=null)?rows.reduce((n,h)=>n+(h.pnl||0),0):null;
-  const totalPnlPct=totalPnl!=null&&totalCost?totalPnl/totalCost*100:null;
-  const target=portfolio.targetExposurePct||[75,85],pct=exposure?total/exposure*100:0;
-  const look=new Map();
-  for(const h of rows){
-    if(h.hedge||!h.value)continue;
-    const fund=state.etfDetail?.[h.code]||SNAP.etf?.[h.code];
-    if(fund?.holdings?.length){
-      for(const part of fund.holdings){
-        const code=part.code||part.stock_id;if(!code)continue;
-        const w=num(part.weightPct??part.weight??part.weight_pct)||0;
-        const cur=look.get(code)||{code,name:part.name||nameOf(code),val:0};
-        cur.val+=h.value*w/100;look.set(code,cur);
-      }
-    }else{
-      const cur=look.get(h.code)||{code:h.code,name:h.dispName,val:0};
-      cur.val+=h.value;look.set(h.code,cur);
-    }
+  const priceMap={},nameMap={},kindMap={},etfDetails={};
+  for(const w of DEFAULT_WATCH){nameMap[w.code]=w.name;kindMap[w.code]=w.kind;}
+  for(const [code,c] of Object.entries(state.cards)){
+    nameMap[code]=c.watch.name;kindMap[code]=c.watch.kind;
+    if(c.price!=null)priceMap[code]=c.price;
   }
-  const hedgeRows=rows.filter(h=>h.hedge);
+  for(const code of new Set(holdings.map(h=>h.code))){
+    const fd=state.etfDetail?.[code]||SNAP.etf?.[code];
+    if(fd){etfDetails[code]=fd;kindMap[code]='etf';}
+    else if(/^00\d{3,4}[A-Z]?$/.test(code))kindMap[code]=kindMap[code]||'etf';
+  }
+  const exp=FC.computePortfolioExposure({
+    holdings,cash:portfolio.cash,priceMap,nameMap,etfDetails,kindMap,
+  });
+  const target=portfolio.targetExposurePct||[75,85];
+  const pct=exp.longExposurePctOfAsset;
+  const partialEtfs=exp.etfCoverages.filter(e=>e.partial);
   root.innerHTML=`<div class="portfolio-summary">
-      <span>總資產 <b class="num">${fmt(exposure,0)}</b> 元</span>
-      <span>股票市值 <b class="num">${fmt(total,0)}</b> 元（水位 <b>${fmt(pct,1)}%</b>，目標 ${target[0]}–${target[1]}%）</span>
-      <span>可用現金 <b class="num">${fmt(cash,0)}</b> 元（${fmt(exposure?cash/exposure*100:0,1)}%）</span>
-      <span>未實現損益 <b class="num ${dirClass(totalPnl)}">${totalPnl!=null?`${signed(totalPnl,0)} 元（${signed(totalPnlPct,2)}%）`:'—'}</b></span>
+      <span>總資產 <b class="num">${fmt(exp.totalAsset,0)}</b> 元</span>
+      <span>多頭市值 <b class="num">${fmt(exp.longMarketValue,0)}</b> 元（多頭水位 <b>${fmt(pct,1)}%</b>，目標 ${target[0]}–${target[1]}%）</span>
+      <span>避險市值 <b class="num">${fmt(exp.hedgeMarketValue,0)}</b> 元（不計入多頭分母）</span>
+      <span>可用現金 <b class="num">${fmt(exp.cashValue,0)}</b> 元（${fmt(exp.totalAsset?exp.cashValue/exp.totalAsset*100:0,1)}%）</span>
+      <span>未實現損益 <b class="num ${dirClass(exp.totalPnl)}">${exp.totalPnl!=null?`${signed(exp.totalPnl,0)} 元（${signed(exp.totalPnlPct,2)}%）`:'—'}</b></span>
+      ${exp.penetrationCoveragePct!=null?`<span>穿透覆蓋率 <b class="num">${fmt(exp.penetrationCoveragePct,1)}%</b>${exp.unclassifiedExposureValue>0?`（未分類 ${fmt(exp.unclassifiedExposurePct,1)}%）`:''}</span>`:''}
       <span class="pill">${pct<target[0]?'低於目標水位':pct>target[1]?'高於目標水位':'符合目標水位'}</span>
     </div>
     <div class="toolbar">
@@ -3180,15 +3197,17 @@ function renderPortfolio(){
       <input id="portfolio-file" type="file" accept="application/json" hidden>
     </div>
     <div class="tscroll"><table class="tbl"><thead><tr><th>代號 中文名稱</th><th>股數</th><th>成本價</th><th>現價</th><th>市值</th><th>未實現損益</th><th>性質 / 保本線</th><th>操作</th></tr></thead>
-    <tbody>${rows.map(h=>`<tr><td><b>${esc(h.code)}</b> ${esc(h.dispName)}</td><td class="num">${fmt(h.shares,0)}</td>
+    <tbody>${exp.rows.map(h=>`<tr><td><b>${esc(h.code)}</b> ${esc(h.dispName)}</td><td class="num">${fmt(h.shares,0)}</td>
       <td class="num">${h.cost!=null?fmt(h.cost,2):'—'}</td><td class="num">${fmt(h.price,2)}</td><td class="num">${fmt(h.value,0)}</td>
       <td class="num ${dirClass(h.pnl)}">${h.pnl!=null?`${signed(h.pnl,0)}（${signed(h.pnlPct,2)}%）`:'—'}</td>
       <td>${h.hedge?'<span class="pill" style="background:rgba(245,179,1,.25)">避險單</span>':'多頭'}${h.breakeven!=null?` · 保本 ${fmt(h.breakeven,2)}（${h.price!=null?(h.price>=h.breakeven?'高於保本線':'跌破保本線'):'—'}）`:''}</td>
       <td><button class="btn" data-portfolio-action="edit" data-index="${h.i}">編輯</button> <button class="btn" data-portfolio-action="delete" data-index="${h.i}">刪除</button></td></tr>`).join('')||'<tr><td colspan="8" class="dim">尚無持股（資料僅存本機瀏覽器）</td></tr>'}</tbody></table></div>
-    <h3>多頭持股穿透合併曝險（${rows.filter(h=>!h.hedge).map(h=>h.code).join('＋')||'無'}）</h3>
-    <div class="tscroll"><table class="tbl"><thead><tr><th>穿透標的</th><th>估算曝險市值（元）</th><th>佔多頭市值比</th></tr></thead>
-    <tbody>${[...look.values()].sort((a,b)=>b.val-a.val).slice(0,12).map(x=>`<tr><td><b>${esc(x.code)}</b> ${esc(x.name)}</td><td class="num">${fmt(x.val,0)}</td><td class="num">${total?fmt(x.val/total*100,1)+'%':'—'}</td></tr>`).join('')||'<tr><td colspan="3" class="dim">無多頭 ETF 成分可穿透</td></tr>'}</tbody></table></div>
-    ${hedgeRows.length?`<p class="small"><b>避險部位分開列示：</b>${hedgeRows.map(h=>`${esc(h.code)} ${esc(h.dispName)} ${fmt(h.shares,0)} 股 @ ${fmt(h.cost,2)}，市值 ${fmt(h.value,0)} 元${h.breakeven!=null?`，移動保本線 ${fmt(h.breakeven,2)}`:''}`).join('；')}</p>`:''}
+    <h3>多頭持股穿透合併曝險（${exp.longRows.map(h=>h.code).join('＋')||'無'}；分母為多頭市值 ${fmt(exp.longMarketValue,0)} 元）</h3>
+    <div class="tscroll"><table class="tbl"><thead><tr><th>穿透標的</th><th>估算曝險市值（元）</th><th>佔多頭市值比</th><th>來源</th></tr></thead>
+    <tbody>${exp.exposures.slice(0,12).map(x=>`<tr><td><b>${esc(x.code)}</b> ${esc(x.name)}</td><td class="num">${fmt(x.value,0)}</td><td class="num">${fmt(x.pctOfLong,1)}%</td><td class="tiny dim">${esc(x.sources.join('＋'))}</td></tr>`).join('')||'<tr><td colspan="4" class="dim">無多頭部位可穿透</td></tr>'}
+    ${exp.unclassifiedExposureValue>0?`<tr><td><b>UNCLASSIFIED</b> 未分類／未涵蓋成分曝險</td><td class="num">${fmt(exp.unclassifiedExposureValue,0)}</td><td class="num">${fmt(exp.unclassifiedExposurePct,1)}%</td><td class="tiny dim">ETF 部分或缺少成分權重</td></tr>`:''}</tbody></table></div>
+    ${partialEtfs.length?`<p class="small" style="color:#d97706"><b>⚠ 非完整成分提示：</b>${partialEtfs.map(e=>`${esc(e.code)} ${esc(e.name)} 僅取得 ${e.missing?'0 檔（缺少成分資料）':`前 ${e.componentCount} 檔（權重合計 ${fmt(e.weightSumPct,1)}%）`}`).join('；')}；未涵蓋權重已列為未分類曝險。</p>`:''}
+    ${exp.hedgeRows.length?`<p class="small"><b>避險部位分開列示（市值 ${fmt(exp.hedgeMarketValue,0)} 元）：</b>${exp.hedgeRows.map(h=>`${esc(h.code)} ${esc(h.dispName)} ${fmt(h.shares,0)} 股 @ ${fmt(h.cost,2)}，市值 ${fmt(h.value,0)} 元${h.breakeven!=null?`，移動保本線 ${fmt(h.breakeven,2)}`:''}`).join('；')}</p>`:''}
     <p class="tiny dim">僅供資金水位與集中度控管參考，不提供自動下單；資料只存於本機瀏覽器 localStorage。</p>`;
 }
 function renderAll(){renderRisk();renderCards();renderSector();renderCompare();renderEtfCompare();renderVerify();renderPortfolio();}

@@ -105,7 +105,8 @@ def verify(mode: str, out_dir: Path, proxy_url: str = "") -> None:
                 assert "✓ 已連線" in page.locator("#relay-bar").inner_text(), "Relay bar did not show connected"
             page.click("#verify-summary")
             time.sleep(0.2)
-            assert "即時折溢價" in page.locator('[data-card="0050"]').inner_text(), "Missing ETF live premium pill on 0050"
+            card0050_txt = page.locator('[data-card="0050"]').inner_text()
+            assert any(k in card0050_txt for k in ("即時折溢價", "延遲折溢價", "收盤折溢價")), f"Missing ETF premium on 0050: {card0050_txt}"
             card5274 = page.locator('[data-card="5274"]').inner_text()
             assert "法人日期\n暫缺" not in card5274, f"5274 OTC inst still missing: {card5274}"
             # Verify TX front face is synced to current trading day (not stuck on multi-day stale 2026-12-15 snapshot)

@@ -768,6 +768,289 @@
     return { ma, vma, k, d, dif, dea, hist, closeOnly };
   }
 
+  /* ---------- P1-A: ETF NAV & Premium Helpers ---------- */
+  function normalizeYmd(dateStr) {
+    const s = String(dateStr || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    if (/^\d{8}$/.test(s)) return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+    return null;
+  }
+
+  function parseTwDateTimeMs(dateStr, timeStr) {
+    const ymd = normalizeYmd(dateStr);
+    if (!ymd) return null;
+    const t = String(timeStr || '').trim();
+    const m = t.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+    if (!m) return null;
+    const hh = pad2(Number(m[1]));
+    const mm = m[2];
+    const ss = m[3] || '00';
+    const ms = Date.parse(`${ymd}T${hh}:${mm}:${ss}+08:00`);
+    return Number.isFinite(ms) ? ms : null;
+  }
+
+  function computeEtfPremium(opts) {
+    const {
+      price = null,
+      priceTimestamp = null,
+      priceDate = null,
+      etfNav = null,
+      fetchedAt = Date.now(),
+      session = null,
+      lastTradingDate = null,
+      fromRelay = false,
+    } = opts || {};
+
+    const pNum = validNum(price) ? Number(price) : null;
+    const navNum = etfNav && validNum(etfNav.nav) ? Number(etfNav.nav) : null;
+    const pDate = normalizeYmd(priceDate) || (validNum(priceTimestamp) ? tpDateStr(priceTimestamp) : null);
+    const navDate = normalizeYmd(etfNav?.date);
+    const navTime = etfNav?.time != null ? String(etfNav.time).trim() : '';
+    const navTimestamp = parseTwDateTimeMs(navDate, navTime);
+    const source = etfNav?.source || (fromRelay ? '證交所 MIS（中繼）' : '證交所 MIS（快照）');
+
+    if (pNum == null || !(pNum > 0)) {
+      return {
+        premiumPct: null, rawPremiumPct: null, nav: navNum, navDate, navTime, navTimestamp,
+        priceDate: pDate, priceTimestamp, navStatus: 'UNAVAILABLE', statusLabel: '暫缺',
+        timeSyncStatus: 'MISSING_TIME', canShowLivePremium: false, isDisplayable: false,
+        reason: '缺少有效市價', source,
+      };
+    }
+    if (navNum == null || !(navNum > 0)) {
+      return {
+        premiumPct: null, rawPremiumPct: null, nav: null, navDate, navTime, navTimestamp,
+        priceDate: pDate, priceTimestamp, navStatus: 'UNAVAILABLE', statusLabel: '暫缺',
+        timeSyncStatus: 'MISSING_TIME', canShowLivePremium: false, isDisplayable: false,
+        reason: '缺少有效預估淨值', source,
+      };
+    }
+
+    const ses = session || sessionInfo(fetchedAt, null);
+    const refDay = normalizeYmd(lastTradingDate) || ses.spotTradingDate || ses.today;
+    const navAgeSec = navTimestamp != null ? Math.max(0, Math.round((Number(fetchedAt) - navTimestamp) / 1000)) : null;
+
+    let navStatus = 'SNAPSHOT';
+    let navReason = '非盤中時段收盤基準淨值';
+    if (!navDate) {
+      navStatus = 'STALE';
+      navReason = '淨值缺少有效基準日期';
+    } else if (ses.twOpen) {
+      if (navDate !== ses.today) {
+        navStatus = 'STALE';
+        navReason = `盤中淨值日期 ${navDate} 非今日 ${ses.today}`;
+      } else if (navTimestamp == null) {
+        navStatus = 'STALE';
+        navReason = '盤中淨值缺少時間戳';
+      } else if (navAgeSec <= 180 && fromRelay) {
+        navStatus = 'LIVE';
+        navReason = '盤中即時預估淨值';
+      } else if (navAgeSec <= 900) {
+        navStatus = 'DELAYED';
+        navReason = `盤中預估淨值延遲 ${Math.round(navAgeSec / 60)} 分`;
+      } else {
+        navStatus = 'STALE';
+        navReason = `盤中淨值已逾 ${Math.round(navAgeSec / 60)} 分未更新`;
+      }
+    } else {
+      if (refDay && navDate < refDay) {
+        navStatus = 'STALE';
+        navReason = `淨值停在 ${navDate}，落後最近交易日 ${refDay}`;
+      } else {
+        navStatus = 'SNAPSHOT';
+        navReason = fromRelay ? '盤後證交所 MIS 淨值快照' : '建置快照基準淨值';
+      }
+    }
+
+    let timeSyncStatus = 'SYNCED';
+    let syncReason = '市價與淨值日期一致';
+    if (!navDate || !pDate) {
+      timeSyncStatus = 'MISSING_TIME';
+      syncReason = '市價或淨值缺少交易日期';
+    } else if (pDate !== navDate) {
+      timeSyncStatus = 'DATE_MISMATCH';
+      syncReason = `市價日期 ${pDate} 與淨值日期 ${navDate} 不一致`;
+    } else if (ses.twOpen && validNum(priceTimestamp) && validNum(navTimestamp) && Math.abs(Number(priceTimestamp) - navTimestamp) > 900000) {
+      timeSyncStatus = 'TIME_SKEW';
+      syncReason = `盤中市價與淨值時間差達 ${Math.round(Math.abs(Number(priceTimestamp) - navTimestamp) / 60000)} 分`;
+    }
+
+    const rawPremiumPct = ((pNum - navNum) / navNum) * 100;
+    const isDisplayable = navStatus !== 'UNAVAILABLE' && navStatus !== 'STALE' && timeSyncStatus === 'SYNCED';
+    const canShowLivePremium = navStatus === 'LIVE' && timeSyncStatus === 'SYNCED';
+    const statusLabel = { LIVE: '即時', DELAYED: '延遲', SNAPSHOT: '快照', STALE: '過期', UNAVAILABLE: '暫缺' }[navStatus];
+
+    return {
+      premiumPct: isDisplayable ? rawPremiumPct : null,
+      rawPremiumPct,
+      nav: navNum,
+      navDate,
+      navTime,
+      navTimestamp,
+      priceDate: pDate,
+      priceTimestamp,
+      navAgeSec,
+      navStatus,
+      statusLabel,
+      timeSyncStatus,
+      canShowLivePremium,
+      isDisplayable,
+      reason: timeSyncStatus !== 'SYNCED' ? syncReason : navReason,
+      source,
+    };
+  }
+
+  /* ---------- P1-B: Portfolio & ETF Look-Through Exposure ---------- */
+  function computePortfolioExposure(opts) {
+    const {
+      holdings = [],
+      cash = 0,
+      priceMap = {},
+      nameMap = {},
+      etfDetails = {},
+      kindMap = {},
+    } = opts || {};
+
+    const toNum = v => {
+      if (v === '' || v == null) return null;
+      const n = Number(v);
+      return Number.isFinite(n) ? n : null;
+    };
+
+    const rows = (Array.isArray(holdings) ? holdings : []).map((h, i) => {
+      const code = String(h?.code || '').trim();
+      const price = validNum(priceMap[code]) ? Number(priceMap[code]) : toNum(h?.price);
+      const shares = toNum(h?.shares) || 0;
+      const cost = toNum(h?.cost);
+      const value = price != null ? price * shares : null;
+      const costAmt = cost != null ? cost * shares : null;
+      const pnl = value != null && costAmt != null ? value - costAmt : null;
+      const pnlPct = pnl != null && costAmt ? (pnl / costAmt) * 100 : null;
+      return {
+        ...h,
+        i,
+        code,
+        dispName: h?.name || nameMap[code] || code,
+        price,
+        shares,
+        cost,
+        value,
+        costAmt,
+        pnl,
+        pnlPct,
+        hedge: Boolean(h?.hedge),
+      };
+    });
+
+    const longRows = rows.filter(r => !r.hedge);
+    const hedgeRows = rows.filter(r => r.hedge);
+    const longMarketValue = longRows.reduce((s, r) => s + (r.value || 0), 0);
+    const hedgeMarketValue = hedgeRows.reduce((s, r) => s + (r.value || 0), 0);
+    const totalMarketValue = longMarketValue + hedgeMarketValue;
+    const cashValue = toNum(cash) || 0;
+    const totalAsset = totalMarketValue + cashValue;
+    const totalCost = rows.reduce((s, r) => s + (r.costAmt || 0), 0);
+    const totalPnl = rows.some(r => r.pnl != null) ? rows.reduce((s, r) => s + (r.pnl || 0), 0) : null;
+    const totalPnlPct = totalPnl != null && totalCost ? (totalPnl / totalCost) * 100 : null;
+
+    const lookMap = new Map();
+    let coveredLongValue = 0;
+    let unclassifiedExposureValue = 0;
+    const etfCoverages = [];
+
+    for (const h of longRows) {
+      if (!(h.value > 0)) continue;
+      const fund = etfDetails[h.code];
+      const holdingsList = Array.isArray(fund?.holdings) ? fund.holdings : [];
+      if (holdingsList.length) {
+        let wSum = 0;
+        for (const part of holdingsList) {
+          const pCode = String(part?.code || part?.stock_id || '').trim();
+          const w = toNum(part?.weightPct ?? part?.weight ?? part?.weight_pct);
+          if (!pCode || w == null || !(w > 0)) continue;
+          wSum += w;
+          const addVal = h.value * (w / 100);
+          const cur = lookMap.get(pCode) || {
+            code: pCode,
+            name: part?.name || nameMap[pCode] || pCode,
+            value: 0,
+            sources: [],
+          };
+          cur.value += addVal;
+          if (!cur.sources.includes(h.code)) cur.sources.push(h.code);
+          lookMap.set(pCode, cur);
+        }
+        const coveredRatio = Math.min(100, wSum) / 100;
+        coveredLongValue += h.value * coveredRatio;
+        if (wSum < 100) {
+          unclassifiedExposureValue += h.value * ((100 - wSum) / 100);
+        }
+        etfCoverages.push({
+          code: h.code,
+          name: h.dispName,
+          value: h.value,
+          weightSumPct: wSum,
+          componentCount: holdingsList.length,
+          partial: wSum < 99.5,
+          missing: false,
+          holdingsDate: fund?.holdingsDate || null,
+        });
+      } else if (kindMap[h.code] === 'etf') {
+        unclassifiedExposureValue += h.value;
+        etfCoverages.push({
+          code: h.code,
+          name: h.dispName,
+          value: h.value,
+          weightSumPct: 0,
+          componentCount: 0,
+          partial: true,
+          missing: true,
+          holdingsDate: fund?.holdingsDate || null,
+        });
+      } else {
+        const cur = lookMap.get(h.code) || {
+          code: h.code,
+          name: h.dispName,
+          value: 0,
+          sources: [],
+        };
+        cur.value += h.value;
+        if (!cur.sources.includes('直接持股')) cur.sources.push('直接持股');
+        lookMap.set(h.code, cur);
+        coveredLongValue += h.value;
+      }
+    }
+
+    const exposures = [...lookMap.values()]
+      .sort((a, b) => b.value - a.value)
+      .map(x => ({
+        ...x,
+        pctOfLong: longMarketValue > 0 ? (x.value / longMarketValue) * 100 : 0,
+      }));
+
+    return {
+      rows,
+      longRows,
+      hedgeRows,
+      longMarketValue,
+      hedgeMarketValue,
+      totalMarketValue,
+      cashValue,
+      totalAsset,
+      longExposurePctOfAsset: totalAsset > 0 ? (longMarketValue / totalAsset) * 100 : 0,
+      totalExposurePctOfAsset: totalAsset > 0 ? (totalMarketValue / totalAsset) * 100 : 0,
+      totalCost,
+      totalPnl,
+      totalPnlPct,
+      coveredLongValue,
+      unclassifiedExposureValue,
+      penetrationCoveragePct: longMarketValue > 0 ? (coveredLongValue / longMarketValue) * 100 : null,
+      unclassifiedExposurePct: longMarketValue > 0 ? (unclassifiedExposureValue / longMarketValue) * 100 : null,
+      exposures,
+      etfCoverages,
+    };
+  }
+
   return {
     tpParts,
     tpDateStr,
@@ -790,5 +1073,8 @@
     judgeFromTv,
     mergeDailyAndLiveBar,
     klineIndicators,
+    parseTwDateTimeMs,
+    computeEtfPremium,
+    computePortfolioExposure,
   };
 });
