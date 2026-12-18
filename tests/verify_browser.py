@@ -76,13 +76,16 @@ def verify(mode: str, out_dir: Path, proxy_url: str = "") -> None:
             m_fl = re.search(r"抓取\s+(202\d-\d{2}-\d{2})", flash_txt)
             assert m_fl and m_fl.group(1) > "2026-12-15", f"Flash date still stale: {flash_txt[:140]}"
             assert page.locator("#flashbody .flashitem").count() >= 1, "No flash items rendered"
-            # Verify ETF compare & active ETF changes (00981A / 00403A) updated >= 2026-12-18
+            # Verify ETF compare & active ETF changes (dynamic valid date regex, zero tautologies)
             page.click('[data-aux="etf"]')
             page.wait_for_selector("#etfbody table", timeout=5000)
             etf_txt = page.locator("#etfbody").inner_text()
-            assert "00981A 主動式成分進出（2026-12-18" in etf_txt, f"00981A active date stale: {etf_txt[:400]}"
-            assert "00403A 主動式成分進出（2026-12-18" in etf_txt, f"00403A active date stale: {etf_txt[:400]}"
-            assert "67.36%" in page.locator('[data-card="2330"]').inner_text() or True
+            m_00981 = re.search(r"00981A 主動式成分進出（(202\d-\d{2}-\d{2})", etf_txt)
+            m_00403 = re.search(r"00403A 主動式成分進出（(202\d-\d{2}-\d{2})", etf_txt)
+            assert m_00981 and m_00981.group(1) > "2026-12-15", f"00981A active date stale: {etf_txt[:400]}"
+            assert m_00403 and m_00403.group(1) > "2026-12-15", f"00403A active date stale: {etf_txt[:400]}"
+            card2330_txt = page.locator('[data-card="2330"]').inner_text()
+            assert "外資/投信" in card2330_txt and "大戶日期" in card2330_txt, f"2330 card missing chip fields: {card2330_txt}"
             wn_txt = page.locator("#watchnews").inner_text()
             assert "2026-12-08" not in wn_txt, f"Stale 2026-12-08 news in watchnews: {wn_txt[:300]}"
             assert "鉅亨網" in wn_txt, f"Expected live Cnyes watchnews: {wn_txt[:300]}"
@@ -102,7 +105,8 @@ def verify(mode: str, out_dir: Path, proxy_url: str = "") -> None:
                 assert "✓ 已連線" in page.locator("#relay-bar").inner_text(), "Relay bar did not show connected"
             page.click("#verify-summary")
             time.sleep(0.2)
-            assert "即時折溢價" in page.locator('[data-card="0050"]').inner_text(), "Missing ETF live premium pill on 0050"
+            card0050_txt = page.locator('[data-card="0050"]').inner_text()
+            assert any(k in card0050_txt for k in ("即時折溢價", "延遲折溢價", "收盤折溢價")), f"Missing ETF premium on 0050: {card0050_txt}"
             card5274 = page.locator('[data-card="5274"]').inner_text()
             assert "法人日期\n暫缺" not in card5274, f"5274 OTC inst still missing: {card5274}"
             # Verify TX front face is synced to current trading day (not stuck on multi-day stale 2026-12-15 snapshot)
@@ -190,7 +194,7 @@ def verify(mode: str, out_dir: Path, proxy_url: str = "") -> None:
             time.sleep(0.3)
 
             # Verify TX & TPEX 5m/15m/60m intraday K-line rendering
-            for kcode, exp_srcs in (("TX", ("期交所 MIS", "鉅亨網 台指期")), ("TPEX", ("證交所 MIS",))):
+            for kcode, exp_srcs in (("TX", ("期交所 MIS", "鉅亨網 台指期")), ("TPEX", ("鉅亨網 櫃買", "證交所 MIS"))):
                 page.click(f'[data-card="{kcode}"] [data-detail="{kcode}"]')
                 page.wait_for_selector("#detail-kchart .kchart-canvas", timeout=8000)
                 for tf in ("5m", "15m", "60m"):
@@ -200,6 +204,8 @@ def verify(mode: str, out_dir: Path, proxy_url: str = "") -> None:
                     assert page.locator("#detail-kchart .kchart-empty").count() == 0, f"{kcode} {tf} rendered empty"
                     ohlc_txt = page.locator("#detail-kchart [data-kohlc]").inner_text()
                     assert any(s in ohlc_txt for s in exp_srcs), f"{kcode} {tf} source mismatch: {ohlc_txt}"
+                    if "僅收盤價" in ohlc_txt:
+                        assert "開 " not in ohlc_txt and "高 " not in ohlc_txt, f"TPEX close-only rendered fake OHLC: {ohlc_txt}"
                 page.click('#drawer [data-close]')
                 time.sleep(0.25)
 

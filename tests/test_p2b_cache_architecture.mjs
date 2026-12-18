@@ -1,0 +1,313 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createWorkerApp, isWorkersDevHost } from '../worker/worker.js';
+
+function mkJsonRes(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+  });
+}
+
+function createMockEdgeCache() {
+  const store = new Map();
+  return {
+    store,
+    async match(req) {
+      const key = typeof req === 'string' ? req : req.url;
+      const item = store.get(key);
+      if (!item) return undefined;
+      if (item.exp <= Date.now()) {
+        store.delete(key);
+        return undefined;
+      }
+      const elapsedSec = Math.max(0, Math.floor((Date.now() - item.createdAt) / 1000));
+      const h = new Headers(item.headers);
+      h.set('Age', String(elapsedSec));
+      return new Response(item.body, { status: item.status, headers: h });
+    },
+    async put(req, res) {
+      const key = typeof req === 'string' ? req : req.url;
+      const cc = res.headers.get('Cache-Control') || '';
+      const m = cc.match(/max-age=(\d+)/);
+      const ttl = m ? Number(m[1]) : 0;
+      const body = await res.text();
+      if (ttl > 0) {
+        store.set(key, {
+          body,
+          status: res.status,
+          headers: Object.fromEntries(res.headers.entries()),
+          createdAt: Date.now(),
+          exp: Date.now() + ttl * 1000,
+        });
+      }
+    },
+  };
+}
+
+function createMockKv() {
+  const map = new Map();
+  let reads = 0;
+  let writes = 0;
+  return {
+    map,
+    stats: () => ({ reads, writes, size: map.size }),
+    async get(key, type) {
+      reads++;
+      const ent = map.get(key);
+      if (!ent) return null;
+      if (ent.exp <= Date.now()) {
+        map.delete(key);
+        return null;
+      }
+      return type === 'json' ? JSON.parse(ent.value) : ent.value;
+    },
+    async put(key, value, opts = {}) {
+      writes++;
+      const ttl = Math.max(60, Number(opts.expirationTtl || 60));
+      map.set(key, {
+        value: String(value),
+        exp: Date.now() + ttl * 1000,
+      });
+    },
+  };
+}
+
+function makeCtx() {
+  const pending = [];
+  return {
+    waitUntil(p) {
+      pending.push(Promise.resolve(p));
+    },
+    async flush() {
+      while (pending.length) {
+        const batch = pending.splice(0, pending.length);
+        await Promise.allSettled(batch);
+      }
+    },
+  };
+}
+
+async function withEnvClock(fetchHandler, fn, fixedMs = Date.parse('2026-12-18T10:00:00+08:00')) {
+  const origFetch = globalThis.fetch;
+  const origNow = Date.now;
+  let curNow = fixedMs;
+  globalThis.fetch = fetchHandler;
+  Date.now = () => curNow;
+  const clock = {
+    get: () => curNow,
+    advance: ms => { curNow += ms; },
+  };
+  try {
+    return await fn(clock);
+  } finally {
+    globalThis.fetch = origFetch;
+    Date.now = origNow;
+  }
+}
+
+test('Arch.1 *.workers.dev recognizes Cache API as no-op and uses L1 isolate-mem without zero-cache bug', async () => {
+  assert.equal(isWorkersDevHost('https://tw-stock-relay.sgoylo0932.workers.dev/api/finmind'), true);
+  assert.equal(isWorkersDevHost('https://api.example.com/api/finmind'), false);
+
+  let upstream = 0;
+  const fakeEdge = createMockEdgeCache();
+  await withEnvClock(async () => {
+    upstream++;
+    return mkJsonRes({ status: 200, data: [{ date: '2026-12-18', close: 2135 }] });
+  }, async () => {
+    const iso = createWorkerApp();
+    const ctx = makeCtx();
+    const url = 'https://tw-stock-relay.sgoylo0932.workers.dev/api/finmind?dataset=TaiwanStockPrice&data_id=2330&start_date=2026-12-01';
+
+    const r1 = await iso.fetch(new Request(url), { __EDGE_CACHE: fakeEdge }, ctx);
+    await ctx.flush();
+    assert.equal(r1.headers.get('X-Cache'), 'MISS');
+    assert.equal(fakeEdge.store.size, 0, 'Must NOT attempt useless caches.default.put on *.workers.dev');
+
+    const r2 = await iso.fetch(new Request(url), { __EDGE_CACHE: fakeEdge }, ctx);
+    assert.equal(r2.headers.get('X-Cache'), 'HIT');
+    assert.equal(r2.headers.get('X-Cache-Layer'), 'isolate-mem');
+    assert.equal(r2.headers.get('X-Cache-Scope'), 'isolate-local');
+    assert.equal(upstream, 1);
+  });
+});
+
+test('Arch.2 Multi-isolate comparison: isolate-only vs Custom Domain edge-cache vs KV global cache (and KV write budget protection)', async () => {
+  let upstream = 0;
+  await withEnvClock(async url => {
+    upstream++;
+    if (url.includes('finmindtrade.com')) {
+      return mkJsonRes({ status: 200, data: [{ date: '2026-12-18', close: 100 + upstream }] });
+    }
+    if (url.includes('mymemory.translated.net')) {
+      return mkJsonRes({ responseStatus: 200, responseData: { translatedText: '半導體設備需求成長' } });
+    }
+    if (url.includes('all_etf.txt')) {
+      return mkJsonRes({
+        a1: [{ msgArray: [{ a: '0050', f: '90.1', i: '20261218', j: '13:30:00' }] }],
+      });
+    }
+    return mkJsonRes({}, 404);
+  }, async clock => {
+    // Case A: 2 independent isolates on *.workers.dev without KV -> isoB misses isoA's L1 cache
+    const isoA = createWorkerApp();
+    const isoB = createWorkerApp();
+    const ctx = makeCtx();
+    const fmDevUrl = 'https://tw-stock-relay.sgoylo0932.workers.dev/api/finmind?dataset=TaiwanStockPrice&data_id=2330&start_date=2026-12-01';
+
+    await isoA.fetch(new Request(fmDevUrl), {}, ctx);
+    const bFirst = await isoB.fetch(new Request(fmDevUrl), {}, ctx);
+    assert.equal(bFirst.headers.get('X-Cache'), 'MISS');
+    assert.equal(upstream, 2);
+
+    // Case B: Custom Domain with shared PoP edgeCache -> isoB hits edge-cache from isoA
+    const popEdge = createMockEdgeCache();
+    const isoCustom1 = createWorkerApp();
+    const isoCustom2 = createWorkerApp();
+    const customUrl = 'https://relay.example.com/api/etf-nav';
+    await isoCustom1.fetch(new Request(customUrl), { __EDGE_CACHE: popEdge }, ctx);
+    await ctx.flush();
+    const customHit = await isoCustom2.fetch(new Request(customUrl), { __EDGE_CACHE: popEdge }, ctx);
+    assert.equal(customHit.headers.get('X-Cache'), 'HIT');
+    assert.equal(customHit.headers.get('X-Cache-Layer'), 'edge-cache');
+    assert.equal(customHit.headers.get('X-Cache-Scope'), 'pop-local');
+    assert.equal(upstream, 3);
+
+    // Case C: Shared KV across isolates/PoPs -> FinMind (1800s) & Translate (86400s) hit KV, while short-TTL ETF NAV does ZERO KV writes
+    const kv = createMockKv();
+    const isoEdge1 = createWorkerApp();
+    const isoEdge2 = createWorkerApp();
+    const trUrl = 'https://tw-stock-relay.sgoylo0932.workers.dev/api/translate?q=Semiconductor%20demand%20grows';
+
+    // isoEdge1 populates FinMind & Translate into KV
+    await isoEdge1.fetch(new Request(fmDevUrl), { CACHE_KV: kv }, ctx);
+    await isoEdge1.fetch(new Request(trUrl), { CACHE_KV: kv }, ctx);
+    // High-frequency short-TTL endpoint must NOT consume KV writes
+    await isoEdge1.fetch(new Request('https://tw-stock-relay.sgoylo0932.workers.dev/api/etf-nav'), { CACHE_KV: kv }, ctx);
+    await ctx.flush();
+    assert.equal(kv.stats().writes, 2, 'Only FinMind + Translate write to KV; short-TTL etf-nav must skip KV');
+
+    // isoEdge2 (different PoP / restarted isolate) reads from KV with 0 upstream calls
+    const kvFmHit = await isoEdge2.fetch(new Request(fmDevUrl), { CACHE_KV: kv }, ctx);
+    const kvTrHit = await isoEdge2.fetch(new Request(trUrl), { CACHE_KV: kv }, ctx);
+    assert.equal(kvFmHit.headers.get('X-Cache'), 'HIT');
+    assert.equal(kvFmHit.headers.get('X-Cache-Layer'), 'kv');
+    assert.equal(kvTrHit.headers.get('X-Cache'), 'HIT');
+    assert.equal(kvTrHit.headers.get('X-Cache-Layer'), 'kv');
+    assert.equal(upstream, 6);
+
+    // Advance 25 minutes: FinMind 30m KV still valid, 24h translate still valid
+    clock.advance(25 * 60 * 1000);
+    const isoEdge3 = createWorkerApp();
+    const fm25m = await isoEdge3.fetch(new Request(fmDevUrl), { CACHE_KV: kv }, ctx);
+    assert.equal(fm25m.headers.get('X-Cache'), 'HIT');
+    assert.equal(upstream, 6);
+
+    // Advance +10 minutes (total 35m > 1800s): FinMind expires & refetches, while 24h translate STILL hits KV
+    clock.advance(10 * 60 * 1000);
+    const fmExpired = await isoEdge3.fetch(new Request(fmDevUrl), { CACHE_KV: kv }, ctx);
+    const trStillValid = await isoEdge3.fetch(new Request(trUrl), { CACHE_KV: kv }, ctx);
+    assert.equal(fmExpired.headers.get('X-Cache'), 'MISS');
+    assert.equal(trStillValid.headers.get('X-Cache'), 'HIT');
+    assert.equal(upstream, 7);
+  });
+});
+
+test('Arch.3 Isolate restart loses L1 safely without KV, preserves KV & cooldowns with KV', async () => {
+  let fmUpstream = 0;
+  await withEnvClock(async () => {
+    fmUpstream++;
+    return mkJsonRes({ status: 402, msg: 'Quota exceeded' }, 402);
+  }, async () => {
+    const ctx = makeCtx();
+    const q1 = 'https://tw-stock-relay.sgoylo0932.workers.dev/api/finmind?dataset=TaiwanStockPrice&data_id=2330&start_date=2026-12-01';
+    const q2 = 'https://tw-stock-relay.sgoylo0932.workers.dev/api/finmind?dataset=TaiwanStockPrice&data_id=2454&start_date=2026-12-01';
+
+    // Without KV: isolate A hits 402 -> cooldown is isolate-local -> new isolate B probes once & re-establishes cooldown (never retries 402)
+    const noKvA = createWorkerApp();
+    const rA = await (await noKvA.fetch(new Request(q1), {}, ctx)).json();
+    assert.equal(rA.httpStatus, 402);
+    assert.equal(fmUpstream, 1);
+
+    const noKvB = createWorkerApp(); // simulates isolate restart without KV
+    const rB = await (await noKvB.fetch(new Request(q2), {}, ctx)).json();
+    assert.equal(rB.httpStatus, 402);
+    assert.equal(fmUpstream, 2, 'Restarted isolate without KV hits once then re-arms cooldown without retries');
+    await noKvB.fetch(new Request(q1), {}, ctx);
+    assert.equal(fmUpstream, 2, 'Cooldown active in restarted isolate B');
+
+    // With KV: isolate C hits 402 -> persists cd:finmind -> restarted isolate D reads KV cooldown (0 upstream!)
+    const kv = createMockKv();
+    const withKvC = createWorkerApp();
+    await withKvC.fetch(new Request(q1), { CACHE_KV: kv }, ctx);
+    await ctx.flush();
+    assert.equal(fmUpstream, 3);
+
+    const withKvD = createWorkerApp(); // brand new isolate after restart
+    const rD = await (await withKvD.fetch(new Request(q2), { CACHE_KV: kv }, ctx)).json();
+    assert.equal(rD.httpStatus, 429);
+    assert.equal(rD.cooldownScope, 'global-kv');
+    assert.equal(fmUpstream, 3, 'KV cooldown protects upstream across isolate restarts and different queries');
+  });
+});
+
+test('Arch.4 Multi-node concurrent burst limits upstream impact via in-flight collapsing & KV', async () => {
+  let upstream = 0;
+  await withEnvClock(async () => {
+    upstream++;
+    await new Promise(r => setTimeout(r, 15));
+    return mkJsonRes({ status: 200, data: [{ date: '2026-12-18', close: 2140 }] });
+  }, async () => {
+    const ctx = makeCtx();
+    const url = 'https://tw-stock-relay.sgoylo0932.workers.dev/api/finmind?dataset=TaiwanStockPrice&data_id=2330&start_date=2026-12-01';
+    const nodes = [createWorkerApp(), createWorkerApp(), createWorkerApp()];
+
+    // 3 isolates x 5 concurrent requests = 15 total requests -> collapses per isolate to at most 3 upstream calls (not 15!)
+    const res15 = await Promise.all(
+      nodes.flatMap(n => Array.from({ length: 5 }, () => n.fetch(new Request(url), {}, ctx))),
+    );
+    assert.equal(res15.length, 15);
+    assert.equal(upstream, 3, '15 burst requests across 3 isolates collapsed to 3 upstream calls');
+  });
+});
+
+test('Arch.5 Cache hit NEVER fakes fresh fetchedAt/marketTimestamp, and cache miss on failure NEVER serves stale as ok', async () => {
+  let phase = 'ok';
+  await withEnvClock(async () => {
+    if (phase === 'fail') {
+      return mkJsonRes({ error: 'upstream failed' }, 502);
+    }
+    return mkJsonRes({
+      a1: [{ msgArray: [{ a: '0050', f: '90.5', i: '20261218', j: '13:30:00' }] }],
+    });
+  }, async clock => {
+    const ctx = makeCtx();
+    const iso = createWorkerApp();
+    const navUrl = 'https://tw-stock-relay.sgoylo0932.workers.dev/api/etf-nav';
+
+    const r1 = await iso.fetch(new Request(navUrl), {}, ctx);
+    const j1 = await r1.json();
+    assert.equal(j1.ok, true);
+    assert.equal(r1.headers.get('X-Cache'), 'MISS');
+    const origFetchedAt = j1.fetchedAt;
+    const origMarketTs = j1.marketTimestamp;
+
+    // 10s later (within 20s TTL): HIT MUST preserve original fetchedAt & marketTimestamp (never rewrite to current clock)
+    clock.advance(10_000);
+    const r2 = await iso.fetch(new Request(navUrl), {}, ctx);
+    const j2 = await r2.json();
+    assert.equal(r2.headers.get('X-Cache'), 'HIT');
+    assert.equal(j2.fetchedAt, origFetchedAt, 'Cached response MUST keep original fetchedAt');
+    assert.equal(j2.marketTimestamp, origMarketTs, 'Cached response MUST keep original marketTimestamp');
+
+    // +15s (past 20s TTL) & upstream fails: MUST return explicit unavailable/502 error, NEVER fake ok with old cache
+    clock.advance(15_000);
+    phase = 'fail';
+    const r3 = await iso.fetch(new Request(navUrl), {}, ctx);
+    assert.equal(r3.status, 502);
+    const j3 = await r3.json();
+    assert.ok(j3.error);
+    assert.notEqual(j3.ok, true);
+  });
+});

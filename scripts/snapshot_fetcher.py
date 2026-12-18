@@ -20,27 +20,164 @@ DEFAULT_NIGHT_MAP = {
 }
 
 
-def near_contract(now: dt.datetime | None = None) -> dict:
+def parse_twse_holiday_schedule(rows: list[list]) -> dict[str, str]:
+    """Extract non-trading dates (holidays, make-up holidays, clearing-only days) from TWSE holidaySchedule."""
+    holidays: dict[str, str] = {}
+    for row in rows or []:
+        if not isinstance(row, list) or len(row) < 2:
+            continue
+        ds = str(row[0] or "").strip()
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", ds):
+            continue
+        name = str(row[1] or "").strip()
+        desc = str(row[2] or "").strip() if len(row) > 2 else ""
+        if any(k in name for k in ("開始交易", "最後交易日")):
+            continue
+        if any(k in (name + " " + desc) for k in ("放假", "補假", "無交易", "休市", "僅辦理結算交割")):
+            holidays[ds] = name or desc.splitlines()[0]
+    return holidays
+
+
+def fetch_tw_trading_calendar(years: list[int] | None = None, cache_file: Path | None = None) -> dict:
+    """Fetch official TWSE holiday schedule for [year-1, year, year+1], with disk cache fallback."""
+    now_iso = dt.datetime.now(TZ_TP).isoformat()
+    today_yr = dt.datetime.now(TZ_TP).year
+    req_years = years or [today_yr - 1, today_yr, today_yr + 1]
+    holidays: dict[str, str] = {}
+    covered: list[int] = []
+    errors: list[str] = []
+    for yr in req_years:
+        url = f"https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?date={yr}0101&response=json"
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                j = json.loads(r.read().decode("utf-8"))
+            if str(j.get("stat", "")).lower() != "ok":
+                errors.append(f"{yr}: stat={j.get('stat')}")
+                continue
+            holidays.update(parse_twse_holiday_schedule(j.get("data") or []))
+            covered.append(int(yr))
+        except Exception as e:
+            errors.append(f"{yr}: {e}")
+
+    prev_cal = None
+    if cache_file and cache_file.exists():
+        try:
+            prev_cal = json.loads(cache_file.read_text(encoding="utf-8"))
+        except Exception:
+            prev_cal = None
+
+    ad_hoc = dict((prev_cal or {}).get("adHocClosures") or {})
+    special = dict((prev_cal or {}).get("specialTradingDays") or {})
+
+    if len(covered) == len(req_years):
+        cal = {
+            "source": "TWSE 官方休市行事曆",
+            "status": "success",
+            "fetchedAt": now_iso,
+            "lastSuccessfulFetch": now_iso,
+            "coveredYears": sorted(set(covered)),
+            "holidays": dict(sorted(holidays.items())),
+            "adHocClosures": ad_hoc,
+            "specialTradingDays": special,
+            "error": None,
+        }
+        if cache_file:
+            cache_file.parent.mkdir(parents=True, exist_ok=True)
+            cache_file.write_text(json.dumps(cal, ensure_ascii=False, indent=2), encoding="utf-8")
+        return cal
+
+    if covered:
+        merged_h = dict((prev_cal or {}).get("holidays") or {})
+        merged_h.update(holidays)
+        merged_years = sorted(set((prev_cal or {}).get("coveredYears") or []) | set(covered))
+        return {
+            "source": "TWSE 官方休市行事曆（部分年份＋快取）",
+            "status": "degraded",
+            "fetchedAt": now_iso,
+            "lastSuccessfulFetch": (prev_cal or {}).get("lastSuccessfulFetch"),
+            "coveredYears": merged_years,
+            "holidays": dict(sorted(merged_h.items())),
+            "adHocClosures": ad_hoc,
+            "specialTradingDays": special,
+            "error": "; ".join(errors),
+        }
+
+    if prev_cal:
+        return {
+            **prev_cal,
+            "status": "degraded",
+            "fetchedAt": now_iso,
+            "error": "; ".join(errors) or "TWSE holidaySchedule unreachable",
+        }
+    return {
+        "source": "TWSE 官方休市行事曆",
+        "status": "error",
+        "fetchedAt": now_iso,
+        "lastSuccessfulFetch": None,
+        "coveredYears": [],
+        "holidays": {},
+        "adHocClosures": {},
+        "specialTradingDays": {},
+        "error": "; ".join(errors) or "TWSE holidaySchedule unavailable",
+    }
+
+
+def is_trading_day(date_str: str, cal: dict | None = None) -> bool | None:
+    if not date_str or not re.match(r"^\d{4}-\d{2}-\d{2}$", date_str):
+        return None
+    if not cal or int(date_str[:4]) not in [int(y) for y in (cal.get("coveredYears") or [])]:
+        return None
+    if date_str in (cal.get("adHocClosures") or {}):
+        return False
+    if date_str in (cal.get("specialTradingDays") or {}):
+        return True
+    if date_str in (cal.get("holidays") or {}):
+        return False
+    d = dt.date.fromisoformat(date_str)
+    return d.weekday() < 5
+
+
+def next_trading_day(date_str: str, cal: dict | None = None, include_self: bool = False) -> str:
+    cur = dt.date.fromisoformat(date_str) + dt.timedelta(days=0 if include_self else 1)
+    for _ in range(45):
+        ds = cur.isoformat()
+        st = is_trading_day(ds, cal)
+        if st is True:
+            return ds
+        if st is None and cur.weekday() < 5:
+            return ds
+        cur += dt.timedelta(days=1)
+    return cur.isoformat()
+
+
+def near_contract(now: dt.datetime | None = None, cal: dict | None = None) -> dict:
     tp = (now or dt.datetime.now(TZ_TP)).astimezone(TZ_TP)
     y, m = tp.year, tp.month
-    def third_wed(yy: int, mm: int) -> dt.date:
+    def expiry_date(yy: int, mm: int) -> dt.date:
         d = dt.date(yy, mm, 1)
         cnt = 0
         while True:
             if d.weekday() == 2:
                 cnt += 1
                 if cnt == 3:
-                    return d
+                    break
             d += dt.timedelta(days=1)
-    exp = third_wed(y, m)
-    if tp > dt.datetime(y, m, exp.day, 13, 30, tzinfo=TZ_TP):
+        return dt.date.fromisoformat(next_trading_day(d.isoformat(), cal, include_self=True))
+    exp = expiry_date(y, m)
+    if tp > dt.datetime(exp.year, exp.month, exp.day, 13, 30, tzinfo=TZ_TP):
         m = 1 if m == 12 else m + 1
         y = y + 1 if m == 1 else y
-        exp = third_wed(y, m)
+        exp = expiry_date(y, m)
     taifex_codes = "ABCDEFGHIJKL"
     tv_codes = ["F", "G", "H", "J", "K", "M", "N", "Q", "U", "V", "X", "Z"]
+    covered = {int(yr) for yr in ((cal or {}).get("coveredYears") or [])}
+    cal_confirmed = (y in covered) and (exp.year in covered)
     return {"y": y, "m": m, "ym": f"{y}{m:02d}", "expiry": exp.isoformat(),
-            "taifexCode": taifex_codes[m - 1], "tvMonth": tv_codes[m - 1]}
+            "lastTradingDate": exp.isoformat(), "taifexCode": taifex_codes[m - 1], "tvMonth": tv_codes[m - 1],
+            "calendarConfirmed": cal_confirmed,
+            "expiryStatus": "confirmed" if cal_confirmed else "unconfirmed",
+            "expiryNote": None if cal_confirmed else "該年份未涵蓋於官方休市行事曆，到期日待確認"}
 
 
 def fetch_tv_batch(tickers: list[str]) -> dict[str, dict]:
@@ -304,27 +441,56 @@ def _fetch_tx_5m(fetched_at: str) -> dict | None:
     if not merged:
         return None
     bars = [merged[k] for k in sorted(merged)]
-    return {"bars": bars, "source": "期交所 MIS 5分K快照", "fetchedAt": fetched_at}
+    return {"bars": bars, "source": "期交所 MIS 5分K快照", "ohlcMode": "ohlc", "completeness": "complete", "fetchedAt": fetched_at}
 
 
 def _fetch_tpex_5m(fetched_at: str) -> dict | None:
+    try:
+        req = urllib.request.Request(
+            "https://ws.api.cnyes.com/ws/api/v1/charting/history?symbol=TWS:OTC01:INDEX&resolution=5&quote=1",
+            headers={"User-Agent": UA, "Referer": "https://www.cnyes.com/"},
+        )
+        j = json.loads(urllib.request.urlopen(req, timeout=8).read().decode("utf-8"))
+        d = j.get("data") or {}
+        ts, os, hs, ls, cs, vs = d.get("t") or [], d.get("o") or [], d.get("h") or [], d.get("l") or [], d.get("c") or [], d.get("v") or []
+        bars = []
+        for i, t in enumerate(ts):
+            o = os[i] if i < len(os) else None
+            h = hs[i] if i < len(hs) else None
+            l = ls[i] if i < len(ls) else None
+            c = cs[i] if i < len(cs) else None
+            if None in (t, o, h, l, c):
+                continue
+            v = vs[i] if i < len(vs) and vs[i] is not None else 0
+            bars.append([int(t), round(float(o), 2), round(float(h), 2), round(float(l), 2), round(float(c), 2), int(round(v))])
+        bars.sort(key=lambda b: b[0])
+        if bars:
+            return {"bars": bars, "source": "鉅亨網 櫃買指數真實 5分K快照", "ohlcMode": "ohlc", "completeness": "complete", "fetchedAt": fetched_at}
+    except Exception:
+        pass
     try:
         req = urllib.request.Request(
             "https://mis.twse.com.tw/stock/api/getChartOhlcStatis.jsp?ex=otc&ch=o00.tw&fqy=1",
             headers={"User-Agent": UA, "Referer": "https://mis.twse.com.tw/stock/index.jsp"},
         )
         j = json.loads(urllib.request.urlopen(req, timeout=8).read().decode("utf-8"))
-        pts = []
+        buckets: dict[int, list] = {}
         for r in j.get("ohlcArray") or []:
             t_ms = _tw_num(r.get("t"))
             c = _tw_num(r.get("c"))
             s = _tw_num(r.get("s")) or 0.0
             if t_ms is not None and c is not None:
                 ts = int(round(t_ms / 1000))
-                pts.append((ts, c, c, c, c, s))
-        bars = _resample_5m(pts, dec=2)
+                b_sec = ((ts + 28800) // 300) * 300 - 28800
+                rc = round(float(c), 2)
+                if b_sec not in buckets:
+                    buckets[b_sec] = [b_sec, None, None, None, rc, int(round(s))]
+                else:
+                    buckets[b_sec][4] = rc
+                    buckets[b_sec][5] += int(round(s))
+        bars = [buckets[k] for k in sorted(buckets)]
         if bars:
-            return {"bars": bars, "source": "證交所 MIS 5分K快照", "fetchedAt": fetched_at}
+            return {"bars": bars, "source": "證交所 MIS 櫃買分時快照（僅收盤價，非完整 OHLC）", "ohlcMode": "close-only", "completeness": "close-only", "fetchedAt": fetched_at}
     except Exception:
         pass
     return None
@@ -370,7 +536,7 @@ def fetch_intraday_5m(codes: list[str]) -> dict[str, dict]:
                 v = vols[i] if i < len(vols) and vols[i] is not None else 0
                 bars.append([int(t), round(float(o), dec), round(float(h), dec), round(float(l), dec), round(float(c), dec), int(v)])
             if len(bars) >= 5:
-                return code, {"bars": bars, "source": "Yahoo Finance 5分K快照", "fetchedAt": fetched_at}
+                return code, {"bars": bars, "source": "Yahoo Finance 5分K快照", "ohlcMode": "ohlc", "completeness": "complete", "fetchedAt": fetched_at}
         except Exception:
             return None
         return None

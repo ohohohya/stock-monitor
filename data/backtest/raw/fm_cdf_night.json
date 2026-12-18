@@ -1,0 +1,6341 @@
+{
+  "closeLocal": "05:00:00",
+  "corporateActionAdjusted": false,
+  "duplicateDates": 0,
+  "errors": [],
+  "method": "HTTPS GET api.finmindtrade.com/api/v4/data?dataset=TaiwanFuturesDaily&data_id=CDF (按年 2019–2026)",
+  "postRevisionRisk": "低（2024-01-22 以前無夜盤交易，嚴禁回填）",
+  "priceBasis": "Near-month single-contract Settlement/Close（期交所台積電期貨夜盤自 2024-01-22 始開辦，此前屬 UNAVAILABLE_NOT_LAUNCHED）",
+  "rows": [
+    {
+      "contract": "202402",
+      "date": "2024-01-23",
+      "nightClose": 626.0,
+      "nightVolume": 113,
+      "prevPosDate": "2024-01-22",
+      "prevSettle": 629.0,
+      "retPct": -0.4769475357710662
+    },
+    {
+      "contract": "202402",
+      "date": "2024-01-24",
+      "nightClose": 632.0,
+      "nightVolume": 339,
+      "prevPosDate": "2024-01-23",
+      "prevSettle": 629.0,
+      "retPct": 0.4769475357710551
+    },
+    {
+      "contract": "202402",
+      "date": "2024-01-25",
+      "nightClose": 636.0,
+      "nightVolume": 652,
+      "prevPosDate": "2024-01-24",
+      "prevSettle": 628.0,
+      "retPct": 1.273885350318471
+    },
+    {
+      "contract": "202402",
+      "date": "2024-01-26",
+      "nightClose": 643.0,
+      "nightVolume": 447,
+      "prevPosDate": "2024-01-25",
+      "prevSettle": 642.0,
+      "retPct": 0.15576323987538387
+    },
+    {
+      "contract": "202402",
+      "date": "2024-01-29",
+      "nightClose": 646.0,
+      "nightVolume": 391,
+      "prevPosDate": "2024-01-26",
+      "prevSettle": 645.0,
+      "retPct": 0.15503875968991832
+    },
+    {
+      "contract": "202402",
+      "date": "2024-01-30",
+      "nightClose": 648.0,
+      "nightVolume": 255,
+      "prevPosDate": "2024-01-29",
+      "prevSettle": 649.0,
+      "retPct": -0.15408320493066618
+    },
+    {
+      "contract": "202402",
+      "date": "2024-01-31",
+      "nightClose": 642.0,
+      "nightVolume": 404,
+      "prevPosDate": "2024-01-30",
+      "prevSettle": 643.0,
+      "retPct": -0.15552099533436836
+    },
+    {
+      "contract": "202402",
+      "date": "2024-02-01",
+      "nightClose": 629.0,
+      "nightVolume": 364,
+      "prevPosDate": "2024-01-31",
+      "prevSettle": 629.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202402",
+      "date": "2024-02-02",
+      "nightClose": 632.0,
+      "nightVolume": 120,
+      "prevPosDate": "2024-02-01",
+      "prevSettle": 630.0,
+      "retPct": 0.31746031746031633
+    },
+    {
+      "contract": "202402",
+      "date": "2024-02-05",
+      "nightClose": 637.0,
+      "nightVolume": 520,
+      "prevPosDate": "2024-02-02",
+      "prevSettle": 635.0,
+      "retPct": 0.31496062992126816
+    },
+    {
+      "contract": "202402",
+      "date": "2024-02-15",
+      "nightClose": 653.0,
+      "nightVolume": 241,
+      "prevPosDate": "2024-02-05",
+      "prevSettle": 648.0,
+      "retPct": 0.7716049382715973
+    },
+    {
+      "contract": "202402",
+      "date": "2024-02-16",
+      "nightClose": 702.0,
+      "nightVolume": 409,
+      "prevPosDate": "2024-02-15",
+      "prevSettle": 698.0,
+      "retPct": 0.5730659025787954
+    },
+    {
+      "contract": "202402",
+      "date": "2024-02-19",
+      "nightClose": 684.0,
+      "nightVolume": 558,
+      "prevPosDate": "2024-02-16",
+      "prevSettle": 685.0,
+      "retPct": -0.14598540145985828
+    },
+    {
+      "contract": "202402",
+      "date": "2024-02-20",
+      "nightClose": 680.0,
+      "nightVolume": 59,
+      "prevPosDate": "2024-02-19",
+      "prevSettle": 680.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202402",
+      "date": "2024-02-21",
+      "nightClose": 684.0,
+      "nightVolume": 402,
+      "prevPosDate": "2024-02-20",
+      "prevSettle": 687.0,
+      "retPct": -0.4366812227074246
+    },
+    {
+      "contract": "202403",
+      "date": "2024-02-22",
+      "nightClose": 684.0,
+      "nightVolume": 310,
+      "prevPosDate": "2024-02-21",
+      "prevSettle": 683.0,
+      "retPct": 0.14641288433381305
+    },
+    {
+      "contract": "202403",
+      "date": "2024-02-23",
+      "nightClose": 701.0,
+      "nightVolume": 1175,
+      "prevPosDate": "2024-02-22",
+      "prevSettle": 697.0,
+      "retPct": 0.5738880918221057
+    },
+    {
+      "contract": "202403",
+      "date": "2024-02-26",
+      "nightClose": 700.0,
+      "nightVolume": 408,
+      "prevPosDate": "2024-02-23",
+      "prevSettle": 698.0,
+      "retPct": 0.2865329512893977
+    },
+    {
+      "contract": "202403",
+      "date": "2024-02-27",
+      "nightClose": 703.0,
+      "nightVolume": 173,
+      "prevPosDate": "2024-02-26",
+      "prevSettle": 700.0,
+      "retPct": 0.4285714285714226
+    },
+    {
+      "contract": "202403",
+      "date": "2024-02-29",
+      "nightClose": 700.0,
+      "nightVolume": 454,
+      "prevPosDate": "2024-02-27",
+      "prevSettle": 699.0,
+      "retPct": 0.14306151645206988
+    },
+    {
+      "contract": "202403",
+      "date": "2024-03-01",
+      "nightClose": 695.0,
+      "nightVolume": 507,
+      "prevPosDate": "2024-02-29",
+      "prevSettle": 692.0,
+      "retPct": 0.43352601156070314
+    },
+    {
+      "contract": "202403",
+      "date": "2024-03-04",
+      "nightClose": 707.0,
+      "nightVolume": 1651,
+      "prevPosDate": "2024-03-01",
+      "prevSettle": 692.0,
+      "retPct": 2.1676300578034713
+    },
+    {
+      "contract": "202403",
+      "date": "2024-03-05",
+      "nightClose": 735.0,
+      "nightVolume": 2054,
+      "prevPosDate": "2024-03-04",
+      "prevSettle": 727.0,
+      "retPct": 1.1004126547455195
+    },
+    {
+      "contract": "202403",
+      "date": "2024-03-06",
+      "nightClose": 722.0,
+      "nightVolume": 1107,
+      "prevPosDate": "2024-03-05",
+      "prevSettle": 732.0,
+      "retPct": -1.3661202185792365
+    },
+    {
+      "contract": "202403",
+      "date": "2024-03-07",
+      "nightClose": 756.0,
+      "nightVolume": 1932,
+      "prevPosDate": "2024-03-06",
+      "prevSettle": 738.0,
+      "retPct": 2.4390243902439046
+    },
+    {
+      "contract": "202403",
+      "date": "2024-03-08",
+      "nightClose": 788.0,
+      "nightVolume": 2311,
+      "prevPosDate": "2024-03-07",
+      "prevSettle": 763.0,
+      "retPct": 3.2765399737876733
+    },
+    {
+      "contract": "202403",
+      "date": "2024-03-11",
+      "nightClose": 775.0,
+      "nightVolume": 3579,
+      "prevPosDate": "2024-03-08",
+      "prevSettle": 787.0,
+      "retPct": -1.5247776365946653
+    },
+    {
+      "contract": "202403",
+      "date": "2024-03-12",
+      "nightClose": 755.0,
+      "nightVolume": 1235,
+      "prevPosDate": "2024-03-11",
+      "prevSettle": 769.0,
+      "retPct": -1.8205461638491571
+    },
+    {
+      "contract": "202403",
+      "date": "2024-03-13",
+      "nightClose": 782.0,
+      "nightVolume": 1717,
+      "prevPosDate": "2024-03-12",
+      "prevSettle": 773.0,
+      "retPct": 1.1642949547218562
+    },
+    {
+      "contract": "202403",
+      "date": "2024-03-14",
+      "nightClose": 774.0,
+      "nightVolume": 722,
+      "prevPosDate": "2024-03-13",
+      "prevSettle": 781.0,
+      "retPct": -0.8962868117797673
+    },
+    {
+      "contract": "202403",
+      "date": "2024-03-15",
+      "nightClose": 777.0,
+      "nightVolume": 1071,
+      "prevPosDate": "2024-03-14",
+      "prevSettle": 786.0,
+      "retPct": -1.1450381679389277
+    },
+    {
+      "contract": "202403",
+      "date": "2024-03-18",
+      "nightClose": 761.0,
+      "nightVolume": 1269,
+      "prevPosDate": "2024-03-15",
+      "prevSettle": 760.0,
+      "retPct": 0.1315789473684159
+    },
+    {
+      "contract": "202403",
+      "date": "2024-03-19",
+      "nightClose": 763.0,
+      "nightVolume": 634,
+      "prevPosDate": "2024-03-18",
+      "prevSettle": 766.0,
+      "retPct": -0.3916449086161844
+    },
+    {
+      "contract": "202403",
+      "date": "2024-03-20",
+      "nightClose": 760.0,
+      "nightVolume": 646,
+      "prevPosDate": "2024-03-19",
+      "prevSettle": 762.0,
+      "retPct": -0.2624671916010457
+    },
+    {
+      "contract": "202404",
+      "date": "2024-03-21",
+      "nightClose": 772.0,
+      "nightVolume": 865,
+      "prevPosDate": "2024-03-20",
+      "prevSettle": 762.0,
+      "retPct": 1.3123359580052396
+    },
+    {
+      "contract": "202404",
+      "date": "2024-03-22",
+      "nightClose": 783.0,
+      "nightVolume": 1177,
+      "prevPosDate": "2024-03-21",
+      "prevSettle": 789.0,
+      "retPct": -0.760456273764254
+    },
+    {
+      "contract": "202404",
+      "date": "2024-03-25",
+      "nightClose": 788.0,
+      "nightVolume": 847,
+      "prevPosDate": "2024-03-22",
+      "prevSettle": 787.0,
+      "retPct": 0.12706480304955914
+    },
+    {
+      "contract": "202404",
+      "date": "2024-03-26",
+      "nightClose": 785.0,
+      "nightVolume": 341,
+      "prevPosDate": "2024-03-25",
+      "prevSettle": 784.0,
+      "retPct": 0.12755102040815647
+    },
+    {
+      "contract": "202404",
+      "date": "2024-03-27",
+      "nightClose": 782.0,
+      "nightVolume": 486,
+      "prevPosDate": "2024-03-26",
+      "prevSettle": 785.0,
+      "retPct": -0.3821656050955413
+    },
+    {
+      "contract": "202404",
+      "date": "2024-03-28",
+      "nightClose": 777.0,
+      "nightVolume": 780,
+      "prevPosDate": "2024-03-27",
+      "prevSettle": 782.0,
+      "retPct": -0.6393861892583175
+    },
+    {
+      "contract": "202404",
+      "date": "2024-03-29",
+      "nightClose": 773.0,
+      "nightVolume": 266,
+      "prevPosDate": "2024-03-28",
+      "prevSettle": 773.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202404",
+      "date": "2024-04-01",
+      "nightClose": 782.0,
+      "nightVolume": 305,
+      "prevPosDate": "2024-03-29",
+      "prevSettle": 779.0,
+      "retPct": 0.38510911424902705
+    },
+    {
+      "contract": "202404",
+      "date": "2024-04-02",
+      "nightClose": 788.0,
+      "nightVolume": 2364,
+      "prevPosDate": "2024-04-01",
+      "prevSettle": 774.0,
+      "retPct": 1.8087855297157729
+    },
+    {
+      "contract": "202404",
+      "date": "2024-04-03",
+      "nightClose": 789.0,
+      "nightVolume": 826,
+      "prevPosDate": "2024-04-02",
+      "prevSettle": 793.0,
+      "retPct": -0.5044136191677207
+    },
+    {
+      "contract": "202404",
+      "date": "2024-04-08",
+      "nightClose": 792.0,
+      "nightVolume": 948,
+      "prevPosDate": "2024-04-03",
+      "prevSettle": 783.0,
+      "retPct": 1.1494252873563315
+    },
+    {
+      "contract": "202404",
+      "date": "2024-04-09",
+      "nightClose": 793.0,
+      "nightVolume": 1014,
+      "prevPosDate": "2024-04-08",
+      "prevSettle": 787.0,
+      "retPct": 0.7623888182973326
+    },
+    {
+      "contract": "202404",
+      "date": "2024-04-10",
+      "nightClose": 818.0,
+      "nightVolume": 1717,
+      "prevPosDate": "2024-04-09",
+      "prevSettle": 824.0,
+      "retPct": -0.7281553398058249
+    },
+    {
+      "contract": "202404",
+      "date": "2024-04-11",
+      "nightClose": 817.0,
+      "nightVolume": 2221,
+      "prevPosDate": "2024-04-10",
+      "prevSettle": 819.0,
+      "retPct": -0.24420024420024333
+    },
+    {
+      "contract": "202404",
+      "date": "2024-04-12",
+      "nightClose": 823.0,
+      "nightVolume": 1198,
+      "prevPosDate": "2024-04-11",
+      "prevSettle": 822.0,
+      "retPct": 0.12165450121655041
+    },
+    {
+      "contract": "202404",
+      "date": "2024-04-15",
+      "nightClose": 803.0,
+      "nightVolume": 1393,
+      "prevPosDate": "2024-04-12",
+      "prevSettle": 819.0,
+      "retPct": -1.9536019536019578
+    },
+    {
+      "contract": "202404",
+      "date": "2024-04-16",
+      "nightClose": 800.0,
+      "nightVolume": 1008,
+      "prevPosDate": "2024-04-15",
+      "prevSettle": 809.0,
+      "retPct": -1.1124845488257096
+    },
+    {
+      "contract": "202404",
+      "date": "2024-04-17",
+      "nightClose": 794.0,
+      "nightVolume": 557,
+      "prevPosDate": "2024-04-16",
+      "prevSettle": 791.0,
+      "retPct": 0.37926675094817064
+    },
+    {
+      "contract": "202405",
+      "date": "2024-04-18",
+      "nightClose": 795.0,
+      "nightVolume": 2684,
+      "prevPosDate": "2024-04-17",
+      "prevSettle": 808.0,
+      "retPct": -1.6089108910891103
+    },
+    {
+      "contract": "202405",
+      "date": "2024-04-19",
+      "nightClose": 774.0,
+      "nightVolume": 5658,
+      "prevPosDate": "2024-04-18",
+      "prevSettle": 812.0,
+      "retPct": -4.679802955665025
+    },
+    {
+      "contract": "202405",
+      "date": "2024-04-22",
+      "nightClose": 745.0,
+      "nightVolume": 2037,
+      "prevPosDate": "2024-04-19",
+      "prevSettle": 753.0,
+      "retPct": -1.0624169986719778
+    },
+    {
+      "contract": "202405",
+      "date": "2024-04-23",
+      "nightClose": 758.0,
+      "nightVolume": 1027,
+      "prevPosDate": "2024-04-22",
+      "prevSettle": 746.0,
+      "retPct": 1.608579088471851
+    },
+    {
+      "contract": "202405",
+      "date": "2024-04-24",
+      "nightClose": 770.0,
+      "nightVolume": 1125,
+      "prevPosDate": "2024-04-23",
+      "prevSettle": 756.0,
+      "retPct": 1.85185185185186
+    },
+    {
+      "contract": "202405",
+      "date": "2024-04-25",
+      "nightClose": 772.0,
+      "nightVolume": 1124,
+      "prevPosDate": "2024-04-24",
+      "prevSettle": 783.0,
+      "retPct": -1.404853128991057
+    },
+    {
+      "contract": "202405",
+      "date": "2024-04-26",
+      "nightClose": 788.0,
+      "nightVolume": 2626,
+      "prevPosDate": "2024-04-25",
+      "prevSettle": 769.0,
+      "retPct": 2.4707412223667014
+    },
+    {
+      "contract": "202405",
+      "date": "2024-04-29",
+      "nightClose": 789.0,
+      "nightVolume": 820,
+      "prevPosDate": "2024-04-26",
+      "prevSettle": 784.0,
+      "retPct": 0.6377551020408267
+    },
+    {
+      "contract": "202405",
+      "date": "2024-04-30",
+      "nightClose": 797.0,
+      "nightVolume": 811,
+      "prevPosDate": "2024-04-29",
+      "prevSettle": 798.0,
+      "retPct": -0.12531328320801727
+    },
+    {
+      "contract": "202405",
+      "date": "2024-05-02",
+      "nightClose": 787.0,
+      "nightVolume": 1194,
+      "prevPosDate": "2024-04-30",
+      "prevSettle": 792.0,
+      "retPct": -0.631313131313127
+    },
+    {
+      "contract": "202405",
+      "date": "2024-05-03",
+      "nightClose": 787.0,
+      "nightVolume": 1347,
+      "prevPosDate": "2024-05-02",
+      "prevSettle": 776.0,
+      "retPct": 1.4175257731958713
+    },
+    {
+      "contract": "202405",
+      "date": "2024-05-06",
+      "nightClose": 800.0,
+      "nightVolume": 1494,
+      "prevPosDate": "2024-05-03",
+      "prevSettle": 780.0,
+      "retPct": 2.564102564102555
+    },
+    {
+      "contract": "202405",
+      "date": "2024-05-07",
+      "nightClose": 799.0,
+      "nightVolume": 687,
+      "prevPosDate": "2024-05-06",
+      "prevSettle": 788.0,
+      "retPct": 1.3959390862944066
+    },
+    {
+      "contract": "202405",
+      "date": "2024-05-08",
+      "nightClose": 795.0,
+      "nightVolume": 597,
+      "prevPosDate": "2024-05-07",
+      "prevSettle": 800.0,
+      "retPct": -0.6249999999999978
+    },
+    {
+      "contract": "202405",
+      "date": "2024-05-09",
+      "nightClose": 805.0,
+      "nightVolume": 1007,
+      "prevPosDate": "2024-05-08",
+      "prevSettle": 802.0,
+      "retPct": 0.37406483790523026
+    },
+    {
+      "contract": "202405",
+      "date": "2024-05-10",
+      "nightClose": 802.0,
+      "nightVolume": 710,
+      "prevPosDate": "2024-05-09",
+      "prevSettle": 798.0,
+      "retPct": 0.5012531328320913
+    },
+    {
+      "contract": "202405",
+      "date": "2024-05-13",
+      "nightClose": 825.0,
+      "nightVolume": 2785,
+      "prevPosDate": "2024-05-10",
+      "prevSettle": 811.0,
+      "retPct": 1.726263871763245
+    },
+    {
+      "contract": "202405",
+      "date": "2024-05-14",
+      "nightClose": 815.0,
+      "nightVolume": 551,
+      "prevPosDate": "2024-05-13",
+      "prevSettle": 819.0,
+      "retPct": -0.48840048840048667
+    },
+    {
+      "contract": "202405",
+      "date": "2024-05-15",
+      "nightClose": 836.0,
+      "nightVolume": 698,
+      "prevPosDate": "2024-05-14",
+      "prevSettle": 825.0,
+      "retPct": 1.333333333333342
+    },
+    {
+      "contract": "202406",
+      "date": "2024-05-16",
+      "nightClose": 858.0,
+      "nightVolume": 1484,
+      "prevPosDate": "2024-05-15",
+      "prevSettle": 844.0,
+      "retPct": 1.6587677725118377
+    },
+    {
+      "contract": "202406",
+      "date": "2024-05-17",
+      "nightClose": 843.0,
+      "nightVolume": 547,
+      "prevPosDate": "2024-05-16",
+      "prevSettle": 843.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202406",
+      "date": "2024-05-20",
+      "nightClose": 843.0,
+      "nightVolume": 546,
+      "prevPosDate": "2024-05-17",
+      "prevSettle": 842.0,
+      "retPct": 0.11876484560569
+    },
+    {
+      "contract": "202406",
+      "date": "2024-05-21",
+      "nightClose": 844.0,
+      "nightVolume": 636,
+      "prevPosDate": "2024-05-20",
+      "prevSettle": 838.0,
+      "retPct": 0.7159904534606243
+    },
+    {
+      "contract": "202406",
+      "date": "2024-05-22",
+      "nightClose": 845.0,
+      "nightVolume": 557,
+      "prevPosDate": "2024-05-21",
+      "prevSettle": 843.0,
+      "retPct": 0.23724792408066353
+    },
+    {
+      "contract": "202406",
+      "date": "2024-05-23",
+      "nightClose": 873.0,
+      "nightVolume": 1181,
+      "prevPosDate": "2024-05-22",
+      "prevSettle": 868.0,
+      "retPct": 0.5760368663594528
+    },
+    {
+      "contract": "202406",
+      "date": "2024-05-24",
+      "nightClose": 866.0,
+      "nightVolume": 2733,
+      "prevPosDate": "2024-05-23",
+      "prevSettle": 878.0,
+      "retPct": -1.3667425968109326
+    },
+    {
+      "contract": "202406",
+      "date": "2024-05-27",
+      "nightClose": 880.0,
+      "nightVolume": 971,
+      "prevPosDate": "2024-05-24",
+      "prevSettle": 869.0,
+      "retPct": 1.2658227848101333
+    },
+    {
+      "contract": "202406",
+      "date": "2024-05-28",
+      "nightClose": 875.0,
+      "nightVolume": 382,
+      "prevPosDate": "2024-05-27",
+      "prevSettle": 874.0,
+      "retPct": 0.11441647597254523
+    },
+    {
+      "contract": "202406",
+      "date": "2024-05-29",
+      "nightClose": 869.0,
+      "nightVolume": 1040,
+      "prevPosDate": "2024-05-28",
+      "prevSettle": 872.0,
+      "retPct": -0.34403669724770714
+    },
+    {
+      "contract": "202406",
+      "date": "2024-05-30",
+      "nightClose": 854.0,
+      "nightVolume": 1268,
+      "prevPosDate": "2024-05-29",
+      "prevSettle": 860.0,
+      "retPct": -0.6976744186046546
+    },
+    {
+      "contract": "202406",
+      "date": "2024-05-31",
+      "nightClose": 848.0,
+      "nightVolume": 776,
+      "prevPosDate": "2024-05-30",
+      "prevSettle": 841.0,
+      "retPct": 0.832342449464929
+    },
+    {
+      "contract": "202406",
+      "date": "2024-06-03",
+      "nightClose": 833.0,
+      "nightVolume": 1655,
+      "prevPosDate": "2024-05-31",
+      "prevSettle": 829.0,
+      "retPct": 0.4825090470446325
+    },
+    {
+      "contract": "202406",
+      "date": "2024-06-04",
+      "nightClose": 851.0,
+      "nightVolume": 1427,
+      "prevPosDate": "2024-06-03",
+      "prevSettle": 854.0,
+      "retPct": -0.3512880562060894
+    },
+    {
+      "contract": "202406",
+      "date": "2024-06-05",
+      "nightClose": 842.0,
+      "nightVolume": 1513,
+      "prevPosDate": "2024-06-04",
+      "prevSettle": 842.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202406",
+      "date": "2024-06-06",
+      "nightClose": 887.0,
+      "nightVolume": 4255,
+      "prevPosDate": "2024-06-05",
+      "prevSettle": 856.0,
+      "retPct": 3.6214953271028083
+    },
+    {
+      "contract": "202406",
+      "date": "2024-06-07",
+      "nightClose": 890.0,
+      "nightVolume": 2862,
+      "prevPosDate": "2024-06-06",
+      "prevSettle": 896.0,
+      "retPct": -0.6696428571428603
+    },
+    {
+      "contract": "202406",
+      "date": "2024-06-11",
+      "nightClose": 891.0,
+      "nightVolume": 2698,
+      "prevPosDate": "2024-06-07",
+      "prevSettle": 889.0,
+      "retPct": 0.22497187851517886
+    },
+    {
+      "contract": "202406",
+      "date": "2024-06-12",
+      "nightClose": 887.0,
+      "nightVolume": 1357,
+      "prevPosDate": "2024-06-11",
+      "prevSettle": 887.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202406",
+      "date": "2024-06-13",
+      "nightClose": 929.0,
+      "nightVolume": 2943,
+      "prevPosDate": "2024-06-12",
+      "prevSettle": 913.0,
+      "retPct": 1.7524644030668224
+    },
+    {
+      "contract": "202406",
+      "date": "2024-06-14",
+      "nightClose": 923.0,
+      "nightVolume": 1968,
+      "prevPosDate": "2024-06-13",
+      "prevSettle": 921.0,
+      "retPct": 0.21715526601520097
+    },
+    {
+      "contract": "202406",
+      "date": "2024-06-17",
+      "nightClose": 924.0,
+      "nightVolume": 981,
+      "prevPosDate": "2024-06-14",
+      "prevSettle": 924.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202406",
+      "date": "2024-06-18",
+      "nightClose": 939.0,
+      "nightVolume": 2910,
+      "prevPosDate": "2024-06-17",
+      "prevSettle": 923.0,
+      "retPct": 1.7334777898158071
+    },
+    {
+      "contract": "202406",
+      "date": "2024-06-19",
+      "nightClose": 958.0,
+      "nightVolume": 3203,
+      "prevPosDate": "2024-06-18",
+      "prevSettle": 945.0,
+      "retPct": 1.3756613756613856
+    },
+    {
+      "contract": "202407",
+      "date": "2024-06-20",
+      "nightClose": 986.0,
+      "nightVolume": 814,
+      "prevPosDate": "2024-06-19",
+      "prevSettle": 984.0,
+      "retPct": 0.20325203252031798
+    },
+    {
+      "contract": "202407",
+      "date": "2024-06-21",
+      "nightClose": 960.0,
+      "nightVolume": 4954,
+      "prevPosDate": "2024-06-20",
+      "prevSettle": 987.0,
+      "retPct": -2.7355623100303927
+    },
+    {
+      "contract": "202407",
+      "date": "2024-06-24",
+      "nightClose": 965.0,
+      "nightVolume": 2497,
+      "prevPosDate": "2024-06-21",
+      "prevSettle": 974.0,
+      "retPct": -0.924024640657084
+    },
+    {
+      "contract": "202407",
+      "date": "2024-06-25",
+      "nightClose": 933.0,
+      "nightVolume": 3695,
+      "prevPosDate": "2024-06-24",
+      "prevSettle": 944.0,
+      "retPct": -1.165254237288138
+    },
+    {
+      "contract": "202407",
+      "date": "2024-06-26",
+      "nightClose": 954.0,
+      "nightVolume": 1652,
+      "prevPosDate": "2024-06-25",
+      "prevSettle": 949.0,
+      "retPct": 0.5268703898840821
+    },
+    {
+      "contract": "202407",
+      "date": "2024-06-27",
+      "nightClose": 954.0,
+      "nightVolume": 2365,
+      "prevPosDate": "2024-06-26",
+      "prevSettle": 961.0,
+      "retPct": -0.7284079084287187
+    },
+    {
+      "contract": "202407",
+      "date": "2024-06-28",
+      "nightClose": 965.0,
+      "nightVolume": 3220,
+      "prevPosDate": "2024-06-27",
+      "prevSettle": 964.0,
+      "retPct": 0.10373443983402453
+    },
+    {
+      "contract": "202407",
+      "date": "2024-07-01",
+      "nightClose": 972.0,
+      "nightVolume": 2160,
+      "prevPosDate": "2024-06-28",
+      "prevSettle": 969.0,
+      "retPct": 0.3095975232198178
+    },
+    {
+      "contract": "202407",
+      "date": "2024-07-02",
+      "nightClose": 968.0,
+      "nightVolume": 2245,
+      "prevPosDate": "2024-07-01",
+      "prevSettle": 969.0,
+      "retPct": -0.10319917440660964
+    },
+    {
+      "contract": "202407",
+      "date": "2024-07-03",
+      "nightClose": 975.0,
+      "nightVolume": 1732,
+      "prevPosDate": "2024-07-02",
+      "prevSettle": 962.0,
+      "retPct": 1.3513513513513598
+    },
+    {
+      "contract": "202407",
+      "date": "2024-07-04",
+      "nightClose": 1005.0,
+      "nightVolume": 3890,
+      "prevPosDate": "2024-07-03",
+      "prevSettle": 982.0,
+      "retPct": 2.3421588594704668
+    },
+    {
+      "contract": "202407",
+      "date": "2024-07-05",
+      "nightClose": 1015.0,
+      "nightVolume": 514,
+      "prevPosDate": "2024-07-04",
+      "prevSettle": 1015.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202407",
+      "date": "2024-07-08",
+      "nightClose": 1015.0,
+      "nightVolume": 950,
+      "prevPosDate": "2024-07-05",
+      "prevSettle": 1010.0,
+      "retPct": 0.4950495049504955
+    },
+    {
+      "contract": "202407",
+      "date": "2024-07-09",
+      "nightClose": 1035.0,
+      "nightVolume": 1499,
+      "prevPosDate": "2024-07-08",
+      "prevSettle": 1035.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202407",
+      "date": "2024-07-10",
+      "nightClose": 1030.0,
+      "nightVolume": 1300,
+      "prevPosDate": "2024-07-09",
+      "prevSettle": 1040.0,
+      "retPct": -0.9615384615384581
+    },
+    {
+      "contract": "202407",
+      "date": "2024-07-11",
+      "nightClose": 1075.0,
+      "nightVolume": 2417,
+      "prevPosDate": "2024-07-10",
+      "prevSettle": 1045.0,
+      "retPct": 2.8708133971291794
+    },
+    {
+      "contract": "202407",
+      "date": "2024-07-12",
+      "nightClose": 1055.0,
+      "nightVolume": 3591,
+      "prevPosDate": "2024-07-11",
+      "prevSettle": 1080.0,
+      "retPct": -2.314814814814814
+    },
+    {
+      "contract": "202407",
+      "date": "2024-07-15",
+      "nightClose": 1055.0,
+      "nightVolume": 3365,
+      "prevPosDate": "2024-07-12",
+      "prevSettle": 1035.0,
+      "retPct": 1.9323671497584627
+    },
+    {
+      "contract": "202407",
+      "date": "2024-07-16",
+      "nightClose": 1040.0,
+      "nightVolume": 1345,
+      "prevPosDate": "2024-07-15",
+      "prevSettle": 1040.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202407",
+      "date": "2024-07-17",
+      "nightClose": 1060.0,
+      "nightVolume": 917,
+      "prevPosDate": "2024-07-16",
+      "prevSettle": 1055.0,
+      "retPct": 0.4739336492890933
+    },
+    {
+      "contract": "202408",
+      "date": "2024-07-18",
+      "nightClose": 997.0,
+      "nightVolume": 4537,
+      "prevPosDate": "2024-07-17",
+      "prevSettle": 1035.0,
+      "retPct": -3.6714975845410613
+    },
+    {
+      "contract": "202408",
+      "date": "2024-07-19",
+      "nightClose": 981.0,
+      "nightVolume": 9676,
+      "prevPosDate": "2024-07-18",
+      "prevSettle": 1015.0,
+      "retPct": -3.349753694581281
+    },
+    {
+      "contract": "202408",
+      "date": "2024-07-22",
+      "nightClose": 966.0,
+      "nightVolume": 2962,
+      "prevPosDate": "2024-07-19",
+      "prevSettle": 974.0,
+      "retPct": -0.8213552361396315
+    },
+    {
+      "contract": "202408",
+      "date": "2024-07-23",
+      "nightClose": 963.0,
+      "nightVolume": 2753,
+      "prevPosDate": "2024-07-22",
+      "prevSettle": 945.0,
+      "retPct": 1.904761904761898
+    },
+    {
+      "contract": "202408",
+      "date": "2024-07-26",
+      "nightClose": 974.0,
+      "nightVolume": 1311,
+      "prevPosDate": "2024-07-23",
+      "prevSettle": 977.0,
+      "retPct": -0.30706243602866
+    },
+    {
+      "contract": "202408",
+      "date": "2024-07-29",
+      "nightClose": 933.0,
+      "nightVolume": 3066,
+      "prevPosDate": "2024-07-26",
+      "prevSettle": 929.0,
+      "retPct": 0.43057050592034685
+    },
+    {
+      "contract": "202408",
+      "date": "2024-07-30",
+      "nightClose": 931.0,
+      "nightVolume": 1358,
+      "prevPosDate": "2024-07-29",
+      "prevSettle": 945.0,
+      "retPct": -1.4814814814814836
+    },
+    {
+      "contract": "202408",
+      "date": "2024-07-31",
+      "nightClose": 918.0,
+      "nightVolume": 3193,
+      "prevPosDate": "2024-07-30",
+      "prevSettle": 944.0,
+      "retPct": -2.754237288135597
+    },
+    {
+      "contract": "202408",
+      "date": "2024-08-01",
+      "nightClose": 967.0,
+      "nightVolume": 2827,
+      "prevPosDate": "2024-07-31",
+      "prevSettle": 938.0,
+      "retPct": 3.0916844349680117
+    },
+    {
+      "contract": "202408",
+      "date": "2024-08-02",
+      "nightClose": 924.0,
+      "nightVolume": 3656,
+      "prevPosDate": "2024-08-01",
+      "prevSettle": 961.0,
+      "retPct": -3.8501560874089513
+    },
+    {
+      "contract": "202408",
+      "date": "2024-08-05",
+      "nightClose": 871.0,
+      "nightVolume": 5988,
+      "prevPosDate": "2024-08-02",
+      "prevSettle": 899.0,
+      "retPct": -3.1145717463848754
+    },
+    {
+      "contract": "202408",
+      "date": "2024-08-06",
+      "nightClose": 852.0,
+      "nightVolume": 7346,
+      "prevPosDate": "2024-08-05",
+      "prevSettle": 810.0,
+      "retPct": 5.185185185185182
+    },
+    {
+      "contract": "202408",
+      "date": "2024-08-07",
+      "nightClose": 881.0,
+      "nightVolume": 3635,
+      "prevPosDate": "2024-08-06",
+      "prevSettle": 880.0,
+      "retPct": 0.11363636363637131
+    },
+    {
+      "contract": "202408",
+      "date": "2024-08-08",
+      "nightClose": 898.0,
+      "nightVolume": 4594,
+      "prevPosDate": "2024-08-07",
+      "prevSettle": 916.0,
+      "retPct": -1.9650655021834051
+    },
+    {
+      "contract": "202408",
+      "date": "2024-08-09",
+      "nightClose": 932.0,
+      "nightVolume": 3296,
+      "prevPosDate": "2024-08-08",
+      "prevSettle": 892.0,
+      "retPct": 4.484304932735417
+    },
+    {
+      "contract": "202408",
+      "date": "2024-08-12",
+      "nightClose": 943.0,
+      "nightVolume": 4627,
+      "prevPosDate": "2024-08-09",
+      "prevSettle": 941.0,
+      "retPct": 0.2125398512220933
+    },
+    {
+      "contract": "202408",
+      "date": "2024-08-13",
+      "nightClose": 945.0,
+      "nightVolume": 2045,
+      "prevPosDate": "2024-08-12",
+      "prevSettle": 937.0,
+      "retPct": 0.8537886872998834
+    },
+    {
+      "contract": "202408",
+      "date": "2024-08-14",
+      "nightClose": 962.0,
+      "nightVolume": 2853,
+      "prevPosDate": "2024-08-13",
+      "prevSettle": 942.0,
+      "retPct": 2.123142250530785
+    },
+    {
+      "contract": "202408",
+      "date": "2024-08-15",
+      "nightClose": 945.0,
+      "nightVolume": 2565,
+      "prevPosDate": "2024-08-14",
+      "prevSettle": 947.0,
+      "retPct": -0.21119324181626542
+    },
+    {
+      "contract": "202408",
+      "date": "2024-08-16",
+      "nightClose": 962.0,
+      "nightVolume": 3158,
+      "prevPosDate": "2024-08-15",
+      "prevSettle": 941.0,
+      "retPct": 2.2316684378320906
+    },
+    {
+      "contract": "202408",
+      "date": "2024-08-19",
+      "nightClose": 966.0,
+      "nightVolume": 1148,
+      "prevPosDate": "2024-08-16",
+      "prevSettle": 966.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202408",
+      "date": "2024-08-20",
+      "nightClose": 974.0,
+      "nightVolume": 1455,
+      "prevPosDate": "2024-08-19",
+      "prevSettle": 970.0,
+      "retPct": 0.4123711340206171
+    },
+    {
+      "contract": "202408",
+      "date": "2024-08-21",
+      "nightClose": 964.0,
+      "nightVolume": 1010,
+      "prevPosDate": "2024-08-20",
+      "prevSettle": 973.0,
+      "retPct": -0.9249743062692661
+    },
+    {
+      "contract": "202409",
+      "date": "2024-08-22",
+      "nightClose": 961.0,
+      "nightVolume": 1461,
+      "prevPosDate": "2024-08-21",
+      "prevSettle": 960.0,
+      "retPct": 0.10416666666666075
+    },
+    {
+      "contract": "202409",
+      "date": "2024-08-23",
+      "nightClose": 935.0,
+      "nightVolume": 3131,
+      "prevPosDate": "2024-08-22",
+      "prevSettle": 953.0,
+      "retPct": -1.8887722980062915
+    },
+    {
+      "contract": "202409",
+      "date": "2024-08-26",
+      "nightClose": 963.0,
+      "nightVolume": 3327,
+      "prevPosDate": "2024-08-23",
+      "prevSettle": 950.0,
+      "retPct": 1.3684210526315743
+    },
+    {
+      "contract": "202409",
+      "date": "2024-08-27",
+      "nightClose": 948.0,
+      "nightVolume": 1283,
+      "prevPosDate": "2024-08-26",
+      "prevSettle": 951.0,
+      "retPct": -0.3154574132492094
+    },
+    {
+      "contract": "202409",
+      "date": "2024-08-28",
+      "nightClose": 949.0,
+      "nightVolume": 1395,
+      "prevPosDate": "2024-08-27",
+      "prevSettle": 945.0,
+      "retPct": 0.4232804232804144
+    },
+    {
+      "contract": "202409",
+      "date": "2024-08-29",
+      "nightClose": 947.0,
+      "nightVolume": 3325,
+      "prevPosDate": "2024-08-28",
+      "prevSettle": 964.0,
+      "retPct": -1.763485477178428
+    },
+    {
+      "contract": "202409",
+      "date": "2024-08-30",
+      "nightClose": 949.0,
+      "nightVolume": 3544,
+      "prevPosDate": "2024-08-29",
+      "prevSettle": 943.0,
+      "retPct": 0.6362672322375307
+    },
+    {
+      "contract": "202409",
+      "date": "2024-09-02",
+      "nightClose": 950.0,
+      "nightVolume": 1453,
+      "prevPosDate": "2024-08-30",
+      "prevSettle": 948.0,
+      "retPct": 0.21097046413502962
+    },
+    {
+      "contract": "202409",
+      "date": "2024-09-03",
+      "nightClose": 948.0,
+      "nightVolume": 207,
+      "prevPosDate": "2024-09-02",
+      "prevSettle": 948.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202409",
+      "date": "2024-09-04",
+      "nightClose": 899.0,
+      "nightVolume": 4613,
+      "prevPosDate": "2024-09-03",
+      "prevSettle": 940.0,
+      "retPct": -4.361702127659573
+    },
+    {
+      "contract": "202409",
+      "date": "2024-09-05",
+      "nightClose": 900.0,
+      "nightVolume": 3119,
+      "prevPosDate": "2024-09-04",
+      "prevSettle": 885.0,
+      "retPct": 1.6949152542372836
+    },
+    {
+      "contract": "202409",
+      "date": "2024-09-06",
+      "nightClose": 912.0,
+      "nightVolume": 1992,
+      "prevPosDate": "2024-09-05",
+      "prevSettle": 904.0,
+      "retPct": 0.8849557522123908
+    },
+    {
+      "contract": "202409",
+      "date": "2024-09-09",
+      "nightClose": 874.0,
+      "nightVolume": 5053,
+      "prevPosDate": "2024-09-06",
+      "prevSettle": 914.0,
+      "retPct": -4.37636761487965
+    },
+    {
+      "contract": "202409",
+      "date": "2024-09-10",
+      "nightClose": 918.0,
+      "nightVolume": 1869,
+      "prevPosDate": "2024-09-09",
+      "prevSettle": 901.0,
+      "retPct": 1.8867924528301883
+    },
+    {
+      "contract": "202409",
+      "date": "2024-09-11",
+      "nightClose": 908.0,
+      "nightVolume": 2961,
+      "prevPosDate": "2024-09-10",
+      "prevSettle": 901.0,
+      "retPct": 0.7769145394006749
+    },
+    {
+      "contract": "202409",
+      "date": "2024-09-12",
+      "nightClose": 929.0,
+      "nightVolume": 5917,
+      "prevPosDate": "2024-09-11",
+      "prevSettle": 901.0,
+      "retPct": 3.107658157602655
+    },
+    {
+      "contract": "202409",
+      "date": "2024-09-13",
+      "nightClose": 946.0,
+      "nightVolume": 2781,
+      "prevPosDate": "2024-09-12",
+      "prevSettle": 942.0,
+      "retPct": 0.424628450106157
+    },
+    {
+      "contract": "202409",
+      "date": "2024-09-16",
+      "nightClose": 950.0,
+      "nightVolume": 1813,
+      "prevPosDate": "2024-09-13",
+      "prevSettle": 948.0,
+      "retPct": 0.21097046413502962
+    },
+    {
+      "contract": "202409",
+      "date": "2024-09-18",
+      "nightClose": 935.0,
+      "nightVolume": 2005,
+      "prevPosDate": "2024-09-16",
+      "prevSettle": 947.0,
+      "retPct": -1.2671594508975703
+    },
+    {
+      "contract": "202410",
+      "date": "2024-09-19",
+      "nightClose": 940.0,
+      "nightVolume": 3669,
+      "prevPosDate": "2024-09-18",
+      "prevSettle": 941.0,
+      "retPct": -0.10626992561104665
+    },
+    {
+      "contract": "202410",
+      "date": "2024-09-20",
+      "nightClose": 978.0,
+      "nightVolume": 3453,
+      "prevPosDate": "2024-09-19",
+      "prevSettle": 962.0,
+      "retPct": 1.6632016632016633
+    },
+    {
+      "contract": "202410",
+      "date": "2024-09-23",
+      "nightClose": 971.0,
+      "nightVolume": 2013,
+      "prevPosDate": "2024-09-20",
+      "prevSettle": 975.0,
+      "retPct": -0.41025641025641546
+    },
+    {
+      "contract": "202410",
+      "date": "2024-09-24",
+      "nightClose": 978.0,
+      "nightVolume": 1502,
+      "prevPosDate": "2024-09-23",
+      "prevSettle": 979.0,
+      "retPct": -0.10214504596527396
+    },
+    {
+      "contract": "202410",
+      "date": "2024-09-25",
+      "nightClose": 1010.0,
+      "nightVolume": 4100,
+      "prevPosDate": "2024-09-24",
+      "prevSettle": 991.0,
+      "retPct": 1.9172552976791213
+    },
+    {
+      "contract": "202410",
+      "date": "2024-09-26",
+      "nightClose": 1015.0,
+      "nightVolume": 1562,
+      "prevPosDate": "2024-09-25",
+      "prevSettle": 1005.0,
+      "retPct": 0.995024875621886
+    },
+    {
+      "contract": "202410",
+      "date": "2024-09-27",
+      "nightClose": 1030.0,
+      "nightVolume": 2686,
+      "prevPosDate": "2024-09-26",
+      "prevSettle": 1015.0,
+      "retPct": 1.4778325123152802
+    },
+    {
+      "contract": "202410",
+      "date": "2024-09-30",
+      "nightClose": 979.0,
+      "nightVolume": 5862,
+      "prevPosDate": "2024-09-27",
+      "prevSettle": 1000.0,
+      "retPct": -2.100000000000002
+    },
+    {
+      "contract": "202410",
+      "date": "2024-10-01",
+      "nightClose": 955.0,
+      "nightVolume": 2508,
+      "prevPosDate": "2024-09-30",
+      "prevSettle": 961.0,
+      "retPct": -0.624349635796051
+    },
+    {
+      "contract": "202410",
+      "date": "2024-10-04",
+      "nightClose": 958.0,
+      "nightVolume": 3233,
+      "prevPosDate": "2024-10-01",
+      "prevSettle": 975.0,
+      "retPct": -1.7435897435897463
+    },
+    {
+      "contract": "202410",
+      "date": "2024-10-07",
+      "nightClose": 995.0,
+      "nightVolume": 3004,
+      "prevPosDate": "2024-10-04",
+      "prevSettle": 977.0,
+      "retPct": 1.84237461617196
+    },
+    {
+      "contract": "202410",
+      "date": "2024-10-08",
+      "nightClose": 1000.0,
+      "nightVolume": 1472,
+      "prevPosDate": "2024-10-07",
+      "prevSettle": 1010.0,
+      "retPct": -0.990099009900991
+    },
+    {
+      "contract": "202410",
+      "date": "2024-10-09",
+      "nightClose": 1020.0,
+      "nightVolume": 1468,
+      "prevPosDate": "2024-10-08",
+      "prevSettle": 1010.0,
+      "retPct": 0.990099009900991
+    },
+    {
+      "contract": "202410",
+      "date": "2024-10-11",
+      "nightClose": 1025.0,
+      "nightVolume": 1040,
+      "prevPosDate": "2024-10-09",
+      "prevSettle": 1025.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202410",
+      "date": "2024-10-14",
+      "nightClose": 1060.0,
+      "nightVolume": 845,
+      "prevPosDate": "2024-10-11",
+      "prevSettle": 1050.0,
+      "retPct": 0.952380952380949
+    },
+    {
+      "contract": "202410",
+      "date": "2024-10-15",
+      "nightClose": 1055.0,
+      "nightVolume": 951,
+      "prevPosDate": "2024-10-14",
+      "prevSettle": 1045.0,
+      "retPct": 0.9569377990430672
+    },
+    {
+      "contract": "202410",
+      "date": "2024-10-16",
+      "nightClose": 1035.0,
+      "nightVolume": 1666,
+      "prevPosDate": "2024-10-15",
+      "prevSettle": 1060.0,
+      "retPct": -2.358490566037741
+    },
+    {
+      "contract": "202411",
+      "date": "2024-10-17",
+      "nightClose": 1055.0,
+      "nightVolume": 2267,
+      "prevPosDate": "2024-10-16",
+      "prevSettle": 1055.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202411",
+      "date": "2024-10-18",
+      "nightClose": 1120.0,
+      "nightVolume": 8252,
+      "prevPosDate": "2024-10-17",
+      "prevSettle": 1060.0,
+      "retPct": 5.660377358490565
+    },
+    {
+      "contract": "202411",
+      "date": "2024-10-21",
+      "nightClose": 1100.0,
+      "nightVolume": 3010,
+      "prevPosDate": "2024-10-18",
+      "prevSettle": 1085.0,
+      "retPct": 1.382488479262678
+    },
+    {
+      "contract": "202411",
+      "date": "2024-10-22",
+      "nightClose": 1095.0,
+      "nightVolume": 1810,
+      "prevPosDate": "2024-10-21",
+      "prevSettle": 1085.0,
+      "retPct": 0.9216589861751112
+    },
+    {
+      "contract": "202411",
+      "date": "2024-10-23",
+      "nightClose": 1080.0,
+      "nightVolume": 992,
+      "prevPosDate": "2024-10-22",
+      "prevSettle": 1085.0,
+      "retPct": -0.4608294930875556
+    },
+    {
+      "contract": "202411",
+      "date": "2024-10-24",
+      "nightClose": 1070.0,
+      "nightVolume": 3726,
+      "prevPosDate": "2024-10-23",
+      "prevSettle": 1065.0,
+      "retPct": 0.46948356807512415
+    },
+    {
+      "contract": "202411",
+      "date": "2024-10-25",
+      "nightClose": 1060.0,
+      "nightVolume": 1076,
+      "prevPosDate": "2024-10-24",
+      "prevSettle": 1060.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202411",
+      "date": "2024-10-28",
+      "nightClose": 1085.0,
+      "nightVolume": 1758,
+      "prevPosDate": "2024-10-25",
+      "prevSettle": 1070.0,
+      "retPct": 1.4018691588784993
+    },
+    {
+      "contract": "202411",
+      "date": "2024-10-29",
+      "nightClose": 1045.0,
+      "nightVolume": 1477,
+      "prevPosDate": "2024-10-28",
+      "prevSettle": 1055.0,
+      "retPct": -0.9478672985781977
+    },
+    {
+      "contract": "202411",
+      "date": "2024-10-30",
+      "nightClose": 1050.0,
+      "nightVolume": 1098,
+      "prevPosDate": "2024-10-29",
+      "prevSettle": 1040.0,
+      "retPct": 0.9615384615384581
+    },
+    {
+      "contract": "202411",
+      "date": "2024-11-01",
+      "nightClose": 1020.0,
+      "nightVolume": 1488,
+      "prevPosDate": "2024-10-30",
+      "prevSettle": 1035.0,
+      "retPct": -1.449275362318836
+    },
+    {
+      "contract": "202411",
+      "date": "2024-11-04",
+      "nightClose": 1025.0,
+      "nightVolume": 1254,
+      "prevPosDate": "2024-11-01",
+      "prevSettle": 1030.0,
+      "retPct": -0.4854368932038833
+    },
+    {
+      "contract": "202411",
+      "date": "2024-11-05",
+      "nightClose": 1030.0,
+      "nightVolume": 893,
+      "prevPosDate": "2024-11-04",
+      "prevSettle": 1045.0,
+      "retPct": -1.4354066985645897
+    },
+    {
+      "contract": "202411",
+      "date": "2024-11-06",
+      "nightClose": 1055.0,
+      "nightVolume": 948,
+      "prevPosDate": "2024-11-05",
+      "prevSettle": 1050.0,
+      "retPct": 0.4761904761904745
+    },
+    {
+      "contract": "202411",
+      "date": "2024-11-07",
+      "nightClose": 1065.0,
+      "nightVolume": 3227,
+      "prevPosDate": "2024-11-06",
+      "prevSettle": 1065.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202411",
+      "date": "2024-11-08",
+      "nightClose": 1085.0,
+      "nightVolume": 2005,
+      "prevPosDate": "2024-11-07",
+      "prevSettle": 1070.0,
+      "retPct": 1.4018691588784993
+    },
+    {
+      "contract": "202411",
+      "date": "2024-11-11",
+      "nightClose": 1090.0,
+      "nightVolume": 3551,
+      "prevPosDate": "2024-11-08",
+      "prevSettle": 1110.0,
+      "retPct": -1.8018018018018056
+    },
+    {
+      "contract": "202411",
+      "date": "2024-11-12",
+      "nightClose": 1055.0,
+      "nightVolume": 3152,
+      "prevPosDate": "2024-11-11",
+      "prevSettle": 1090.0,
+      "retPct": -3.2110091743119296
+    },
+    {
+      "contract": "202411",
+      "date": "2024-11-13",
+      "nightClose": 1040.0,
+      "nightVolume": 2533,
+      "prevPosDate": "2024-11-12",
+      "prevSettle": 1050.0,
+      "retPct": -0.952380952380949
+    },
+    {
+      "contract": "202411",
+      "date": "2024-11-14",
+      "nightClose": 1030.0,
+      "nightVolume": 19806,
+      "prevPosDate": "2024-11-13",
+      "prevSettle": 1035.0,
+      "retPct": -0.48309178743961567
+    },
+    {
+      "contract": "202411",
+      "date": "2024-11-15",
+      "nightClose": 1040.0,
+      "nightVolume": 1456,
+      "prevPosDate": "2024-11-14",
+      "prevSettle": 1035.0,
+      "retPct": 0.48309178743961567
+    },
+    {
+      "contract": "202411",
+      "date": "2024-11-18",
+      "nightClose": 1025.0,
+      "nightVolume": 988,
+      "prevPosDate": "2024-11-15",
+      "prevSettle": 1040.0,
+      "retPct": -1.4423076923076872
+    },
+    {
+      "contract": "202411",
+      "date": "2024-11-19",
+      "nightClose": 1025.0,
+      "nightVolume": 1355,
+      "prevPosDate": "2024-11-18",
+      "prevSettle": 1025.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202411",
+      "date": "2024-11-20",
+      "nightClose": 1040.0,
+      "nightVolume": 1557,
+      "prevPosDate": "2024-11-19",
+      "prevSettle": 1040.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202412",
+      "date": "2024-11-21",
+      "nightClose": 1030.0,
+      "nightVolume": 2277,
+      "prevPosDate": "2024-11-20",
+      "prevSettle": 1035.0,
+      "retPct": -0.48309178743961567
+    },
+    {
+      "contract": "202412",
+      "date": "2024-11-22",
+      "nightClose": 1035.0,
+      "nightVolume": 3083,
+      "prevPosDate": "2024-11-21",
+      "prevSettle": 1020.0,
+      "retPct": 1.4705882352941124
+    },
+    {
+      "contract": "202412",
+      "date": "2024-11-25",
+      "nightClose": 1050.0,
+      "nightVolume": 806,
+      "prevPosDate": "2024-11-22",
+      "prevSettle": 1050.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202412",
+      "date": "2024-11-26",
+      "nightClose": 1020.0,
+      "nightVolume": 1138,
+      "prevPosDate": "2024-11-25",
+      "prevSettle": 1035.0,
+      "retPct": -1.449275362318836
+    },
+    {
+      "contract": "202412",
+      "date": "2024-11-27",
+      "nightClose": 1015.0,
+      "nightVolume": 1095,
+      "prevPosDate": "2024-11-26",
+      "prevSettle": 1015.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202412",
+      "date": "2024-11-28",
+      "nightClose": 996.0,
+      "nightVolume": 2548,
+      "prevPosDate": "2024-11-27",
+      "prevSettle": 1000.0,
+      "retPct": -0.40000000000000036
+    },
+    {
+      "contract": "202412",
+      "date": "2024-11-29",
+      "nightClose": 1005.0,
+      "nightVolume": 143,
+      "prevPosDate": "2024-11-28",
+      "prevSettle": 1005.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202412",
+      "date": "2024-12-02",
+      "nightClose": 1015.0,
+      "nightVolume": 1237,
+      "prevPosDate": "2024-11-29",
+      "prevSettle": 1000.0,
+      "retPct": 1.4999999999999902
+    },
+    {
+      "contract": "202412",
+      "date": "2024-12-03",
+      "nightClose": 1060.0,
+      "nightVolume": 1536,
+      "prevPosDate": "2024-12-02",
+      "prevSettle": 1040.0,
+      "retPct": 1.9230769230769162
+    },
+    {
+      "contract": "202412",
+      "date": "2024-12-04",
+      "nightClose": 1070.0,
+      "nightVolume": 1653,
+      "prevPosDate": "2024-12-03",
+      "prevSettle": 1060.0,
+      "retPct": 0.9433962264151052
+    },
+    {
+      "contract": "202412",
+      "date": "2024-12-05",
+      "nightClose": 1080.0,
+      "nightVolume": 1031,
+      "prevPosDate": "2024-12-04",
+      "prevSettle": 1070.0,
+      "retPct": 0.9345794392523255
+    },
+    {
+      "contract": "202412",
+      "date": "2024-12-06",
+      "nightClose": 1080.0,
+      "nightVolume": 1824,
+      "prevPosDate": "2024-12-05",
+      "prevSettle": 1075.0,
+      "retPct": 0.46511627906977715
+    },
+    {
+      "contract": "202412",
+      "date": "2024-12-09",
+      "nightClose": 1075.0,
+      "nightVolume": 822,
+      "prevPosDate": "2024-12-06",
+      "prevSettle": 1065.0,
+      "retPct": 0.9389671361502261
+    },
+    {
+      "contract": "202412",
+      "date": "2024-12-10",
+      "nightClose": 1070.0,
+      "nightVolume": 1245,
+      "prevPosDate": "2024-12-09",
+      "prevSettle": 1075.0,
+      "retPct": -0.46511627906976605
+    },
+    {
+      "contract": "202412",
+      "date": "2024-12-11",
+      "nightClose": 1045.0,
+      "nightVolume": 1869,
+      "prevPosDate": "2024-12-10",
+      "prevSettle": 1065.0,
+      "retPct": -1.8779342723004744
+    },
+    {
+      "contract": "202412",
+      "date": "2024-12-12",
+      "nightClose": 1055.0,
+      "nightVolume": 636,
+      "prevPosDate": "2024-12-11",
+      "prevSettle": 1050.0,
+      "retPct": 0.4761904761904745
+    },
+    {
+      "contract": "202412",
+      "date": "2024-12-13",
+      "nightClose": 1050.0,
+      "nightVolume": 590,
+      "prevPosDate": "2024-12-12",
+      "prevSettle": 1060.0,
+      "retPct": -0.9433962264150941
+    },
+    {
+      "contract": "202412",
+      "date": "2024-12-16",
+      "nightClose": 1075.0,
+      "nightVolume": 1996,
+      "prevPosDate": "2024-12-13",
+      "prevSettle": 1065.0,
+      "retPct": 0.9389671361502261
+    },
+    {
+      "contract": "202412",
+      "date": "2024-12-17",
+      "nightClose": 1090.0,
+      "nightVolume": 1871,
+      "prevPosDate": "2024-12-16",
+      "prevSettle": 1080.0,
+      "retPct": 0.92592592592593
+    },
+    {
+      "contract": "202412",
+      "date": "2024-12-18",
+      "nightClose": 1075.0,
+      "nightVolume": 1024,
+      "prevPosDate": "2024-12-17",
+      "prevSettle": 1075.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202501",
+      "date": "2024-12-19",
+      "nightClose": 1065.0,
+      "nightVolume": 2889,
+      "prevPosDate": "2024-12-18",
+      "prevSettle": 1090.0,
+      "retPct": -2.2935779816513735
+    },
+    {
+      "contract": "202501",
+      "date": "2024-12-20",
+      "nightClose": 1065.0,
+      "nightVolume": 1314,
+      "prevPosDate": "2024-12-19",
+      "prevSettle": 1070.0,
+      "retPct": -0.4672897196261627
+    },
+    {
+      "contract": "202501",
+      "date": "2024-12-23",
+      "nightClose": 1060.0,
+      "nightVolume": 2231,
+      "prevPosDate": "2024-12-20",
+      "prevSettle": 1045.0,
+      "retPct": 1.4354066985645897
+    },
+    {
+      "contract": "202501",
+      "date": "2024-12-24",
+      "nightClose": 1100.0,
+      "nightVolume": 2179,
+      "prevPosDate": "2024-12-23",
+      "prevSettle": 1080.0,
+      "retPct": 1.85185185185186
+    },
+    {
+      "contract": "202501",
+      "date": "2024-12-25",
+      "nightClose": 1095.0,
+      "nightVolume": 663,
+      "prevPosDate": "2024-12-24",
+      "prevSettle": 1085.0,
+      "retPct": 0.9216589861751112
+    },
+    {
+      "contract": "202501",
+      "date": "2024-12-26",
+      "nightClose": 1090.0,
+      "nightVolume": 150,
+      "prevPosDate": "2024-12-25",
+      "prevSettle": 1090.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202501",
+      "date": "2024-12-27",
+      "nightClose": 1085.0,
+      "nightVolume": 963,
+      "prevPosDate": "2024-12-26",
+      "prevSettle": 1090.0,
+      "retPct": -0.4587155963302725
+    },
+    {
+      "contract": "202501",
+      "date": "2024-12-30",
+      "nightClose": 1095.0,
+      "nightVolume": 1317,
+      "prevPosDate": "2024-12-27",
+      "prevSettle": 1095.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202501",
+      "date": "2024-12-31",
+      "nightClose": 1085.0,
+      "nightVolume": 1151,
+      "prevPosDate": "2024-12-30",
+      "prevSettle": 1090.0,
+      "retPct": -0.4587155963302725
+    },
+    {
+      "contract": "202501",
+      "date": "2025-01-02",
+      "nightClose": 1070.0,
+      "nightVolume": 1169,
+      "prevPosDate": "2024-12-31",
+      "prevSettle": 1080.0,
+      "retPct": -0.92592592592593
+    },
+    {
+      "contract": "202501",
+      "date": "2025-01-03",
+      "nightClose": 1075.0,
+      "nightVolume": 1676,
+      "prevPosDate": "2025-01-02",
+      "prevSettle": 1070.0,
+      "retPct": 0.4672897196261738
+    },
+    {
+      "contract": "202501",
+      "date": "2025-01-06",
+      "nightClose": 1100.0,
+      "nightVolume": 3008,
+      "prevPosDate": "2025-01-03",
+      "prevSettle": 1075.0,
+      "retPct": 2.3255813953488413
+    },
+    {
+      "contract": "202501",
+      "date": "2025-01-07",
+      "nightClose": 1155.0,
+      "nightVolume": 3540,
+      "prevPosDate": "2025-01-06",
+      "prevSettle": 1125.0,
+      "retPct": 2.6666666666666616
+    },
+    {
+      "contract": "202501",
+      "date": "2025-01-08",
+      "nightClose": 1115.0,
+      "nightVolume": 8182,
+      "prevPosDate": "2025-01-07",
+      "prevSettle": 1135.0,
+      "retPct": -1.7621145374449365
+    },
+    {
+      "contract": "202501",
+      "date": "2025-01-09",
+      "nightClose": 1105.0,
+      "nightVolume": 1430,
+      "prevPosDate": "2025-01-08",
+      "prevSettle": 1110.0,
+      "retPct": -0.45045045045044585
+    },
+    {
+      "contract": "202501",
+      "date": "2025-01-10",
+      "nightClose": 1105.0,
+      "nightVolume": 453,
+      "prevPosDate": "2025-01-09",
+      "prevSettle": 1100.0,
+      "retPct": 0.454545454545463
+    },
+    {
+      "contract": "202501",
+      "date": "2025-01-13",
+      "nightClose": 1105.0,
+      "nightVolume": 2871,
+      "prevPosDate": "2025-01-10",
+      "prevSettle": 1105.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202501",
+      "date": "2025-01-14",
+      "nightClose": 1075.0,
+      "nightVolume": 1077,
+      "prevPosDate": "2025-01-13",
+      "prevSettle": 1075.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202501",
+      "date": "2025-01-15",
+      "nightClose": 1085.0,
+      "nightVolume": 2825,
+      "prevPosDate": "2025-01-14",
+      "prevSettle": 1090.0,
+      "retPct": -0.4587155963302725
+    },
+    {
+      "contract": "202502",
+      "date": "2025-01-16",
+      "nightClose": 1100.0,
+      "nightVolume": 2875,
+      "prevPosDate": "2025-01-15",
+      "prevSettle": 1070.0,
+      "retPct": 2.8037383177569986
+    },
+    {
+      "contract": "202502",
+      "date": "2025-01-17",
+      "nightClose": 1130.0,
+      "nightVolume": 10664,
+      "prevPosDate": "2025-01-16",
+      "prevSettle": 1105.0,
+      "retPct": 2.262443438914019
+    },
+    {
+      "contract": "202502",
+      "date": "2025-01-20",
+      "nightClose": 1125.0,
+      "nightVolume": 1306,
+      "prevPosDate": "2025-01-17",
+      "prevSettle": 1120.0,
+      "retPct": 0.44642857142858094
+    },
+    {
+      "contract": "202502",
+      "date": "2025-01-21",
+      "nightClose": 1125.0,
+      "nightVolume": 608,
+      "prevPosDate": "2025-01-20",
+      "prevSettle": 1125.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202502",
+      "date": "2025-01-22",
+      "nightClose": 1140.0,
+      "nightVolume": 2095,
+      "prevPosDate": "2025-01-21",
+      "prevSettle": 1120.0,
+      "retPct": 1.7857142857142794
+    },
+    {
+      "contract": "202502",
+      "date": "2025-02-03",
+      "nightClose": 1155.0,
+      "nightVolume": 1506,
+      "prevPosDate": "2025-01-22",
+      "prevSettle": 1140.0,
+      "retPct": 1.3157894736842035
+    },
+    {
+      "contract": "202502",
+      "date": "2025-02-04",
+      "nightClose": 1070.0,
+      "nightVolume": 2086,
+      "prevPosDate": "2025-02-03",
+      "prevSettle": 1070.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202502",
+      "date": "2025-02-05",
+      "nightClose": 1105.0,
+      "nightVolume": 1833,
+      "prevPosDate": "2025-02-04",
+      "prevSettle": 1095.0,
+      "retPct": 0.9132420091324311
+    },
+    {
+      "contract": "202502",
+      "date": "2025-02-06",
+      "nightClose": 1120.0,
+      "nightVolume": 770,
+      "prevPosDate": "2025-02-05",
+      "prevSettle": 1105.0,
+      "retPct": 1.3574660633484115
+    },
+    {
+      "contract": "202502",
+      "date": "2025-02-07",
+      "nightClose": 1120.0,
+      "nightVolume": 611,
+      "prevPosDate": "2025-02-06",
+      "prevSettle": 1115.0,
+      "retPct": 0.4484304932735439
+    },
+    {
+      "contract": "202502",
+      "date": "2025-02-10",
+      "nightClose": 1115.0,
+      "nightVolume": 1831,
+      "prevPosDate": "2025-02-07",
+      "prevSettle": 1125.0,
+      "retPct": -0.8888888888888835
+    },
+    {
+      "contract": "202502",
+      "date": "2025-02-11",
+      "nightClose": 1115.0,
+      "nightVolume": 1536,
+      "prevPosDate": "2025-02-10",
+      "prevSettle": 1105.0,
+      "retPct": 0.9049773755656076
+    },
+    {
+      "contract": "202502",
+      "date": "2025-02-12",
+      "nightClose": 1110.0,
+      "nightVolume": 532,
+      "prevPosDate": "2025-02-11",
+      "prevSettle": 1105.0,
+      "retPct": 0.4524886877828038
+    },
+    {
+      "contract": "202502",
+      "date": "2025-02-13",
+      "nightClose": 1110.0,
+      "nightVolume": 2001,
+      "prevPosDate": "2025-02-12",
+      "prevSettle": 1100.0,
+      "retPct": 0.9090909090909038
+    },
+    {
+      "contract": "202502",
+      "date": "2025-02-14",
+      "nightClose": 1080.0,
+      "nightVolume": 1616,
+      "prevPosDate": "2025-02-13",
+      "prevSettle": 1090.0,
+      "retPct": -0.917431192660545
+    },
+    {
+      "contract": "202502",
+      "date": "2025-02-17",
+      "nightClose": 1070.0,
+      "nightVolume": 1585,
+      "prevPosDate": "2025-02-14",
+      "prevSettle": 1065.0,
+      "retPct": 0.46948356807512415
+    },
+    {
+      "contract": "202502",
+      "date": "2025-02-18",
+      "nightClose": 1090.0,
+      "nightVolume": 474,
+      "prevPosDate": "2025-02-17",
+      "prevSettle": 1085.0,
+      "retPct": 0.4608294930875667
+    },
+    {
+      "contract": "202502",
+      "date": "2025-02-19",
+      "nightClose": 1090.0,
+      "nightVolume": 1726,
+      "prevPosDate": "2025-02-18",
+      "prevSettle": 1100.0,
+      "retPct": -0.9090909090909038
+    },
+    {
+      "contract": "202503",
+      "date": "2025-02-20",
+      "nightClose": 1085.0,
+      "nightVolume": 1984,
+      "prevPosDate": "2025-02-19",
+      "prevSettle": 1090.0,
+      "retPct": -0.4587155963302725
+    },
+    {
+      "contract": "202503",
+      "date": "2025-02-21",
+      "nightClose": 1080.0,
+      "nightVolume": 602,
+      "prevPosDate": "2025-02-20",
+      "prevSettle": 1085.0,
+      "retPct": -0.4608294930875556
+    },
+    {
+      "contract": "202503",
+      "date": "2025-02-24",
+      "nightClose": 1080.0,
+      "nightVolume": 1214,
+      "prevPosDate": "2025-02-21",
+      "prevSettle": 1095.0,
+      "retPct": -1.3698630136986356
+    },
+    {
+      "contract": "202503",
+      "date": "2025-02-25",
+      "nightClose": 1060.0,
+      "nightVolume": 1426,
+      "prevPosDate": "2025-02-24",
+      "prevSettle": 1080.0,
+      "retPct": -1.851851851851849
+    },
+    {
+      "contract": "202503",
+      "date": "2025-02-26",
+      "nightClose": 1040.0,
+      "nightVolume": 1810,
+      "prevPosDate": "2025-02-25",
+      "prevSettle": 1055.0,
+      "retPct": -1.4218009478673022
+    },
+    {
+      "contract": "202503",
+      "date": "2025-02-27",
+      "nightClose": 1065.0,
+      "nightVolume": 1466,
+      "prevPosDate": "2025-02-26",
+      "prevSettle": 1060.0,
+      "retPct": 0.4716981132075526
+    },
+    {
+      "contract": "202503",
+      "date": "2025-03-03",
+      "nightClose": 1010.0,
+      "nightVolume": 3277,
+      "prevPosDate": "2025-02-27",
+      "prevSettle": 1050.0,
+      "retPct": -3.809523809523807
+    },
+    {
+      "contract": "202503",
+      "date": "2025-03-04",
+      "nightClose": 983.0,
+      "nightVolume": 5748,
+      "prevPosDate": "2025-03-03",
+      "prevSettle": 1020.0,
+      "retPct": -3.627450980392155
+    },
+    {
+      "contract": "202503",
+      "date": "2025-03-05",
+      "nightClose": 1000.0,
+      "nightVolume": 4340,
+      "prevPosDate": "2025-03-04",
+      "prevSettle": 1000.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202503",
+      "date": "2025-03-06",
+      "nightClose": 1025.0,
+      "nightVolume": 1166,
+      "prevPosDate": "2025-03-05",
+      "prevSettle": 1025.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202503",
+      "date": "2025-03-07",
+      "nightClose": 994.0,
+      "nightVolume": 2225,
+      "prevPosDate": "2025-03-06",
+      "prevSettle": 1005.0,
+      "retPct": -1.0945273631840835
+    },
+    {
+      "contract": "202503",
+      "date": "2025-03-10",
+      "nightClose": 1000.0,
+      "nightVolume": 2592,
+      "prevPosDate": "2025-03-07",
+      "prevSettle": 1000.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202503",
+      "date": "2025-03-11",
+      "nightClose": 972.0,
+      "nightVolume": 3095,
+      "prevPosDate": "2025-03-10",
+      "prevSettle": 998.0,
+      "retPct": -2.605210420841686
+    },
+    {
+      "contract": "202503",
+      "date": "2025-03-12",
+      "nightClose": 973.0,
+      "nightVolume": 1953,
+      "prevPosDate": "2025-03-11",
+      "prevSettle": 973.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202503",
+      "date": "2025-03-13",
+      "nightClose": 998.0,
+      "nightVolume": 3533,
+      "prevPosDate": "2025-03-12",
+      "prevSettle": 986.0,
+      "retPct": 1.2170385395537497
+    },
+    {
+      "contract": "202503",
+      "date": "2025-03-14",
+      "nightClose": 969.0,
+      "nightVolume": 1671,
+      "prevPosDate": "2025-03-13",
+      "prevSettle": 966.0,
+      "retPct": 0.31055900621117516
+    },
+    {
+      "contract": "202503",
+      "date": "2025-03-17",
+      "nightClose": 971.0,
+      "nightVolume": 1575,
+      "prevPosDate": "2025-03-14",
+      "prevSettle": 961.0,
+      "retPct": 1.0405827263267442
+    },
+    {
+      "contract": "202503",
+      "date": "2025-03-18",
+      "nightClose": 983.0,
+      "nightVolume": 1447,
+      "prevPosDate": "2025-03-17",
+      "prevSettle": 974.0,
+      "retPct": 0.924024640657084
+    },
+    {
+      "contract": "202503",
+      "date": "2025-03-19",
+      "nightClose": 967.0,
+      "nightVolume": 1705,
+      "prevPosDate": "2025-03-18",
+      "prevSettle": 972.0,
+      "retPct": -0.5144032921810648
+    },
+    {
+      "contract": "202504",
+      "date": "2025-03-20",
+      "nightClose": 965.0,
+      "nightVolume": 1667,
+      "prevPosDate": "2025-03-19",
+      "prevSettle": 957.0,
+      "retPct": 0.8359456635318674
+    },
+    {
+      "contract": "202504",
+      "date": "2025-03-21",
+      "nightClose": 985.0,
+      "nightVolume": 1528,
+      "prevPosDate": "2025-03-20",
+      "prevSettle": 986.0,
+      "retPct": -0.10141987829614951
+    },
+    {
+      "contract": "202504",
+      "date": "2025-03-24",
+      "nightClose": 976.0,
+      "nightVolume": 1004,
+      "prevPosDate": "2025-03-21",
+      "prevSettle": 974.0,
+      "retPct": 0.2053388090349051
+    },
+    {
+      "contract": "202504",
+      "date": "2025-03-25",
+      "nightClose": 989.0,
+      "nightVolume": 1612,
+      "prevPosDate": "2025-03-24",
+      "prevSettle": 974.0,
+      "retPct": 1.5400410677617993
+    },
+    {
+      "contract": "202504",
+      "date": "2025-03-26",
+      "nightClose": 994.0,
+      "nightVolume": 980,
+      "prevPosDate": "2025-03-25",
+      "prevSettle": 992.0,
+      "retPct": 0.20161290322580072
+    },
+    {
+      "contract": "202504",
+      "date": "2025-03-27",
+      "nightClose": 968.0,
+      "nightVolume": 2149,
+      "prevPosDate": "2025-03-26",
+      "prevSettle": 984.0,
+      "retPct": -1.6260162601625994
+    },
+    {
+      "contract": "202504",
+      "date": "2025-03-28",
+      "nightClose": 955.0,
+      "nightVolume": 1630,
+      "prevPosDate": "2025-03-27",
+      "prevSettle": 963.0,
+      "retPct": -0.830737279335414
+    },
+    {
+      "contract": "202504",
+      "date": "2025-03-31",
+      "nightClose": 926.0,
+      "nightVolume": 2490,
+      "prevPosDate": "2025-03-28",
+      "prevSettle": 953.0,
+      "retPct": -2.833158447009443
+    },
+    {
+      "contract": "202504",
+      "date": "2025-04-01",
+      "nightClose": 933.0,
+      "nightVolume": 1708,
+      "prevPosDate": "2025-03-31",
+      "prevSettle": 913.0,
+      "retPct": 2.190580503833517
+    },
+    {
+      "contract": "202504",
+      "date": "2025-04-02",
+      "nightClose": 946.0,
+      "nightVolume": 1648,
+      "prevPosDate": "2025-04-01",
+      "prevSettle": 943.0,
+      "retPct": 0.31813361611876534
+    },
+    {
+      "contract": "202504",
+      "date": "2025-04-07",
+      "nightClose": 920.0,
+      "nightVolume": 2351,
+      "prevPosDate": "2025-04-02",
+      "prevSettle": 942.0,
+      "retPct": -2.3354564755838636
+    },
+    {
+      "contract": "202504",
+      "date": "2025-04-08",
+      "nightClose": 793.0,
+      "nightVolume": 15684,
+      "prevPosDate": "2025-04-07",
+      "prevSettle": 848.0,
+      "retPct": -6.485849056603776
+    },
+    {
+      "contract": "202504",
+      "date": "2025-04-09",
+      "nightClose": 802.0,
+      "nightVolume": 10329,
+      "prevPosDate": "2025-04-08",
+      "prevSettle": 815.0,
+      "retPct": -1.5950920245398792
+    },
+    {
+      "contract": "202504",
+      "date": "2025-04-10",
+      "nightClose": 858.0,
+      "nightVolume": 6828,
+      "prevPosDate": "2025-04-09",
+      "prevSettle": 780.0,
+      "retPct": 10.000000000000009
+    },
+    {
+      "contract": "202504",
+      "date": "2025-04-11",
+      "nightClose": 844.0,
+      "nightVolume": 7845,
+      "prevPosDate": "2025-04-10",
+      "prevSettle": 858.0,
+      "retPct": -1.631701631701632
+    },
+    {
+      "contract": "202504",
+      "date": "2025-04-14",
+      "nightClose": 883.0,
+      "nightVolume": 6301,
+      "prevPosDate": "2025-04-11",
+      "prevSettle": 887.0,
+      "retPct": -0.450958286358516
+    },
+    {
+      "contract": "202504",
+      "date": "2025-04-15",
+      "nightClose": 869.0,
+      "nightVolume": 2785,
+      "prevPosDate": "2025-04-14",
+      "prevSettle": 868.0,
+      "retPct": 0.11520737327188613
+    },
+    {
+      "contract": "202504",
+      "date": "2025-04-16",
+      "nightClose": 880.0,
+      "nightVolume": 1856,
+      "prevPosDate": "2025-04-15",
+      "prevSettle": 875.0,
+      "retPct": 0.5714285714285783
+    },
+    {
+      "contract": "202505",
+      "date": "2025-04-17",
+      "nightClose": 843.0,
+      "nightVolume": 3332,
+      "prevPosDate": "2025-04-16",
+      "prevSettle": 853.0,
+      "retPct": -1.1723329425556872
+    },
+    {
+      "contract": "202505",
+      "date": "2025-04-18",
+      "nightClose": 854.0,
+      "nightVolume": 6792,
+      "prevPosDate": "2025-04-17",
+      "prevSettle": 854.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202505",
+      "date": "2025-04-21",
+      "nightClose": 852.0,
+      "nightVolume": 176,
+      "prevPosDate": "2025-04-18",
+      "prevSettle": 850.0,
+      "retPct": 0.23529411764706687
+    },
+    {
+      "contract": "202505",
+      "date": "2025-04-22",
+      "nightClose": 825.0,
+      "nightVolume": 1457,
+      "prevPosDate": "2025-04-21",
+      "prevSettle": 835.0,
+      "retPct": -1.19760479041916
+    },
+    {
+      "contract": "202505",
+      "date": "2025-04-23",
+      "nightClose": 835.0,
+      "nightVolume": 2275,
+      "prevPosDate": "2025-04-22",
+      "prevSettle": 819.0,
+      "retPct": 1.9536019536019467
+    },
+    {
+      "contract": "202505",
+      "date": "2025-04-24",
+      "nightClose": 871.0,
+      "nightVolume": 2867,
+      "prevPosDate": "2025-04-23",
+      "prevSettle": 869.0,
+      "retPct": 0.23014959723819395
+    },
+    {
+      "contract": "202505",
+      "date": "2025-04-25",
+      "nightClose": 894.0,
+      "nightVolume": 2938,
+      "prevPosDate": "2025-04-24",
+      "prevSettle": 864.0,
+      "retPct": 3.472222222222232
+    },
+    {
+      "contract": "202505",
+      "date": "2025-04-28",
+      "nightClose": 898.0,
+      "nightVolume": 2596,
+      "prevPosDate": "2025-04-25",
+      "prevSettle": 887.0,
+      "retPct": 1.2401352874858995
+    },
+    {
+      "contract": "202505",
+      "date": "2025-04-29",
+      "nightClose": 892.0,
+      "nightVolume": 1790,
+      "prevPosDate": "2025-04-28",
+      "prevSettle": 894.0,
+      "retPct": -0.22371364653244186
+    },
+    {
+      "contract": "202505",
+      "date": "2025-04-30",
+      "nightClose": 898.0,
+      "nightVolume": 1383,
+      "prevPosDate": "2025-04-29",
+      "prevSettle": 900.0,
+      "retPct": -0.22222222222222365
+    },
+    {
+      "contract": "202505",
+      "date": "2025-05-02",
+      "nightClose": 931.0,
+      "nightVolume": 4282,
+      "prevPosDate": "2025-04-30",
+      "prevSettle": 904.0,
+      "retPct": 2.986725663716805
+    },
+    {
+      "contract": "202505",
+      "date": "2025-05-05",
+      "nightClose": 944.0,
+      "nightVolume": 2978,
+      "prevPosDate": "2025-05-02",
+      "prevSettle": 944.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202505",
+      "date": "2025-05-06",
+      "nightClose": 913.0,
+      "nightVolume": 3883,
+      "prevPosDate": "2025-05-05",
+      "prevSettle": 934.0,
+      "retPct": -2.24839400428265
+    },
+    {
+      "contract": "202505",
+      "date": "2025-05-07",
+      "nightClose": 907.0,
+      "nightVolume": 2774,
+      "prevPosDate": "2025-05-06",
+      "prevSettle": 914.0,
+      "retPct": -0.7658643326039383
+    },
+    {
+      "contract": "202505",
+      "date": "2025-05-08",
+      "nightClose": 927.0,
+      "nightVolume": 2645,
+      "prevPosDate": "2025-05-07",
+      "prevSettle": 919.0,
+      "retPct": 0.8705114254624613
+    },
+    {
+      "contract": "202505",
+      "date": "2025-05-09",
+      "nightClose": 929.0,
+      "nightVolume": 3499,
+      "prevPosDate": "2025-05-08",
+      "prevSettle": 923.0,
+      "retPct": 0.650054171180936
+    },
+    {
+      "contract": "202505",
+      "date": "2025-05-12",
+      "nightClose": 941.0,
+      "nightVolume": 1673,
+      "prevPosDate": "2025-05-09",
+      "prevSettle": 950.0,
+      "retPct": -0.9473684210526301
+    },
+    {
+      "contract": "202505",
+      "date": "2025-05-13",
+      "nightClose": 977.0,
+      "nightVolume": 3010,
+      "prevPosDate": "2025-05-12",
+      "prevSettle": 954.0,
+      "retPct": 2.4109014675052443
+    },
+    {
+      "contract": "202505",
+      "date": "2025-05-14",
+      "nightClose": 972.0,
+      "nightVolume": 277,
+      "prevPosDate": "2025-05-13",
+      "prevSettle": 969.0,
+      "retPct": 0.3095975232198178
+    },
+    {
+      "contract": "202505",
+      "date": "2025-05-15",
+      "nightClose": 1000.0,
+      "nightVolume": 1674,
+      "prevPosDate": "2025-05-14",
+      "prevSettle": 997.0,
+      "retPct": 0.30090270812437314
+    },
+    {
+      "contract": "202505",
+      "date": "2025-05-16",
+      "nightClose": 997.0,
+      "nightVolume": 1622,
+      "prevPosDate": "2025-05-15",
+      "prevSettle": 992.0,
+      "retPct": 0.504032258064524
+    },
+    {
+      "contract": "202505",
+      "date": "2025-05-19",
+      "nightClose": 996.0,
+      "nightVolume": 1155,
+      "prevPosDate": "2025-05-16",
+      "prevSettle": 996.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202505",
+      "date": "2025-05-20",
+      "nightClose": 996.0,
+      "nightVolume": 1429,
+      "prevPosDate": "2025-05-19",
+      "prevSettle": 985.0,
+      "retPct": 1.116751269035543
+    },
+    {
+      "contract": "202505",
+      "date": "2025-05-21",
+      "nightClose": 982.0,
+      "nightVolume": 900,
+      "prevPosDate": "2025-05-20",
+      "prevSettle": 980.0,
+      "retPct": 0.20408163265306367
+    },
+    {
+      "contract": "202506",
+      "date": "2025-05-22",
+      "nightClose": 981.0,
+      "nightVolume": 2109,
+      "prevPosDate": "2025-05-21",
+      "prevSettle": 991.0,
+      "retPct": -1.0090817356205872
+    },
+    {
+      "contract": "202506",
+      "date": "2025-05-23",
+      "nightClose": 991.0,
+      "nightVolume": 2541,
+      "prevPosDate": "2025-05-22",
+      "prevSettle": 980.0,
+      "retPct": 1.122448979591839
+    },
+    {
+      "contract": "202506",
+      "date": "2025-05-26",
+      "nightClose": 968.0,
+      "nightVolume": 3278,
+      "prevPosDate": "2025-05-23",
+      "prevSettle": 980.0,
+      "retPct": -1.224489795918371
+    },
+    {
+      "contract": "202506",
+      "date": "2025-05-27",
+      "nightClose": 974.0,
+      "nightVolume": 227,
+      "prevPosDate": "2025-05-26",
+      "prevSettle": 974.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202506",
+      "date": "2025-05-28",
+      "nightClose": 980.0,
+      "nightVolume": 2424,
+      "prevPosDate": "2025-05-27",
+      "prevSettle": 965.0,
+      "retPct": 1.5544041450777257
+    },
+    {
+      "contract": "202506",
+      "date": "2025-05-29",
+      "nightClose": 977.0,
+      "nightVolume": 1755,
+      "prevPosDate": "2025-05-28",
+      "prevSettle": 972.0,
+      "retPct": 0.5144032921810648
+    },
+    {
+      "contract": "202506",
+      "date": "2025-06-02",
+      "nightClose": 967.0,
+      "nightVolume": 4392,
+      "prevPosDate": "2025-05-29",
+      "prevSettle": 973.0,
+      "retPct": -0.6166495375128478
+    },
+    {
+      "contract": "202506",
+      "date": "2025-06-03",
+      "nightClose": 958.0,
+      "nightVolume": 1564,
+      "prevPosDate": "2025-06-02",
+      "prevSettle": 948.0,
+      "retPct": 1.0548523206751037
+    },
+    {
+      "contract": "202506",
+      "date": "2025-06-04",
+      "nightClose": 967.0,
+      "nightVolume": 1681,
+      "prevPosDate": "2025-06-03",
+      "prevSettle": 952.0,
+      "retPct": 1.5756302521008347
+    },
+    {
+      "contract": "202506",
+      "date": "2025-06-05",
+      "nightClose": 994.0,
+      "nightVolume": 2019,
+      "prevPosDate": "2025-06-04",
+      "prevSettle": 989.0,
+      "retPct": 0.5055611729019249
+    },
+    {
+      "contract": "202506",
+      "date": "2025-06-06",
+      "nightClose": 994.0,
+      "nightVolume": 2360,
+      "prevPosDate": "2025-06-05",
+      "prevSettle": 995.0,
+      "retPct": -0.10050251256281673
+    },
+    {
+      "contract": "202506",
+      "date": "2025-06-09",
+      "nightClose": 997.0,
+      "nightVolume": 1517,
+      "prevPosDate": "2025-06-06",
+      "prevSettle": 994.0,
+      "retPct": 0.3018108651911433
+    },
+    {
+      "contract": "202506",
+      "date": "2025-06-10",
+      "nightClose": 1010.0,
+      "nightVolume": 474,
+      "prevPosDate": "2025-06-09",
+      "prevSettle": 1005.0,
+      "retPct": 0.4975124378109541
+    },
+    {
+      "contract": "202506",
+      "date": "2025-06-11",
+      "nightClose": 1050.0,
+      "nightVolume": 1073,
+      "prevPosDate": "2025-06-10",
+      "prevSettle": 1040.0,
+      "retPct": 0.9615384615384581
+    },
+    {
+      "contract": "202506",
+      "date": "2025-06-12",
+      "nightClose": 1060.0,
+      "nightVolume": 1466,
+      "prevPosDate": "2025-06-11",
+      "prevSettle": 1070.0,
+      "retPct": -0.9345794392523366
+    },
+    {
+      "contract": "202506",
+      "date": "2025-06-13",
+      "nightClose": 1050.0,
+      "nightVolume": 1325,
+      "prevPosDate": "2025-06-12",
+      "prevSettle": 1045.0,
+      "retPct": 0.4784688995215225
+    },
+    {
+      "contract": "202506",
+      "date": "2025-06-16",
+      "nightClose": 1025.0,
+      "nightVolume": 1083,
+      "prevPosDate": "2025-06-13",
+      "prevSettle": 1025.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202506",
+      "date": "2025-06-17",
+      "nightClose": 1045.0,
+      "nightVolume": 994,
+      "prevPosDate": "2025-06-16",
+      "prevSettle": 1025.0,
+      "retPct": 1.9512195121951237
+    },
+    {
+      "contract": "202506",
+      "date": "2025-06-18",
+      "nightClose": 1035.0,
+      "nightVolume": 728,
+      "prevPosDate": "2025-06-17",
+      "prevSettle": 1040.0,
+      "retPct": -0.48076923076922906
+    },
+    {
+      "contract": "202507",
+      "date": "2025-06-19",
+      "nightClose": 1045.0,
+      "nightVolume": 1092,
+      "prevPosDate": "2025-06-18",
+      "prevSettle": 1050.0,
+      "retPct": -0.4761904761904745
+    },
+    {
+      "contract": "202507",
+      "date": "2025-06-20",
+      "nightClose": 1030.0,
+      "nightVolume": 364,
+      "prevPosDate": "2025-06-19",
+      "prevSettle": 1035.0,
+      "retPct": -0.48309178743961567
+    },
+    {
+      "contract": "202507",
+      "date": "2025-06-23",
+      "nightClose": 1035.0,
+      "nightVolume": 1173,
+      "prevPosDate": "2025-06-20",
+      "prevSettle": 1050.0,
+      "retPct": -1.4285714285714235
+    },
+    {
+      "contract": "202507",
+      "date": "2025-06-24",
+      "nightClose": 1035.0,
+      "nightVolume": 913,
+      "prevPosDate": "2025-06-23",
+      "prevSettle": 1025.0,
+      "retPct": 0.9756097560975618
+    },
+    {
+      "contract": "202507",
+      "date": "2025-06-25",
+      "nightClose": 1060.0,
+      "nightVolume": 1535,
+      "prevPosDate": "2025-06-24",
+      "prevSettle": 1050.0,
+      "retPct": 0.952380952380949
+    },
+    {
+      "contract": "202507",
+      "date": "2025-06-26",
+      "nightClose": 1070.0,
+      "nightVolume": 572,
+      "prevPosDate": "2025-06-25",
+      "prevSettle": 1070.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202507",
+      "date": "2025-06-27",
+      "nightClose": 1070.0,
+      "nightVolume": 1067,
+      "prevPosDate": "2025-06-26",
+      "prevSettle": 1070.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202507",
+      "date": "2025-06-30",
+      "nightClose": 1075.0,
+      "nightVolume": 978,
+      "prevPosDate": "2025-06-27",
+      "prevSettle": 1065.0,
+      "retPct": 0.9389671361502261
+    },
+    {
+      "contract": "202507",
+      "date": "2025-07-01",
+      "nightClose": 1075.0,
+      "nightVolume": 938,
+      "prevPosDate": "2025-06-30",
+      "prevSettle": 1060.0,
+      "retPct": 1.4150943396226356
+    },
+    {
+      "contract": "202507",
+      "date": "2025-07-02",
+      "nightClose": 1075.0,
+      "nightVolume": 1560,
+      "prevPosDate": "2025-07-01",
+      "prevSettle": 1080.0,
+      "retPct": -0.462962962962965
+    },
+    {
+      "contract": "202507",
+      "date": "2025-07-03",
+      "nightClose": 1100.0,
+      "nightVolume": 4827,
+      "prevPosDate": "2025-07-02",
+      "prevSettle": 1080.0,
+      "retPct": 1.85185185185186
+    },
+    {
+      "contract": "202507",
+      "date": "2025-07-04",
+      "nightClose": 1100.0,
+      "nightVolume": 919,
+      "prevPosDate": "2025-07-03",
+      "prevSettle": 1095.0,
+      "retPct": 0.45662100456620447
+    },
+    {
+      "contract": "202507",
+      "date": "2025-07-07",
+      "nightClose": 1080.0,
+      "nightVolume": 246,
+      "prevPosDate": "2025-07-04",
+      "prevSettle": 1085.0,
+      "retPct": -0.4608294930875556
+    },
+    {
+      "contract": "202507",
+      "date": "2025-07-08",
+      "nightClose": 1075.0,
+      "nightVolume": 938,
+      "prevPosDate": "2025-07-07",
+      "prevSettle": 1080.0,
+      "retPct": -0.462962962962965
+    },
+    {
+      "contract": "202507",
+      "date": "2025-07-09",
+      "nightClose": 1075.0,
+      "nightVolume": 321,
+      "prevPosDate": "2025-07-08",
+      "prevSettle": 1080.0,
+      "retPct": -0.462962962962965
+    },
+    {
+      "contract": "202507",
+      "date": "2025-07-10",
+      "nightClose": 1095.0,
+      "nightVolume": 1031,
+      "prevPosDate": "2025-07-09",
+      "prevSettle": 1090.0,
+      "retPct": 0.4587155963302836
+    },
+    {
+      "contract": "202507",
+      "date": "2025-07-11",
+      "nightClose": 1090.0,
+      "nightVolume": 784,
+      "prevPosDate": "2025-07-10",
+      "prevSettle": 1095.0,
+      "retPct": -0.45662100456621557
+    },
+    {
+      "contract": "202507",
+      "date": "2025-07-14",
+      "nightClose": 1095.0,
+      "nightVolume": 503,
+      "prevPosDate": "2025-07-11",
+      "prevSettle": 1100.0,
+      "retPct": -0.4545454545454519
+    },
+    {
+      "contract": "202507",
+      "date": "2025-07-15",
+      "nightClose": 1095.0,
+      "nightVolume": 1348,
+      "prevPosDate": "2025-07-14",
+      "prevSettle": 1095.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202507",
+      "date": "2025-07-16",
+      "nightClose": 1125.0,
+      "nightVolume": 1601,
+      "prevPosDate": "2025-07-15",
+      "prevSettle": 1110.0,
+      "retPct": 1.3513513513513598
+    },
+    {
+      "contract": "202508",
+      "date": "2025-07-17",
+      "nightClose": 1135.0,
+      "nightVolume": 2177,
+      "prevPosDate": "2025-07-16",
+      "prevSettle": 1130.0,
+      "retPct": 0.4424778761061843
+    },
+    {
+      "contract": "202508",
+      "date": "2025-07-18",
+      "nightClose": 1160.0,
+      "nightVolume": 3808,
+      "prevPosDate": "2025-07-17",
+      "prevSettle": 1145.0,
+      "retPct": 1.3100436681222627
+    },
+    {
+      "contract": "202508",
+      "date": "2025-07-21",
+      "nightClose": 1145.0,
+      "nightVolume": 1584,
+      "prevPosDate": "2025-07-18",
+      "prevSettle": 1150.0,
+      "retPct": -0.43478260869564966
+    },
+    {
+      "contract": "202508",
+      "date": "2025-07-22",
+      "nightClose": 1150.0,
+      "nightVolume": 1128,
+      "prevPosDate": "2025-07-21",
+      "prevSettle": 1150.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202508",
+      "date": "2025-07-23",
+      "nightClose": 1135.0,
+      "nightVolume": 886,
+      "prevPosDate": "2025-07-22",
+      "prevSettle": 1130.0,
+      "retPct": 0.4424778761061843
+    },
+    {
+      "contract": "202508",
+      "date": "2025-07-24",
+      "nightClose": 1155.0,
+      "nightVolume": 474,
+      "prevPosDate": "2025-07-23",
+      "prevSettle": 1145.0,
+      "retPct": 0.8733624454148492
+    },
+    {
+      "contract": "202508",
+      "date": "2025-07-25",
+      "nightClose": 1160.0,
+      "nightVolume": 1110,
+      "prevPosDate": "2025-07-24",
+      "prevSettle": 1145.0,
+      "retPct": 1.3100436681222627
+    },
+    {
+      "contract": "202508",
+      "date": "2025-07-28",
+      "nightClose": 1165.0,
+      "nightVolume": 1521,
+      "prevPosDate": "2025-07-25",
+      "prevSettle": 1150.0,
+      "retPct": 1.304347826086949
+    },
+    {
+      "contract": "202508",
+      "date": "2025-07-29",
+      "nightClose": 1150.0,
+      "nightVolume": 340,
+      "prevPosDate": "2025-07-28",
+      "prevSettle": 1145.0,
+      "retPct": 0.4366812227074135
+    },
+    {
+      "contract": "202508",
+      "date": "2025-07-30",
+      "nightClose": 1145.0,
+      "nightVolume": 1047,
+      "prevPosDate": "2025-07-29",
+      "prevSettle": 1135.0,
+      "retPct": 0.8810572687224738
+    },
+    {
+      "contract": "202508",
+      "date": "2025-07-31",
+      "nightClose": 1160.0,
+      "nightVolume": 1439,
+      "prevPosDate": "2025-07-30",
+      "prevSettle": 1155.0,
+      "retPct": 0.43290043290042934
+    },
+    {
+      "contract": "202508",
+      "date": "2025-08-01",
+      "nightClose": 1155.0,
+      "nightVolume": 1235,
+      "prevPosDate": "2025-07-31",
+      "prevSettle": 1165.0,
+      "retPct": -0.8583690987124415
+    },
+    {
+      "contract": "202508",
+      "date": "2025-08-04",
+      "nightClose": 1125.0,
+      "nightVolume": 1617,
+      "prevPosDate": "2025-08-01",
+      "prevSettle": 1145.0,
+      "retPct": -1.7467248908296984
+    },
+    {
+      "contract": "202508",
+      "date": "2025-08-05",
+      "nightClose": 1145.0,
+      "nightVolume": 388,
+      "prevPosDate": "2025-08-04",
+      "prevSettle": 1135.0,
+      "retPct": 0.8810572687224738
+    },
+    {
+      "contract": "202508",
+      "date": "2025-08-06",
+      "nightClose": 1135.0,
+      "nightVolume": 1231,
+      "prevPosDate": "2025-08-05",
+      "prevSettle": 1150.0,
+      "retPct": -1.30434782608696
+    },
+    {
+      "contract": "202508",
+      "date": "2025-08-07",
+      "nightClose": 1130.0,
+      "nightVolume": 703,
+      "prevPosDate": "2025-08-06",
+      "prevSettle": 1125.0,
+      "retPct": 0.4444444444444473
+    },
+    {
+      "contract": "202508",
+      "date": "2025-08-08",
+      "nightClose": 1185.0,
+      "nightVolume": 2009,
+      "prevPosDate": "2025-08-07",
+      "prevSettle": 1180.0,
+      "retPct": 0.4237288135593209
+    },
+    {
+      "contract": "202508",
+      "date": "2025-08-11",
+      "nightClose": 1180.0,
+      "nightVolume": 720,
+      "prevPosDate": "2025-08-08",
+      "prevSettle": 1175.0,
+      "retPct": 0.42553191489360653
+    },
+    {
+      "contract": "202508",
+      "date": "2025-08-12",
+      "nightClose": 1185.0,
+      "nightVolume": 698,
+      "prevPosDate": "2025-08-11",
+      "prevSettle": 1180.0,
+      "retPct": 0.4237288135593209
+    },
+    {
+      "contract": "202508",
+      "date": "2025-08-13",
+      "nightClose": 1185.0,
+      "nightVolume": 833,
+      "prevPosDate": "2025-08-12",
+      "prevSettle": 1180.0,
+      "retPct": 0.4237288135593209
+    },
+    {
+      "contract": "202508",
+      "date": "2025-08-14",
+      "nightClose": 1190.0,
+      "nightVolume": 812,
+      "prevPosDate": "2025-08-13",
+      "prevSettle": 1200.0,
+      "retPct": -0.8333333333333304
+    },
+    {
+      "contract": "202508",
+      "date": "2025-08-15",
+      "nightClose": 1180.0,
+      "nightVolume": 890,
+      "prevPosDate": "2025-08-14",
+      "prevSettle": 1180.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202508",
+      "date": "2025-08-18",
+      "nightClose": 1170.0,
+      "nightVolume": 613,
+      "prevPosDate": "2025-08-15",
+      "prevSettle": 1180.0,
+      "retPct": -0.8474576271186418
+    },
+    {
+      "contract": "202508",
+      "date": "2025-08-19",
+      "nightClose": 1180.0,
+      "nightVolume": 522,
+      "prevPosDate": "2025-08-18",
+      "prevSettle": 1180.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202508",
+      "date": "2025-08-20",
+      "nightClose": 1165.0,
+      "nightVolume": 1774,
+      "prevPosDate": "2025-08-19",
+      "prevSettle": 1185.0,
+      "retPct": -1.6877637130801704
+    },
+    {
+      "contract": "202509",
+      "date": "2025-08-21",
+      "nightClose": 1145.0,
+      "nightVolume": 1700,
+      "prevPosDate": "2025-08-20",
+      "prevSettle": 1140.0,
+      "retPct": 0.43859649122806044
+    },
+    {
+      "contract": "202509",
+      "date": "2025-08-22",
+      "nightClose": 1150.0,
+      "nightVolume": 1325,
+      "prevPosDate": "2025-08-21",
+      "prevSettle": 1150.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202509",
+      "date": "2025-08-25",
+      "nightClose": 1160.0,
+      "nightVolume": 1572,
+      "prevPosDate": "2025-08-22",
+      "prevSettle": 1140.0,
+      "retPct": 1.7543859649122862
+    },
+    {
+      "contract": "202509",
+      "date": "2025-08-26",
+      "nightClose": 1170.0,
+      "nightVolume": 696,
+      "prevPosDate": "2025-08-25",
+      "prevSettle": 1170.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202509",
+      "date": "2025-08-27",
+      "nightClose": 1185.0,
+      "nightVolume": 692,
+      "prevPosDate": "2025-08-26",
+      "prevSettle": 1175.0,
+      "retPct": 0.8510638297872353
+    },
+    {
+      "contract": "202509",
+      "date": "2025-08-28",
+      "nightClose": 1185.0,
+      "nightVolume": 1061,
+      "prevPosDate": "2025-08-27",
+      "prevSettle": 1190.0,
+      "retPct": -0.42016806722688926
+    },
+    {
+      "contract": "202509",
+      "date": "2025-08-29",
+      "nightClose": 1185.0,
+      "nightVolume": 1580,
+      "prevPosDate": "2025-08-28",
+      "prevSettle": 1165.0,
+      "retPct": 1.716738197424883
+    },
+    {
+      "contract": "202509",
+      "date": "2025-09-01",
+      "nightClose": 1150.0,
+      "nightVolume": 974,
+      "prevPosDate": "2025-08-29",
+      "prevSettle": 1170.0,
+      "retPct": -1.7094017094017144
+    },
+    {
+      "contract": "202509",
+      "date": "2025-09-02",
+      "nightClose": 1165.0,
+      "nightVolume": 77,
+      "prevPosDate": "2025-09-01",
+      "prevSettle": 1165.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202509",
+      "date": "2025-09-03",
+      "nightClose": 1150.0,
+      "nightVolume": 2565,
+      "prevPosDate": "2025-09-02",
+      "prevSettle": 1160.0,
+      "retPct": -0.8620689655172376
+    },
+    {
+      "contract": "202509",
+      "date": "2025-09-04",
+      "nightClose": 1165.0,
+      "nightVolume": 746,
+      "prevPosDate": "2025-09-03",
+      "prevSettle": 1160.0,
+      "retPct": 0.4310344827586299
+    },
+    {
+      "contract": "202509",
+      "date": "2025-09-05",
+      "nightClose": 1175.0,
+      "nightVolume": 342,
+      "prevPosDate": "2025-09-04",
+      "prevSettle": 1160.0,
+      "retPct": 1.2931034482758674
+    },
+    {
+      "contract": "202509",
+      "date": "2025-09-08",
+      "nightClose": 1195.0,
+      "nightVolume": 1270,
+      "prevPosDate": "2025-09-05",
+      "prevSettle": 1180.0,
+      "retPct": 1.2711864406779627
+    },
+    {
+      "contract": "202509",
+      "date": "2025-09-09",
+      "nightClose": 1205.0,
+      "nightVolume": 1850,
+      "prevPosDate": "2025-09-08",
+      "prevSettle": 1185.0,
+      "retPct": 1.6877637130801704
+    },
+    {
+      "contract": "202509",
+      "date": "2025-09-10",
+      "nightClose": 1220.0,
+      "nightVolume": 2274,
+      "prevPosDate": "2025-09-09",
+      "prevSettle": 1200.0,
+      "retPct": 1.6666666666666607
+    },
+    {
+      "contract": "202509",
+      "date": "2025-09-11",
+      "nightClose": 1245.0,
+      "nightVolume": 1698,
+      "prevPosDate": "2025-09-10",
+      "prevSettle": 1225.0,
+      "retPct": 1.6326530612244872
+    },
+    {
+      "contract": "202509",
+      "date": "2025-09-12",
+      "nightClose": 1250.0,
+      "nightVolume": 1494,
+      "prevPosDate": "2025-09-11",
+      "prevSettle": 1240.0,
+      "retPct": 0.8064516129032251
+    },
+    {
+      "contract": "202509",
+      "date": "2025-09-15",
+      "nightClose": 1255.0,
+      "nightVolume": 256,
+      "prevPosDate": "2025-09-12",
+      "prevSettle": 1260.0,
+      "retPct": -0.3968253968253954
+    },
+    {
+      "contract": "202509",
+      "date": "2025-09-16",
+      "nightClose": 1265.0,
+      "nightVolume": 923,
+      "prevPosDate": "2025-09-15",
+      "prevSettle": 1260.0,
+      "retPct": 0.3968253968253954
+    },
+    {
+      "contract": "202509",
+      "date": "2025-09-17",
+      "nightClose": 1270.0,
+      "nightVolume": 1434,
+      "prevPosDate": "2025-09-16",
+      "prevSettle": 1280.0,
+      "retPct": -0.78125
+    },
+    {
+      "contract": "202510",
+      "date": "2025-09-18",
+      "nightClose": 1280.0,
+      "nightVolume": 1318,
+      "prevPosDate": "2025-09-17",
+      "prevSettle": 1270.0,
+      "retPct": 0.7874015748031482
+    },
+    {
+      "contract": "202510",
+      "date": "2025-09-19",
+      "nightClose": 1295.0,
+      "nightVolume": 4615,
+      "prevPosDate": "2025-09-18",
+      "prevSettle": 1285.0,
+      "retPct": 0.7782101167315147
+    },
+    {
+      "contract": "202510",
+      "date": "2025-09-22",
+      "nightClose": 1280.0,
+      "nightVolume": 548,
+      "prevPosDate": "2025-09-19",
+      "prevSettle": 1275.0,
+      "retPct": 0.39215686274509665
+    },
+    {
+      "contract": "202510",
+      "date": "2025-09-23",
+      "nightClose": 1315.0,
+      "nightVolume": 1907,
+      "prevPosDate": "2025-09-22",
+      "prevSettle": 1295.0,
+      "retPct": 1.5444015444015413
+    },
+    {
+      "contract": "202510",
+      "date": "2025-09-24",
+      "nightClose": 1365.0,
+      "nightVolume": 3716,
+      "prevPosDate": "2025-09-23",
+      "prevSettle": 1340.0,
+      "retPct": 1.8656716417910557
+    },
+    {
+      "contract": "202510",
+      "date": "2025-09-25",
+      "nightClose": 1350.0,
+      "nightVolume": 1037,
+      "prevPosDate": "2025-09-24",
+      "prevSettle": 1345.0,
+      "retPct": 0.3717472118959009
+    },
+    {
+      "contract": "202510",
+      "date": "2025-09-26",
+      "nightClose": 1325.0,
+      "nightVolume": 1499,
+      "prevPosDate": "2025-09-25",
+      "prevSettle": 1325.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202510",
+      "date": "2025-09-30",
+      "nightClose": 1315.0,
+      "nightVolume": 1388,
+      "prevPosDate": "2025-09-26",
+      "prevSettle": 1305.0,
+      "retPct": 0.766283524904221
+    },
+    {
+      "contract": "202510",
+      "date": "2025-10-01",
+      "nightClose": 1330.0,
+      "nightVolume": 1073,
+      "prevPosDate": "2025-09-30",
+      "prevSettle": 1315.0,
+      "retPct": 1.1406844106463865
+    },
+    {
+      "contract": "202510",
+      "date": "2025-10-02",
+      "nightClose": 1365.0,
+      "nightVolume": 1932,
+      "prevPosDate": "2025-10-01",
+      "prevSettle": 1330.0,
+      "retPct": 2.6315789473684292
+    },
+    {
+      "contract": "202510",
+      "date": "2025-10-03",
+      "nightClose": 1365.0,
+      "nightVolume": 1848,
+      "prevPosDate": "2025-10-02",
+      "prevSettle": 1370.0,
+      "retPct": -0.36496350364964014
+    },
+    {
+      "contract": "202510",
+      "date": "2025-10-07",
+      "nightClose": 1400.0,
+      "nightVolume": 1746,
+      "prevPosDate": "2025-10-03",
+      "prevSettle": 1405.0,
+      "retPct": -0.3558718861209953
+    },
+    {
+      "contract": "202510",
+      "date": "2025-10-08",
+      "nightClose": 1420.0,
+      "nightVolume": 2475,
+      "prevPosDate": "2025-10-07",
+      "prevSettle": 1440.0,
+      "retPct": -1.388888888888884
+    },
+    {
+      "contract": "202510",
+      "date": "2025-10-09",
+      "nightClose": 1450.0,
+      "nightVolume": 1866,
+      "prevPosDate": "2025-10-08",
+      "prevSettle": 1420.0,
+      "retPct": 2.1126760563380254
+    },
+    {
+      "contract": "202510",
+      "date": "2025-10-13",
+      "nightClose": 1435.0,
+      "nightVolume": 1275,
+      "prevPosDate": "2025-10-09",
+      "prevSettle": 1445.0,
+      "retPct": -0.692041522491349
+    },
+    {
+      "contract": "202510",
+      "date": "2025-10-14",
+      "nightClose": 1445.0,
+      "nightVolume": 4365,
+      "prevPosDate": "2025-10-13",
+      "prevSettle": 1415.0,
+      "retPct": 2.1201413427561766
+    },
+    {
+      "contract": "202510",
+      "date": "2025-10-15",
+      "nightClose": 1425.0,
+      "nightVolume": 3749,
+      "prevPosDate": "2025-10-14",
+      "prevSettle": 1420.0,
+      "retPct": 0.35211267605634866
+    },
+    {
+      "contract": "202511",
+      "date": "2025-10-16",
+      "nightClose": 1475.0,
+      "nightVolume": 6453,
+      "prevPosDate": "2025-10-15",
+      "prevSettle": 1465.0,
+      "retPct": 0.6825938566553003
+    },
+    {
+      "contract": "202511",
+      "date": "2025-10-17",
+      "nightClose": 1465.0,
+      "nightVolume": 6746,
+      "prevPosDate": "2025-10-16",
+      "prevSettle": 1500.0,
+      "retPct": -2.3333333333333317
+    },
+    {
+      "contract": "202511",
+      "date": "2025-10-20",
+      "nightClose": 1455.0,
+      "nightVolume": 4070,
+      "prevPosDate": "2025-10-17",
+      "prevSettle": 1450.0,
+      "retPct": 0.34482758620688614
+    },
+    {
+      "contract": "202511",
+      "date": "2025-10-21",
+      "nightClose": 1475.0,
+      "nightVolume": 2042,
+      "prevPosDate": "2025-10-20",
+      "prevSettle": 1485.0,
+      "retPct": -0.6734006734006703
+    },
+    {
+      "contract": "202511",
+      "date": "2025-10-22",
+      "nightClose": 1470.0,
+      "nightVolume": 2180,
+      "prevPosDate": "2025-10-21",
+      "prevSettle": 1480.0,
+      "retPct": -0.6756756756756799
+    },
+    {
+      "contract": "202511",
+      "date": "2025-10-23",
+      "nightClose": 1440.0,
+      "nightVolume": 3955,
+      "prevPosDate": "2025-10-22",
+      "prevSettle": 1465.0,
+      "retPct": -1.7064846416382284
+    },
+    {
+      "contract": "202511",
+      "date": "2025-10-27",
+      "nightClose": 1465.0,
+      "nightVolume": 1555,
+      "prevPosDate": "2025-10-23",
+      "prevSettle": 1450.0,
+      "retPct": 1.0344827586206806
+    },
+    {
+      "contract": "202511",
+      "date": "2025-10-28",
+      "nightClose": 1495.0,
+      "nightVolume": 1107,
+      "prevPosDate": "2025-10-27",
+      "prevSettle": 1490.0,
+      "retPct": 0.3355704697986628
+    },
+    {
+      "contract": "202511",
+      "date": "2025-10-29",
+      "nightClose": 1500.0,
+      "nightVolume": 993,
+      "prevPosDate": "2025-10-28",
+      "prevSettle": 1475.0,
+      "retPct": 1.6949152542372836
+    },
+    {
+      "contract": "202511",
+      "date": "2025-10-30",
+      "nightClose": 1510.0,
+      "nightVolume": 1387,
+      "prevPosDate": "2025-10-29",
+      "prevSettle": 1510.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202511",
+      "date": "2025-10-31",
+      "nightClose": 1510.0,
+      "nightVolume": 1063,
+      "prevPosDate": "2025-10-30",
+      "prevSettle": 1510.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202511",
+      "date": "2025-11-03",
+      "nightClose": 1505.0,
+      "nightVolume": 1313,
+      "prevPosDate": "2025-10-31",
+      "prevSettle": 1515.0,
+      "retPct": -0.660066006600657
+    },
+    {
+      "contract": "202511",
+      "date": "2025-11-04",
+      "nightClose": 1515.0,
+      "nightVolume": 1350,
+      "prevPosDate": "2025-11-03",
+      "prevSettle": 1510.0,
+      "retPct": 0.3311258278145601
+    },
+    {
+      "contract": "202511",
+      "date": "2025-11-05",
+      "nightClose": 1490.0,
+      "nightVolume": 1509,
+      "prevPosDate": "2025-11-04",
+      "prevSettle": 1505.0,
+      "retPct": -0.9966777408637828
+    },
+    {
+      "contract": "202511",
+      "date": "2025-11-06",
+      "nightClose": 1485.0,
+      "nightVolume": 1405,
+      "prevPosDate": "2025-11-05",
+      "prevSettle": 1470.0,
+      "retPct": 1.0204081632652962
+    },
+    {
+      "contract": "202511",
+      "date": "2025-11-07",
+      "nightClose": 1455.0,
+      "nightVolume": 1884,
+      "prevPosDate": "2025-11-06",
+      "prevSettle": 1475.0,
+      "retPct": -1.3559322033898313
+    },
+    {
+      "contract": "202511",
+      "date": "2025-11-10",
+      "nightClose": 1450.0,
+      "nightVolume": 2314,
+      "prevPosDate": "2025-11-07",
+      "prevSettle": 1465.0,
+      "retPct": -1.0238907849829393
+    },
+    {
+      "contract": "202511",
+      "date": "2025-11-11",
+      "nightClose": 1490.0,
+      "nightVolume": 1543,
+      "prevPosDate": "2025-11-10",
+      "prevSettle": 1485.0,
+      "retPct": 0.33670033670034627
+    },
+    {
+      "contract": "202511",
+      "date": "2025-11-12",
+      "nightClose": 1465.0,
+      "nightVolume": 212,
+      "prevPosDate": "2025-11-11",
+      "prevSettle": 1465.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202511",
+      "date": "2025-11-13",
+      "nightClose": 1475.0,
+      "nightVolume": 841,
+      "prevPosDate": "2025-11-12",
+      "prevSettle": 1480.0,
+      "retPct": -0.33783783783783994
+    },
+    {
+      "contract": "202511",
+      "date": "2025-11-14",
+      "nightClose": 1435.0,
+      "nightVolume": 1190,
+      "prevPosDate": "2025-11-13",
+      "prevSettle": 1465.0,
+      "retPct": -2.0477815699658675
+    },
+    {
+      "contract": "202511",
+      "date": "2025-11-17",
+      "nightClose": 1435.0,
+      "nightVolume": 3424,
+      "prevPosDate": "2025-11-14",
+      "prevSettle": 1430.0,
+      "retPct": 0.34965034965035446
+    },
+    {
+      "contract": "202511",
+      "date": "2025-11-18",
+      "nightClose": 1430.0,
+      "nightVolume": 1536,
+      "prevPosDate": "2025-11-17",
+      "prevSettle": 1445.0,
+      "retPct": -1.038062283737029
+    },
+    {
+      "contract": "202511",
+      "date": "2025-11-19",
+      "nightClose": 1415.0,
+      "nightVolume": 1605,
+      "prevPosDate": "2025-11-18",
+      "prevSettle": 1410.0,
+      "retPct": 0.35460992907800915
+    },
+    {
+      "contract": "202512",
+      "date": "2025-11-20",
+      "nightClose": 1430.0,
+      "nightVolume": 2438,
+      "prevPosDate": "2025-11-19",
+      "prevSettle": 1400.0,
+      "retPct": 2.1428571428571352
+    },
+    {
+      "contract": "202512",
+      "date": "2025-11-21",
+      "nightClose": 1410.0,
+      "nightVolume": 2883,
+      "prevPosDate": "2025-11-20",
+      "prevSettle": 1460.0,
+      "retPct": -3.424657534246578
+    },
+    {
+      "contract": "202512",
+      "date": "2025-11-24",
+      "nightClose": 1405.0,
+      "nightVolume": 2177,
+      "prevPosDate": "2025-11-21",
+      "prevSettle": 1390.0,
+      "retPct": 1.0791366906474753
+    },
+    {
+      "contract": "202512",
+      "date": "2025-11-25",
+      "nightClose": 1420.0,
+      "nightVolume": 1424,
+      "prevPosDate": "2025-11-24",
+      "prevSettle": 1385.0,
+      "retPct": 2.5270758122743597
+    },
+    {
+      "contract": "202512",
+      "date": "2025-11-26",
+      "nightClose": 1430.0,
+      "nightVolume": 1802,
+      "prevPosDate": "2025-11-25",
+      "prevSettle": 1415.0,
+      "retPct": 1.0600706713780994
+    },
+    {
+      "contract": "202512",
+      "date": "2025-11-27",
+      "nightClose": 1445.0,
+      "nightVolume": 1282,
+      "prevPosDate": "2025-11-26",
+      "prevSettle": 1440.0,
+      "retPct": 0.3472222222222321
+    },
+    {
+      "contract": "202512",
+      "date": "2025-11-28",
+      "nightClose": 1445.0,
+      "nightVolume": 82,
+      "prevPosDate": "2025-11-27",
+      "prevSettle": 1440.0,
+      "retPct": 0.3472222222222321
+    },
+    {
+      "contract": "202512",
+      "date": "2025-12-01",
+      "nightClose": 1450.0,
+      "nightVolume": 574,
+      "prevPosDate": "2025-11-28",
+      "prevSettle": 1450.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202512",
+      "date": "2025-12-02",
+      "nightClose": 1430.0,
+      "nightVolume": 976,
+      "prevPosDate": "2025-12-01",
+      "prevSettle": 1420.0,
+      "retPct": 0.7042253521126751
+    },
+    {
+      "contract": "202512",
+      "date": "2025-12-03",
+      "nightClose": 1445.0,
+      "nightVolume": 1267,
+      "prevPosDate": "2025-12-02",
+      "prevSettle": 1430.0,
+      "retPct": 1.0489510489510412
+    },
+    {
+      "contract": "202512",
+      "date": "2025-12-04",
+      "nightClose": 1460.0,
+      "nightVolume": 1588,
+      "prevPosDate": "2025-12-03",
+      "prevSettle": 1450.0,
+      "retPct": 0.6896551724137945
+    },
+    {
+      "contract": "202512",
+      "date": "2025-12-05",
+      "nightClose": 1450.0,
+      "nightVolume": 660,
+      "prevPosDate": "2025-12-04",
+      "prevSettle": 1445.0,
+      "retPct": 0.34602076124568004
+    },
+    {
+      "contract": "202512",
+      "date": "2025-12-08",
+      "nightClose": 1470.0,
+      "nightVolume": 1406,
+      "prevPosDate": "2025-12-05",
+      "prevSettle": 1465.0,
+      "retPct": 0.34129692832765013
+    },
+    {
+      "contract": "202512",
+      "date": "2025-12-09",
+      "nightClose": 1500.0,
+      "nightVolume": 1424,
+      "prevPosDate": "2025-12-08",
+      "prevSettle": 1495.0,
+      "retPct": 0.33444816053511683
+    },
+    {
+      "contract": "202512",
+      "date": "2025-12-10",
+      "nightClose": 1500.0,
+      "nightVolume": 874,
+      "prevPosDate": "2025-12-09",
+      "prevSettle": 1485.0,
+      "retPct": 1.0101010101010166
+    },
+    {
+      "contract": "202512",
+      "date": "2025-12-11",
+      "nightClose": 1525.0,
+      "nightVolume": 1686,
+      "prevPosDate": "2025-12-10",
+      "prevSettle": 1510.0,
+      "retPct": 0.9933774834437026
+    },
+    {
+      "contract": "202512",
+      "date": "2025-12-12",
+      "nightClose": 1495.0,
+      "nightVolume": 1308,
+      "prevPosDate": "2025-12-11",
+      "prevSettle": 1475.0,
+      "retPct": 1.3559322033898313
+    },
+    {
+      "contract": "202512",
+      "date": "2025-12-15",
+      "nightClose": 1450.0,
+      "nightVolume": 2345,
+      "prevPosDate": "2025-12-12",
+      "prevSettle": 1485.0,
+      "retPct": -2.3569023569023573
+    },
+    {
+      "contract": "202512",
+      "date": "2025-12-16",
+      "nightClose": 1440.0,
+      "nightVolume": 1689,
+      "prevPosDate": "2025-12-15",
+      "prevSettle": 1455.0,
+      "retPct": -1.0309278350515427
+    },
+    {
+      "contract": "202512",
+      "date": "2025-12-17",
+      "nightClose": 1440.0,
+      "nightVolume": 1300,
+      "prevPosDate": "2025-12-16",
+      "prevSettle": 1440.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202601",
+      "date": "2025-12-18",
+      "nightClose": 1425.0,
+      "nightVolume": 3554,
+      "prevPosDate": "2025-12-17",
+      "prevSettle": 1445.0,
+      "retPct": -1.384083044982698
+    },
+    {
+      "contract": "202601",
+      "date": "2025-12-19",
+      "nightClose": 1460.0,
+      "nightVolume": 2117,
+      "prevPosDate": "2025-12-18",
+      "prevSettle": 1435.0,
+      "retPct": 1.7421602787456525
+    },
+    {
+      "contract": "202601",
+      "date": "2025-12-22",
+      "nightClose": 1465.0,
+      "nightVolume": 1643,
+      "prevPosDate": "2025-12-19",
+      "prevSettle": 1445.0,
+      "retPct": 1.384083044982698
+    },
+    {
+      "contract": "202601",
+      "date": "2025-12-23",
+      "nightClose": 1490.0,
+      "nightVolume": 844,
+      "prevPosDate": "2025-12-22",
+      "prevSettle": 1480.0,
+      "retPct": 0.6756756756756799
+    },
+    {
+      "contract": "202601",
+      "date": "2025-12-24",
+      "nightClose": 1510.0,
+      "nightVolume": 918,
+      "prevPosDate": "2025-12-23",
+      "prevSettle": 1500.0,
+      "retPct": 0.6666666666666599
+    },
+    {
+      "contract": "202601",
+      "date": "2025-12-26",
+      "nightClose": 1510.0,
+      "nightVolume": 225,
+      "prevPosDate": "2025-12-24",
+      "prevSettle": 1505.0,
+      "retPct": 0.33222591362125353
+    },
+    {
+      "contract": "202601",
+      "date": "2025-12-29",
+      "nightClose": 1525.0,
+      "nightVolume": 493,
+      "prevPosDate": "2025-12-26",
+      "prevSettle": 1520.0,
+      "retPct": 0.328947368421062
+    },
+    {
+      "contract": "202601",
+      "date": "2025-12-30",
+      "nightClose": 1525.0,
+      "nightVolume": 1308,
+      "prevPosDate": "2025-12-29",
+      "prevSettle": 1540.0,
+      "retPct": -0.9740259740259716
+    },
+    {
+      "contract": "202601",
+      "date": "2025-12-31",
+      "nightClose": 1535.0,
+      "nightVolume": 1119,
+      "prevPosDate": "2025-12-30",
+      "prevSettle": 1530.0,
+      "retPct": 0.32679738562091387
+    },
+    {
+      "contract": "202601",
+      "date": "2026-01-02",
+      "nightClose": 1565.0,
+      "nightVolume": 811,
+      "prevPosDate": "2025-12-31",
+      "prevSettle": 1560.0,
+      "retPct": 0.3205128205128194
+    },
+    {
+      "contract": "202601",
+      "date": "2026-01-05",
+      "nightClose": 1630.0,
+      "nightVolume": 1929,
+      "prevPosDate": "2026-01-02",
+      "prevSettle": 1595.0,
+      "retPct": 2.1943573667711602
+    },
+    {
+      "contract": "202601",
+      "date": "2026-01-06",
+      "nightClose": 1680.0,
+      "nightVolume": 1260,
+      "prevPosDate": "2026-01-05",
+      "prevSettle": 1690.0,
+      "retPct": -0.591715976331364
+    },
+    {
+      "contract": "202601",
+      "date": "2026-01-07",
+      "nightClose": 1705.0,
+      "nightVolume": 1598,
+      "prevPosDate": "2026-01-06",
+      "prevSettle": 1715.0,
+      "retPct": -0.5830903790087438
+    },
+    {
+      "contract": "202601",
+      "date": "2026-01-08",
+      "nightClose": 1665.0,
+      "nightVolume": 969,
+      "prevPosDate": "2026-01-07",
+      "prevSettle": 1680.0,
+      "retPct": -0.8928571428571397
+    },
+    {
+      "contract": "202601",
+      "date": "2026-01-09",
+      "nightClose": 1685.0,
+      "nightVolume": 1368,
+      "prevPosDate": "2026-01-08",
+      "prevSettle": 1685.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202601",
+      "date": "2026-01-12",
+      "nightClose": 1710.0,
+      "nightVolume": 1251,
+      "prevPosDate": "2026-01-09",
+      "prevSettle": 1690.0,
+      "retPct": 1.183431952662728
+    },
+    {
+      "contract": "202601",
+      "date": "2026-01-13",
+      "nightClose": 1730.0,
+      "nightVolume": 2063,
+      "prevPosDate": "2026-01-12",
+      "prevSettle": 1695.0,
+      "retPct": 2.0648967551622377
+    },
+    {
+      "contract": "202601",
+      "date": "2026-01-14",
+      "nightClose": 1725.0,
+      "nightVolume": 1524,
+      "prevPosDate": "2026-01-13",
+      "prevSettle": 1720.0,
+      "retPct": 0.29069767441860517
+    },
+    {
+      "contract": "202601",
+      "date": "2026-01-15",
+      "nightClose": 1700.0,
+      "nightVolume": 1993,
+      "prevPosDate": "2026-01-14",
+      "prevSettle": 1715.0,
+      "retPct": -0.8746355685131157
+    },
+    {
+      "contract": "202601",
+      "date": "2026-01-16",
+      "nightClose": 1740.0,
+      "nightVolume": 6195,
+      "prevPosDate": "2026-01-15",
+      "prevSettle": 1705.0,
+      "retPct": 2.052785923753664
+    },
+    {
+      "contract": "202601",
+      "date": "2026-01-19",
+      "nightClose": 1735.0,
+      "nightVolume": 1605,
+      "prevPosDate": "2026-01-16",
+      "prevSettle": 1740.0,
+      "retPct": -0.2873563218390829
+    },
+    {
+      "contract": "202601",
+      "date": "2026-01-20",
+      "nightClose": 1755.0,
+      "nightVolume": 504,
+      "prevPosDate": "2026-01-19",
+      "prevSettle": 1760.0,
+      "retPct": -0.28409090909090606
+    },
+    {
+      "contract": "202601",
+      "date": "2026-01-21",
+      "nightClose": 1730.0,
+      "nightVolume": 2266,
+      "prevPosDate": "2026-01-20",
+      "prevSettle": 1770.0,
+      "retPct": -2.259887005649719
+    },
+    {
+      "contract": "202602",
+      "date": "2026-01-22",
+      "nightClose": 1765.0,
+      "nightVolume": 3489,
+      "prevPosDate": "2026-01-21",
+      "prevSettle": 1755.0,
+      "retPct": 0.5698005698005604
+    },
+    {
+      "contract": "202602",
+      "date": "2026-01-23",
+      "nightClose": 1770.0,
+      "nightVolume": 1443,
+      "prevPosDate": "2026-01-22",
+      "prevSettle": 1765.0,
+      "retPct": 0.28328611898016387
+    },
+    {
+      "contract": "202602",
+      "date": "2026-01-26",
+      "nightClose": 1780.0,
+      "nightVolume": 1907,
+      "prevPosDate": "2026-01-23",
+      "prevSettle": 1780.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202602",
+      "date": "2026-01-27",
+      "nightClose": 1765.0,
+      "nightVolume": 871,
+      "prevPosDate": "2026-01-26",
+      "prevSettle": 1765.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202602",
+      "date": "2026-01-28",
+      "nightClose": 1800.0,
+      "nightVolume": 1421,
+      "prevPosDate": "2026-01-27",
+      "prevSettle": 1790.0,
+      "retPct": 0.5586592178770999
+    },
+    {
+      "contract": "202602",
+      "date": "2026-01-29",
+      "nightClose": 1840.0,
+      "nightVolume": 2684,
+      "prevPosDate": "2026-01-28",
+      "prevSettle": 1825.0,
+      "retPct": 0.8219178082191858
+    },
+    {
+      "contract": "202602",
+      "date": "2026-01-30",
+      "nightClose": 1800.0,
+      "nightVolume": 3249,
+      "prevPosDate": "2026-01-29",
+      "prevSettle": 1815.0,
+      "retPct": -0.8264462809917328
+    },
+    {
+      "contract": "202602",
+      "date": "2026-02-02",
+      "nightClose": 1765.0,
+      "nightVolume": 1825,
+      "prevPosDate": "2026-01-30",
+      "prevSettle": 1785.0,
+      "retPct": -1.1204481792717047
+    },
+    {
+      "contract": "202602",
+      "date": "2026-02-03",
+      "nightClose": 1795.0,
+      "nightVolume": 1681,
+      "prevPosDate": "2026-02-02",
+      "prevSettle": 1765.0,
+      "retPct": 1.6997167138810276
+    },
+    {
+      "contract": "202602",
+      "date": "2026-02-04",
+      "nightClose": 1790.0,
+      "nightVolume": 1467,
+      "prevPosDate": "2026-02-03",
+      "prevSettle": 1800.0,
+      "retPct": -0.5555555555555536
+    },
+    {
+      "contract": "202602",
+      "date": "2026-02-05",
+      "nightClose": 1765.0,
+      "nightVolume": 3048,
+      "prevPosDate": "2026-02-04",
+      "prevSettle": 1790.0,
+      "retPct": -1.3966480446927387
+    },
+    {
+      "contract": "202602",
+      "date": "2026-02-06",
+      "nightClose": 1765.0,
+      "nightVolume": 3248,
+      "prevPosDate": "2026-02-05",
+      "prevSettle": 1765.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202602",
+      "date": "2026-02-09",
+      "nightClose": 1835.0,
+      "nightVolume": 2490,
+      "prevPosDate": "2026-02-06",
+      "prevSettle": 1780.0,
+      "retPct": 3.08988764044944
+    },
+    {
+      "contract": "202602",
+      "date": "2026-02-10",
+      "nightClose": 1845.0,
+      "nightVolume": 1156,
+      "prevPosDate": "2026-02-09",
+      "prevSettle": 1825.0,
+      "retPct": 1.0958904109588996
+    },
+    {
+      "contract": "202602",
+      "date": "2026-02-11",
+      "nightClose": 1890.0,
+      "nightVolume": 2139,
+      "prevPosDate": "2026-02-10",
+      "prevSettle": 1890.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202602",
+      "date": "2026-02-23",
+      "nightClose": 1935.0,
+      "nightVolume": 1384,
+      "prevPosDate": "2026-02-11",
+      "prevSettle": 1915.0,
+      "retPct": 1.0443864229765065
+    },
+    {
+      "contract": "202603",
+      "date": "2026-02-24",
+      "nightClose": 1925.0,
+      "nightVolume": 1881,
+      "prevPosDate": "2026-02-23",
+      "prevSettle": 1915.0,
+      "retPct": 0.5221932114882533
+    },
+    {
+      "contract": "202603",
+      "date": "2026-02-25",
+      "nightClose": 2015.0,
+      "nightVolume": 1985,
+      "prevPosDate": "2026-02-24",
+      "prevSettle": 1975.0,
+      "retPct": 2.0253164556962133
+    },
+    {
+      "contract": "202603",
+      "date": "2026-02-26",
+      "nightClose": 2030.0,
+      "nightVolume": 1433,
+      "prevPosDate": "2026-02-25",
+      "prevSettle": 2020.0,
+      "retPct": 0.4950495049504955
+    },
+    {
+      "contract": "202603",
+      "date": "2026-03-02",
+      "nightClose": 1980.0,
+      "nightVolume": 3328,
+      "prevPosDate": "2026-02-26",
+      "prevSettle": 2010.0,
+      "retPct": -1.4925373134328401
+    },
+    {
+      "contract": "202603",
+      "date": "2026-03-03",
+      "nightClose": 1975.0,
+      "nightVolume": 2437,
+      "prevPosDate": "2026-03-02",
+      "prevSettle": 1985.0,
+      "retPct": -0.5037783375314908
+    },
+    {
+      "contract": "202603",
+      "date": "2026-03-04",
+      "nightClose": 1890.0,
+      "nightVolume": 4501,
+      "prevPosDate": "2026-03-03",
+      "prevSettle": 1940.0,
+      "retPct": -2.577319587628868
+    },
+    {
+      "contract": "202603",
+      "date": "2026-03-05",
+      "nightClose": 1935.0,
+      "nightVolume": 3628,
+      "prevPosDate": "2026-03-04",
+      "prevSettle": 1885.0,
+      "retPct": 2.652519893899208
+    },
+    {
+      "contract": "202603",
+      "date": "2026-03-06",
+      "nightClose": 1890.0,
+      "nightVolume": 2716,
+      "prevPosDate": "2026-03-05",
+      "prevSettle": 1910.0,
+      "retPct": -1.0471204188481686
+    },
+    {
+      "contract": "202603",
+      "date": "2026-03-09",
+      "nightClose": 1835.0,
+      "nightVolume": 4216,
+      "prevPosDate": "2026-03-06",
+      "prevSettle": 1900.0,
+      "retPct": -3.421052631578947
+    },
+    {
+      "contract": "202603",
+      "date": "2026-03-10",
+      "nightClose": 1890.0,
+      "nightVolume": 3484,
+      "prevPosDate": "2026-03-09",
+      "prevSettle": 1810.0,
+      "retPct": 4.419889502762442
+    },
+    {
+      "contract": "202603",
+      "date": "2026-03-11",
+      "nightClose": 1875.0,
+      "nightVolume": 2788,
+      "prevPosDate": "2026-03-10",
+      "prevSettle": 1850.0,
+      "retPct": 1.3513513513513598
+    },
+    {
+      "contract": "202603",
+      "date": "2026-03-12",
+      "nightClose": 1920.0,
+      "nightVolume": 2559,
+      "prevPosDate": "2026-03-11",
+      "prevSettle": 1945.0,
+      "retPct": -1.285347043701801
+    },
+    {
+      "contract": "202603",
+      "date": "2026-03-13",
+      "nightClose": 1830.0,
+      "nightVolume": 2456,
+      "prevPosDate": "2026-03-12",
+      "prevSettle": 1890.0,
+      "retPct": -3.1746031746031744
+    },
+    {
+      "contract": "202603",
+      "date": "2026-03-16",
+      "nightClose": 1850.0,
+      "nightVolume": 2744,
+      "prevPosDate": "2026-03-13",
+      "prevSettle": 1870.0,
+      "retPct": -1.0695187165775444
+    },
+    {
+      "contract": "202603",
+      "date": "2026-03-17",
+      "nightClose": 1875.0,
+      "nightVolume": 1520,
+      "prevPosDate": "2026-03-16",
+      "prevSettle": 1855.0,
+      "retPct": 1.0781671159029615
+    },
+    {
+      "contract": "202603",
+      "date": "2026-03-18",
+      "nightClose": 1890.0,
+      "nightVolume": 1197,
+      "prevPosDate": "2026-03-17",
+      "prevSettle": 1875.0,
+      "retPct": 0.8000000000000007
+    },
+    {
+      "contract": "202604",
+      "date": "2026-03-19",
+      "nightClose": 1890.0,
+      "nightVolume": 2366,
+      "prevPosDate": "2026-03-18",
+      "prevSettle": 1920.0,
+      "retPct": -1.5625
+    },
+    {
+      "contract": "202604",
+      "date": "2026-03-20",
+      "nightClose": 1865.0,
+      "nightVolume": 1973,
+      "prevPosDate": "2026-03-19",
+      "prevSettle": 1850.0,
+      "retPct": 0.8108108108108025
+    },
+    {
+      "contract": "202604",
+      "date": "2026-03-23",
+      "nightClose": 1815.0,
+      "nightVolume": 2386,
+      "prevPosDate": "2026-03-20",
+      "prevSettle": 1850.0,
+      "retPct": -1.8918918918918948
+    },
+    {
+      "contract": "202604",
+      "date": "2026-03-24",
+      "nightClose": 1865.0,
+      "nightVolume": 5857,
+      "prevPosDate": "2026-03-23",
+      "prevSettle": 1810.0,
+      "retPct": 3.038674033149169
+    },
+    {
+      "contract": "202604",
+      "date": "2026-03-25",
+      "nightClose": 1865.0,
+      "nightVolume": 3011,
+      "prevPosDate": "2026-03-24",
+      "prevSettle": 1825.0,
+      "retPct": 2.191780821917799
+    },
+    {
+      "contract": "202604",
+      "date": "2026-03-26",
+      "nightClose": 1875.0,
+      "nightVolume": 2423,
+      "prevPosDate": "2026-03-25",
+      "prevSettle": 1860.0,
+      "retPct": 0.8064516129032251
+    },
+    {
+      "contract": "202604",
+      "date": "2026-03-27",
+      "nightClose": 1815.0,
+      "nightVolume": 1408,
+      "prevPosDate": "2026-03-26",
+      "prevSettle": 1850.0,
+      "retPct": -1.8918918918918948
+    },
+    {
+      "contract": "202604",
+      "date": "2026-03-30",
+      "nightClose": 1785.0,
+      "nightVolume": 2111,
+      "prevPosDate": "2026-03-27",
+      "prevSettle": 1825.0,
+      "retPct": -2.1917808219178103
+    },
+    {
+      "contract": "202604",
+      "date": "2026-03-31",
+      "nightClose": 1765.0,
+      "nightVolume": 1809,
+      "prevPosDate": "2026-03-30",
+      "prevSettle": 1785.0,
+      "retPct": -1.1204481792717047
+    },
+    {
+      "contract": "202604",
+      "date": "2026-04-01",
+      "nightClose": 1845.0,
+      "nightVolume": 2932,
+      "prevPosDate": "2026-03-31",
+      "prevSettle": 1775.0,
+      "retPct": 3.9436619718309807
+    },
+    {
+      "contract": "202604",
+      "date": "2026-04-02",
+      "nightClose": 1875.0,
+      "nightVolume": 2673,
+      "prevPosDate": "2026-04-01",
+      "prevSettle": 1865.0,
+      "retPct": 0.536193029490617
+    },
+    {
+      "contract": "202604",
+      "date": "2026-04-07",
+      "nightClose": 1830.0,
+      "nightVolume": 1820,
+      "prevPosDate": "2026-04-02",
+      "prevSettle": 1815.0,
+      "retPct": 0.8264462809917328
+    },
+    {
+      "contract": "202604",
+      "date": "2026-04-08",
+      "nightClose": 1870.0,
+      "nightVolume": 1993,
+      "prevPosDate": "2026-04-07",
+      "prevSettle": 1860.0,
+      "retPct": 0.5376344086021501
+    },
+    {
+      "contract": "202604",
+      "date": "2026-04-09",
+      "nightClose": 1975.0,
+      "nightVolume": 2691,
+      "prevPosDate": "2026-04-08",
+      "prevSettle": 1960.0,
+      "retPct": 0.7653061224489832
+    },
+    {
+      "contract": "202604",
+      "date": "2026-04-10",
+      "nightClose": 1975.0,
+      "nightVolume": 1603,
+      "prevPosDate": "2026-04-09",
+      "prevSettle": 1960.0,
+      "retPct": 0.7653061224489832
+    },
+    {
+      "contract": "202604",
+      "date": "2026-04-13",
+      "nightClose": 2000.0,
+      "nightVolume": 1534,
+      "prevPosDate": "2026-04-10",
+      "prevSettle": 2010.0,
+      "retPct": -0.497512437810943
+    },
+    {
+      "contract": "202604",
+      "date": "2026-04-14",
+      "nightClose": 2015.0,
+      "nightVolume": 1372,
+      "prevPosDate": "2026-04-13",
+      "prevSettle": 1990.0,
+      "retPct": 1.2562814070351758
+    },
+    {
+      "contract": "202604",
+      "date": "2026-04-15",
+      "nightClose": 2070.0,
+      "nightVolume": 1420,
+      "prevPosDate": "2026-04-14",
+      "prevSettle": 2055.0,
+      "retPct": 0.7299270072992803
+    },
+    {
+      "contract": "202605",
+      "date": "2026-04-16",
+      "nightClose": 2100.0,
+      "nightVolume": 1874,
+      "prevPosDate": "2026-04-15",
+      "prevSettle": 2095.0,
+      "retPct": 0.23866348448686736
+    },
+    {
+      "contract": "202605",
+      "date": "2026-04-17",
+      "nightClose": 2060.0,
+      "nightVolume": 4236,
+      "prevPosDate": "2026-04-16",
+      "prevSettle": 2115.0,
+      "retPct": -2.6004728132387744
+    },
+    {
+      "contract": "202605",
+      "date": "2026-04-20",
+      "nightClose": 2075.0,
+      "nightVolume": 3114,
+      "prevPosDate": "2026-04-17",
+      "prevSettle": 2045.0,
+      "retPct": 1.4669926650366705
+    },
+    {
+      "contract": "202605",
+      "date": "2026-04-21",
+      "nightClose": 2055.0,
+      "nightVolume": 975,
+      "prevPosDate": "2026-04-20",
+      "prevSettle": 2045.0,
+      "retPct": 0.4889975550122161
+    },
+    {
+      "contract": "202605",
+      "date": "2026-04-22",
+      "nightClose": 2065.0,
+      "nightVolume": 1227,
+      "prevPosDate": "2026-04-21",
+      "prevSettle": 2070.0,
+      "retPct": -0.24154589371980784
+    },
+    {
+      "contract": "202605",
+      "date": "2026-04-23",
+      "nightClose": 2105.0,
+      "nightVolume": 1977,
+      "prevPosDate": "2026-04-22",
+      "prevSettle": 2060.0,
+      "retPct": 2.184466019417486
+    },
+    {
+      "contract": "202605",
+      "date": "2026-04-24",
+      "nightClose": 2105.0,
+      "nightVolume": 3223,
+      "prevPosDate": "2026-04-23",
+      "prevSettle": 2080.0,
+      "retPct": 1.2019230769230838
+    },
+    {
+      "contract": "202605",
+      "date": "2026-04-27",
+      "nightClose": 2260.0,
+      "nightVolume": 3725,
+      "prevPosDate": "2026-04-24",
+      "prevSettle": 2205.0,
+      "retPct": 2.4943310657596474
+    },
+    {
+      "contract": "202605",
+      "date": "2026-04-28",
+      "nightClose": 2295.0,
+      "nightVolume": 2432,
+      "prevPosDate": "2026-04-27",
+      "prevSettle": 2290.0,
+      "retPct": 0.21834061135370675
+    },
+    {
+      "contract": "202605",
+      "date": "2026-04-29",
+      "nightClose": 2220.0,
+      "nightVolume": 3256,
+      "prevPosDate": "2026-04-28",
+      "prevSettle": 2235.0,
+      "retPct": -0.6711409395973145
+    },
+    {
+      "contract": "202605",
+      "date": "2026-04-30",
+      "nightClose": 2190.0,
+      "nightVolume": 1971,
+      "prevPosDate": "2026-04-29",
+      "prevSettle": 2195.0,
+      "retPct": -0.2277904328018221
+    },
+    {
+      "contract": "202605",
+      "date": "2026-05-04",
+      "nightClose": 2200.0,
+      "nightVolume": 2196,
+      "prevPosDate": "2026-04-30",
+      "prevSettle": 2160.0,
+      "retPct": 1.85185185185186
+    },
+    {
+      "contract": "202605",
+      "date": "2026-05-05",
+      "nightClose": 2275.0,
+      "nightVolume": 2396,
+      "prevPosDate": "2026-05-04",
+      "prevSettle": 2300.0,
+      "retPct": -1.0869565217391353
+    },
+    {
+      "contract": "202605",
+      "date": "2026-05-06",
+      "nightClose": 2270.0,
+      "nightVolume": 2290,
+      "prevPosDate": "2026-05-05",
+      "prevSettle": 2265.0,
+      "retPct": 0.22075055187638082
+    },
+    {
+      "contract": "202605",
+      "date": "2026-05-07",
+      "nightClose": 2335.0,
+      "nightVolume": 3266,
+      "prevPosDate": "2026-05-06",
+      "prevSettle": 2260.0,
+      "retPct": 3.31858407079646
+    },
+    {
+      "contract": "202605",
+      "date": "2026-05-08",
+      "nightClose": 2320.0,
+      "nightVolume": 2011,
+      "prevPosDate": "2026-05-07",
+      "prevSettle": 2330.0,
+      "retPct": -0.42918454935622075
+    },
+    {
+      "contract": "202605",
+      "date": "2026-05-11",
+      "nightClose": 2295.0,
+      "nightVolume": 2037,
+      "prevPosDate": "2026-05-08",
+      "prevSettle": 2300.0,
+      "retPct": -0.21739130434782483
+    },
+    {
+      "contract": "202605",
+      "date": "2026-05-12",
+      "nightClose": 2260.0,
+      "nightVolume": 1401,
+      "prevPosDate": "2026-05-11",
+      "prevSettle": 2250.0,
+      "retPct": 0.4444444444444473
+    },
+    {
+      "contract": "202605",
+      "date": "2026-05-13",
+      "nightClose": 2200.0,
+      "nightVolume": 4393,
+      "prevPosDate": "2026-05-12",
+      "prevSettle": 2250.0,
+      "retPct": -2.2222222222222254
+    },
+    {
+      "contract": "202605",
+      "date": "2026-05-14",
+      "nightClose": 2235.0,
+      "nightVolume": 2054,
+      "prevPosDate": "2026-05-13",
+      "prevSettle": 2225.0,
+      "retPct": 0.44943820224718767
+    },
+    {
+      "contract": "202605",
+      "date": "2026-05-15",
+      "nightClose": 2310.0,
+      "nightVolume": 2507,
+      "prevPosDate": "2026-05-14",
+      "prevSettle": 2265.0,
+      "retPct": 1.9867549668874274
+    },
+    {
+      "contract": "202605",
+      "date": "2026-05-18",
+      "nightClose": 2235.0,
+      "nightVolume": 1394,
+      "prevPosDate": "2026-05-15",
+      "prevSettle": 2255.0,
+      "retPct": -0.8869179600886956
+    },
+    {
+      "contract": "202605",
+      "date": "2026-05-19",
+      "nightClose": 2235.0,
+      "nightVolume": 2591,
+      "prevPosDate": "2026-05-18",
+      "prevSettle": 2240.0,
+      "retPct": -0.22321428571429047
+    },
+    {
+      "contract": "202605",
+      "date": "2026-05-20",
+      "nightClose": 2190.0,
+      "nightVolume": 1503,
+      "prevPosDate": "2026-05-19",
+      "prevSettle": 2210.0,
+      "retPct": -0.9049773755656076
+    },
+    {
+      "contract": "202606",
+      "date": "2026-05-21",
+      "nightClose": 2260.0,
+      "nightVolume": 1644,
+      "prevPosDate": "2026-05-20",
+      "prevSettle": 2210.0,
+      "retPct": 2.262443438914019
+    },
+    {
+      "contract": "202606",
+      "date": "2026-05-22",
+      "nightClose": 2270.0,
+      "nightVolume": 1536,
+      "prevPosDate": "2026-05-21",
+      "prevSettle": 2250.0,
+      "retPct": 0.8888888888888946
+    },
+    {
+      "contract": "202606",
+      "date": "2026-05-25",
+      "nightClose": 2275.0,
+      "nightVolume": 1037,
+      "prevPosDate": "2026-05-22",
+      "prevSettle": 2275.0,
+      "retPct": 0.0
+    },
+    {
+      "contract": "202606",
+      "date": "2026-05-26",
+      "nightClose": 2360.0,
+      "nightVolume": 1060,
+      "prevPosDate": "2026-05-25",
+      "prevSettle": 2335.0,
+      "retPct": 1.0706638115631772
+    },
+    {
+      "contract": "202606",
+      "date": "2026-05-27",
+      "nightClose": 2325.0,
+      "nightVolume": 2132,
+      "prevPosDate": "2026-05-26",
+      "prevSettle": 2295.0,
+      "retPct": 1.3071895424836555
+    },
+    {
+      "contract": "202606",
+      "date": "2026-05-28",
+      "nightClose": 2400.0,
+      "nightVolume": 6861,
+      "prevPosDate": "2026-05-27",
+      "prevSettle": 2325.0,
+      "retPct": 3.2258064516129004
+    },
+    {
+      "contract": "202606",
+      "date": "2026-05-29",
+      "nightClose": 2360.0,
+      "nightVolume": 3240,
+      "prevPosDate": "2026-05-28",
+      "prevSettle": 2310.0,
+      "retPct": 2.164502164502169
+    },
+    {
+      "contract": "202606",
+      "date": "2026-06-01",
+      "nightClose": 2390.0,
+      "nightVolume": 3298,
+      "prevPosDate": "2026-05-29",
+      "prevSettle": 2385.0,
+      "retPct": 0.20964360587001352
+    },
+    {
+      "contract": "202606",
+      "date": "2026-06-02",
+      "nightClose": 2435.0,
+      "nightVolume": 3717,
+      "prevPosDate": "2026-06-01",
+      "prevSettle": 2405.0,
+      "retPct": 1.2474012474012364
+    },
+    {
+      "contract": "202606",
+      "date": "2026-06-03",
+      "nightClose": 2445.0,
+      "nightVolume": 2322,
+      "prevPosDate": "2026-06-02",
+      "prevSettle": 2410.0,
+      "retPct": 1.4522821576763434
+    },
+    {
+      "contract": "202606",
+      "date": "2026-06-04",
+      "nightClose": 2435.0,
+      "nightVolume": 2340,
+      "prevPosDate": "2026-06-03",
+      "prevSettle": 2455.0,
+      "retPct": -0.8146639511201648
+    },
+    {
+      "contract": "202606",
+      "date": "2026-06-05",
+      "nightClose": 2425.0,
+      "nightVolume": 3338,
+      "prevPosDate": "2026-06-04",
+      "prevSettle": 2410.0,
+      "retPct": 0.6224066390041472
+    },
+    {
+      "contract": "202606",
+      "date": "2026-06-08",
+      "nightClose": 2225.0,
+      "nightVolume": 5882,
+      "prevPosDate": "2026-06-05",
+      "prevSettle": 2370.0,
+      "retPct": -6.118143459915615
+    },
+    {
+      "contract": "202606",
+      "date": "2026-06-09",
+      "nightClose": 2330.0,
+      "nightVolume": 3747,
+      "prevPosDate": "2026-06-08",
+      "prevSettle": 2295.0,
+      "retPct": 1.5250544662309462
+    },
+    {
+      "contract": "202606",
+      "date": "2026-06-10",
+      "nightClose": 2295.0,
+      "nightVolume": 6093,
+      "prevPosDate": "2026-06-09",
+      "prevSettle": 2320.0,
+      "retPct": -1.0775862068965525
+    },
+    {
+      "contract": "202606",
+      "date": "2026-06-11",
+      "nightClose": 2230.0,
+      "nightVolume": 3025,
+      "prevPosDate": "2026-06-10",
+      "prevSettle": 2265.0,
+      "retPct": -1.5452538631346546
+    },
+    {
+      "contract": "202606",
+      "date": "2026-06-12",
+      "nightClose": 2300.0,
+      "nightVolume": 3197,
+      "prevPosDate": "2026-06-11",
+      "prevSettle": 2260.0,
+      "retPct": 1.7699115044247815
+    },
+    {
+      "contract": "202606",
+      "date": "2026-06-15",
+      "nightClose": 2325.0,
+      "nightVolume": 1797,
+      "prevPosDate": "2026-06-12",
+      "prevSettle": 2310.0,
+      "retPct": 0.6493506493506551
+    },
+    {
+      "contract": "202606",
+      "date": "2026-06-16",
+      "nightClose": 2410.0,
+      "nightVolume": 1470,
+      "prevPosDate": "2026-06-15",
+      "prevSettle": 2375.0,
+      "retPct": 1.473684210526316
+    },
+    {
+      "contract": "202606",
+      "date": "2026-06-17",
+      "nightClose": 2365.0,
+      "nightVolume": 1694,
+      "prevPosDate": "2026-06-16",
+      "prevSettle": 2390.0,
+      "retPct": -1.0460251046025104
+    },
+    {
+      "contract": "202607",
+      "date": "2026-06-18",
+      "nightClose": 2420.0,
+      "nightVolume": 3293,
+      "prevPosDate": "2026-06-17",
+      "prevSettle": 2410.0,
+      "retPct": 0.4149377593360981
+    },
+    {
+      "contract": "202607",
+      "date": "2026-06-22",
+      "nightClose": 2500.0,
+      "nightVolume": 2632,
+      "prevPosDate": "2026-06-18",
+      "prevSettle": 2440.0,
+      "retPct": 2.4590163934426146
+    },
+    {
+      "contract": "202607",
+      "date": "2026-06-23",
+      "nightClose": 2605.0,
+      "nightVolume": 2816,
+      "prevPosDate": "2026-06-22",
+      "prevSettle": 2570.0,
+      "retPct": 1.3618677042801508
+    },
+    {
+      "contract": "202607",
+      "date": "2026-06-24",
+      "nightClose": 2455.0,
+      "nightVolume": 4706,
+      "prevPosDate": "2026-06-23",
+      "prevSettle": 2520.0,
+      "retPct": -2.5793650793650813
+    },
+    {
+      "contract": "202607",
+      "date": "2026-06-25",
+      "nightClose": 2445.0,
+      "nightVolume": 3784,
+      "prevPosDate": "2026-06-24",
+      "prevSettle": 2430.0,
+      "retPct": 0.6172839506172867
+    },
+    {
+      "contract": "202607",
+      "date": "2026-06-26",
+      "nightClose": 2380.0,
+      "nightVolume": 3463,
+      "prevPosDate": "2026-06-25",
+      "prevSettle": 2425.0,
+      "retPct": -1.855670103092788
+    },
+    {
+      "contract": "202607",
+      "date": "2026-06-29",
+      "nightClose": 2385.0,
+      "nightVolume": 2141,
+      "prevPosDate": "2026-06-26",
+      "prevSettle": 2340.0,
+      "retPct": 1.9230769230769162
+    },
+    {
+      "contract": "202607",
+      "date": "2026-06-30",
+      "nightClose": 2465.0,
+      "nightVolume": 3047,
+      "prevPosDate": "2026-06-29",
+      "prevSettle": 2400.0,
+      "retPct": 2.708333333333335
+    },
+    {
+      "contract": "202607",
+      "date": "2026-07-01",
+      "nightClose": 2515.0,
+      "nightVolume": 2469,
+      "prevPosDate": "2026-06-30",
+      "prevSettle": 2460.0,
+      "retPct": 2.2357723577235866
+    },
+    {
+      "contract": "202607",
+      "date": "2026-07-02",
+      "nightClose": 2475.0,
+      "nightVolume": 3807,
+      "prevPosDate": "2026-07-01",
+      "prevSettle": 2520.0,
+      "retPct": -1.7857142857142905
+    },
+    {
+      "contract": "202607",
+      "date": "2026-07-03",
+      "nightClose": 2425.0,
+      "nightVolume": 4422,
+      "prevPosDate": "2026-07-02",
+      "prevSettle": 2480.0,
+      "retPct": -2.2177419354838745
+    },
+    {
+      "contract": "202607",
+      "date": "2026-07-06",
+      "nightClose": 2480.0,
+      "nightVolume": 776,
+      "prevPosDate": "2026-07-03",
+      "prevSettle": 2465.0,
+      "retPct": 0.6085192697768749
+    },
+    {
+      "contract": "202607",
+      "date": "2026-07-07",
+      "nightClose": 2505.0,
+      "nightVolume": 1804,
+      "prevPosDate": "2026-07-06",
+      "prevSettle": 2480.0,
+      "retPct": 1.0080645161290258
+    },
+    {
+      "contract": "202607",
+      "date": "2026-07-08",
+      "nightClose": 2432.0,
+      "nightVolume": 2342,
+      "prevPosDate": "2026-07-07",
+      "prevSettle": 2450.0,
+      "retPct": -0.7346938775510181
+    },
+    {
+      "contract": "202607",
+      "date": "2026-07-09",
+      "nightClose": 2462.0,
+      "nightVolume": 2565,
+      "prevPosDate": "2026-07-08",
+      "prevSettle": 2465.0,
+      "retPct": -0.12170385395537942
+    },
+    {
+      "contract": "202607",
+      "date": "2026-07-13",
+      "nightClose": 2455.0,
+      "nightVolume": 3012,
+      "prevPosDate": "2026-07-09",
+      "prevSettle": 2434.0,
+      "retPct": 0.8627773212818379
+    },
+    {
+      "contract": "202607",
+      "date": "2026-07-14",
+      "nightClose": 2426.0,
+      "nightVolume": 2388,
+      "prevPosDate": "2026-07-13",
+      "prevSettle": 2457.0,
+      "retPct": -1.2617012617012646
+    },
+    {
+      "contract": "202607",
+      "date": "2026-07-15",
+      "nightClose": 2418.0,
+      "nightVolume": 3207,
+      "prevPosDate": "2026-07-14",
+      "prevSettle": 2422.0,
+      "retPct": -0.16515276630884035
+    },
+    {
+      "contract": "202608",
+      "date": "2026-07-16",
+      "nightClose": 2466.0,
+      "nightVolume": 2976,
+      "prevPosDate": "2026-07-15",
+      "prevSettle": 2468.0,
+      "retPct": -0.08103727714748876
+    },
+    {
+      "contract": "202608",
+      "date": "2026-07-17",
+      "nightClose": 2406.0,
+      "nightVolume": 4946,
+      "prevPosDate": "2026-07-16",
+      "prevSettle": 2457.0,
+      "retPct": -2.0757020757020794
+    },
+    {
+      "contract": "202608",
+      "date": "2026-07-20",
+      "nightClose": 2322.0,
+      "nightVolume": 3085,
+      "prevPosDate": "2026-07-17",
+      "prevSettle": 2277.0,
+      "retPct": 1.976284584980248
+    },
+    {
+      "contract": "202608",
+      "date": "2026-07-21",
+      "nightClose": 2363.0,
+      "nightVolume": 1438,
+      "prevPosDate": "2026-07-20",
+      "prevSettle": 2329.0,
+      "retPct": 1.4598540145985384
+    },
+    {
+      "contract": "202608",
+      "date": "2026-07-22",
+      "nightClose": 2444.0,
+      "nightVolume": 1839,
+      "prevPosDate": "2026-07-21",
+      "prevSettle": 2420.0,
+      "retPct": 0.9917355371900749
+    },
+    {
+      "contract": "202608",
+      "date": "2026-07-23",
+      "nightClose": 2420.0,
+      "nightVolume": 1462,
+      "prevPosDate": "2026-07-22",
+      "prevSettle": 2404.0,
+      "retPct": 0.6655574043261225
+    },
+    {
+      "contract": "202608",
+      "date": "2026-07-24",
+      "nightClose": 2390.0,
+      "nightVolume": 1901,
+      "prevPosDate": "2026-07-23",
+      "prevSettle": 2413.0,
+      "retPct": -0.9531703273932823
+    },
+    {
+      "contract": "202608",
+      "date": "2026-07-27",
+      "nightClose": 2335.0,
+      "nightVolume": 2255,
+      "prevPosDate": "2026-07-24",
+      "prevSettle": 2360.0,
+      "retPct": -1.0593220338983023
+    },
+    {
+      "contract": "202608",
+      "date": "2026-07-28",
+      "nightClose": 2320.0,
+      "nightVolume": 2691,
+      "prevPosDate": "2026-07-27",
+      "prevSettle": 2363.0,
+      "retPct": -1.8197206940330113
+    },
+    {
+      "contract": "202608",
+      "date": "2026-07-29",
+      "nightClose": 2285.0,
+      "nightVolume": 2870,
+      "prevPosDate": "2026-07-28",
+      "prevSettle": 2274.0,
+      "retPct": 0.4837291116974507
+    },
+    {
+      "contract": "202608",
+      "date": "2026-07-30",
+      "nightClose": 2185.0,
+      "nightVolume": 2762,
+      "prevPosDate": "2026-07-29",
+      "prevSettle": 2216.0,
+      "retPct": -1.398916967509023
+    },
+    {
+      "contract": "202608",
+      "date": "2026-07-31",
+      "nightClose": 2302.0,
+      "nightVolume": 2768,
+      "prevPosDate": "2026-07-30",
+      "prevSettle": 2214.0,
+      "retPct": 3.974706413730811
+    },
+    {
+      "contract": "202608",
+      "date": "2026-08-03",
+      "nightClose": 2361.0,
+      "nightVolume": 4783,
+      "prevPosDate": "2026-07-31",
+      "prevSettle": 2435.0,
+      "retPct": -3.039014373716631
+    },
+    {
+      "contract": "202608",
+      "date": "2026-08-04",
+      "nightClose": 2343.0,
+      "nightVolume": 2384,
+      "prevPosDate": "2026-08-03",
+      "prevSettle": 2367.0,
+      "retPct": -1.0139416983523497
+    },
+    {
+      "contract": "202608",
+      "date": "2026-08-05",
+      "nightClose": 2378.0,
+      "nightVolume": 2661,
+      "prevPosDate": "2026-08-04",
+      "prevSettle": 2328.0,
+      "retPct": 2.1477663230240474
+    },
+    {
+      "contract": "202608",
+      "date": "2026-08-06",
+      "nightClose": 2382.0,
+      "nightVolume": 2243,
+      "prevPosDate": "2026-08-05",
+      "prevSettle": 2399.0,
+      "retPct": -0.7086285952480176
+    },
+    {
+      "contract": "202608",
+      "date": "2026-08-07",
+      "nightClose": 2379.0,
+      "nightVolume": 1568,
+      "prevPosDate": "2026-08-06",
+      "prevSettle": 2365.0,
+      "retPct": 0.5919661733615245
+    },
+    {
+      "contract": "202608",
+      "date": "2026-08-10",
+      "nightClose": 2406.0,
+      "nightVolume": 2535,
+      "prevPosDate": "2026-08-07",
+      "prevSettle": 2373.0,
+      "retPct": 1.3906447534766109
+    },
+    {
+      "contract": "202608",
+      "date": "2026-08-11",
+      "nightClose": 2384.0,
+      "nightVolume": 1226,
+      "prevPosDate": "2026-08-10",
+      "prevSettle": 2387.0,
+      "retPct": -0.12568077084206264
+    },
+    {
+      "contract": "202608",
+      "date": "2026-08-12",
+      "nightClose": 2403.0,
+      "nightVolume": 1465,
+      "prevPosDate": "2026-08-11",
+      "prevSettle": 2397.0,
+      "retPct": 0.25031289111390187
+    },
+    {
+      "contract": "202608",
+      "date": "2026-08-13",
+      "nightClose": 2439.0,
+      "nightVolume": 1790,
+      "prevPosDate": "2026-08-12",
+      "prevSettle": 2413.0,
+      "retPct": 1.077496891835894
+    },
+    {
+      "contract": "202608",
+      "date": "2026-08-14",
+      "nightClose": 2439.0,
+      "nightVolume": 1250,
+      "prevPosDate": "2026-08-13",
+      "prevSettle": 2428.0,
+      "retPct": 0.4530477759472795
+    },
+    {
+      "contract": "202608",
+      "date": "2026-08-17",
+      "nightClose": 2393.0,
+      "nightVolume": 542,
+      "prevPosDate": "2026-08-14",
+      "prevSettle": 2398.0,
+      "retPct": -0.208507089241039
+    },
+    {
+      "contract": "202608",
+      "date": "2026-08-18",
+      "nightClose": 2401.0,
+      "nightVolume": 1118,
+      "prevPosDate": "2026-08-17",
+      "prevSettle": 2403.0,
+      "retPct": -0.08322929671243928
+    },
+    {
+      "contract": "202608",
+      "date": "2026-08-19",
+      "nightClose": 2342.0,
+      "nightVolume": 1058,
+      "prevPosDate": "2026-08-18",
+      "prevSettle": 2376.0,
+      "retPct": -1.4309764309764272
+    },
+    {
+      "contract": "202609",
+      "date": "2026-08-20",
+      "nightClose": 2357.0,
+      "nightVolume": 1767,
+      "prevPosDate": "2026-08-19",
+      "prevSettle": 2344.0,
+      "retPct": 0.5546075085324231
+    },
+    {
+      "contract": "202609",
+      "date": "2026-08-21",
+      "nightClose": 2373.0,
+      "nightVolume": 1593,
+      "prevPosDate": "2026-08-20",
+      "prevSettle": 2376.0,
+      "retPct": -0.12626262626262985
+    },
+    {
+      "contract": "202609",
+      "date": "2026-08-24",
+      "nightClose": 2413.0,
+      "nightVolume": 1621,
+      "prevPosDate": "2026-08-21",
+      "prevSettle": 2409.0,
+      "retPct": 0.16604400166044808
+    },
+    {
+      "contract": "202609",
+      "date": "2026-08-25",
+      "nightClose": 2382.0,
+      "nightVolume": 1342,
+      "prevPosDate": "2026-08-24",
+      "prevSettle": 2385.0,
+      "retPct": -0.12578616352201255
+    },
+    {
+      "contract": "202609",
+      "date": "2026-08-26",
+      "nightClose": 2408.0,
+      "nightVolume": 1115,
+      "prevPosDate": "2026-08-25",
+      "prevSettle": 2399.0,
+      "retPct": 0.37515631513129755
+    },
+    {
+      "contract": "202609",
+      "date": "2026-08-27",
+      "nightClose": 2418.0,
+      "nightVolume": 986,
+      "prevPosDate": "2026-08-26",
+      "prevSettle": 2424.0,
+      "retPct": -0.24752475247524774
+    },
+    {
+      "contract": "202609",
+      "date": "2026-08-28",
+      "nightClose": 2442.0,
+      "nightVolume": 1480,
+      "prevPosDate": "2026-08-27",
+      "prevSettle": 2419.0,
+      "retPct": 0.9508061182306848
+    },
+    {
+      "contract": "202609",
+      "date": "2026-08-31",
+      "nightClose": 2408.0,
+      "nightVolume": 1363,
+      "prevPosDate": "2026-08-28",
+      "prevSettle": 2429.0,
+      "retPct": -0.8645533141210415
+    },
+    {
+      "contract": "202609",
+      "date": "2026-09-01",
+      "nightClose": 2395.0,
+      "nightVolume": 838,
+      "prevPosDate": "2026-08-31",
+      "prevSettle": 2402.0,
+      "retPct": -0.2914238134887559
+    },
+    {
+      "contract": "202609",
+      "date": "2026-09-02",
+      "nightClose": 2425.0,
+      "nightVolume": 1697,
+      "prevPosDate": "2026-09-01",
+      "prevSettle": 2442.0,
+      "retPct": -0.6961506961506991
+    },
+    {
+      "contract": "202609",
+      "date": "2026-09-03",
+      "nightClose": 2405.0,
+      "nightVolume": 1117,
+      "prevPosDate": "2026-09-02",
+      "prevSettle": 2394.0,
+      "retPct": 0.45948203842940405
+    },
+    {
+      "contract": "202609",
+      "date": "2026-09-04",
+      "nightClose": 2410.0,
+      "nightVolume": 1603,
+      "prevPosDate": "2026-09-03",
+      "prevSettle": 2390.0,
+      "retPct": 0.8368200836819994
+    },
+    {
+      "contract": "202609",
+      "date": "2026-09-07",
+      "nightClose": 2433.0,
+      "nightVolume": 1946,
+      "prevPosDate": "2026-09-04",
+      "prevSettle": 2413.0,
+      "retPct": 0.8288437629506928
+    },
+    {
+      "contract": "202609",
+      "date": "2026-09-08",
+      "nightClose": 2463.0,
+      "nightVolume": 273,
+      "prevPosDate": "2026-09-07",
+      "prevSettle": 2464.0,
+      "retPct": -0.040584415584410394
+    },
+    {
+      "contract": "202609",
+      "date": "2026-09-09",
+      "nightClose": 2488.0,
+      "nightVolume": 1630,
+      "prevPosDate": "2026-09-08",
+      "prevSettle": 2471.0,
+      "retPct": 0.6879805746661249
+    },
+    {
+      "contract": "202609",
+      "date": "2026-09-10",
+      "nightClose": 2476.0,
+      "nightVolume": 1247,
+      "prevPosDate": "2026-09-09",
+      "prevSettle": 2471.0,
+      "retPct": 0.20234722784298054
+    },
+    {
+      "contract": "202609",
+      "date": "2026-09-11",
+      "nightClose": 2415.0,
+      "nightVolume": 2267,
+      "prevPosDate": "2026-09-10",
+      "prevSettle": 2447.0,
+      "retPct": -1.3077237433592126
+    },
+    {
+      "contract": "202609",
+      "date": "2026-09-14",
+      "nightClose": 2434.0,
+      "nightVolume": 1520,
+      "prevPosDate": "2026-09-11",
+      "prevSettle": 2416.0,
+      "retPct": 0.7450331125827825
+    },
+    {
+      "contract": "202609",
+      "date": "2026-09-15",
+      "nightClose": 2387.0,
+      "nightVolume": 1786,
+      "prevPosDate": "2026-09-14",
+      "prevSettle": 2382.0,
+      "retPct": 0.2099076406381295
+    },
+    {
+      "contract": "202609",
+      "date": "2026-09-16",
+      "nightClose": 2386.0,
+      "nightVolume": 1356,
+      "prevPosDate": "2026-09-15",
+      "prevSettle": 2392.0,
+      "retPct": -0.2508361204013432
+    },
+    {
+      "contract": "202610",
+      "date": "2026-09-17",
+      "nightClose": 2422.0,
+      "nightVolume": 1755,
+      "prevPosDate": "2026-09-16",
+      "prevSettle": 2401.0,
+      "retPct": 0.8746355685131268
+    },
+    {
+      "contract": "202610",
+      "date": "2026-09-18",
+      "nightClose": 2459.0,
+      "nightVolume": 1232,
+      "prevPosDate": "2026-09-17",
+      "prevSettle": 2432.0,
+      "retPct": 1.110197368421062
+    },
+    {
+      "contract": "202610",
+      "date": "2026-09-21",
+      "nightClose": 2469.0,
+      "nightVolume": 967,
+      "prevPosDate": "2026-09-18",
+      "prevSettle": 2468.0,
+      "retPct": 0.04051863857374993
+    },
+    {
+      "contract": "202610",
+      "date": "2026-09-22",
+      "nightClose": 2520.0,
+      "nightVolume": 827,
+      "prevPosDate": "2026-09-21",
+      "prevSettle": 2495.0,
+      "retPct": 1.002004008016022
+    },
+    {
+      "contract": "202610",
+      "date": "2026-09-23",
+      "nightClose": 2515.0,
+      "nightVolume": 1713,
+      "prevPosDate": "2026-09-22",
+      "prevSettle": 2487.0,
+      "retPct": 1.125854443104135
+    },
+    {
+      "contract": "202610",
+      "date": "2026-09-24",
+      "nightClose": 2492.0,
+      "nightVolume": 1566,
+      "prevPosDate": "2026-09-23",
+      "prevSettle": 2510.0,
+      "retPct": -0.7171314741035828
+    },
+    {
+      "contract": "202610",
+      "date": "2026-09-29",
+      "nightClose": 2505.0,
+      "nightVolume": 1033,
+      "prevPosDate": "2026-09-24",
+      "prevSettle": 2495.0,
+      "retPct": 0.4008016032064132
+    },
+    {
+      "contract": "202610",
+      "date": "2026-09-30",
+      "nightClose": 2520.0,
+      "nightVolume": 1685,
+      "prevPosDate": "2026-09-29",
+      "prevSettle": 2491.0,
+      "retPct": 1.1641910879164996
+    },
+    {
+      "contract": "202610",
+      "date": "2026-10-01",
+      "nightClose": 2505.0,
+      "nightVolume": 1407,
+      "prevPosDate": "2026-09-30",
+      "prevSettle": 2500.0,
+      "retPct": 0.20000000000000018
+    },
+    {
+      "contract": "202610",
+      "date": "2026-10-02",
+      "nightClose": 2515.0,
+      "nightVolume": 1448,
+      "prevPosDate": "2026-10-01",
+      "prevSettle": 2530.0,
+      "retPct": -0.5928853754940677
+    },
+    {
+      "contract": "202610",
+      "date": "2026-10-05",
+      "nightClose": 2555.0,
+      "nightVolume": 2324,
+      "prevPosDate": "2026-10-02",
+      "prevSettle": 2520.0,
+      "retPct": 1.388888888888884
+    },
+    {
+      "contract": "202610",
+      "date": "2026-10-06",
+      "nightClose": 2620.0,
+      "nightVolume": 1272,
+      "prevPosDate": "2026-10-05",
+      "prevSettle": 2595.0,
+      "retPct": 0.9633911368015502
+    },
+    {
+      "contract": "202610",
+      "date": "2026-10-07",
+      "nightClose": 2600.0,
+      "nightVolume": 907,
+      "prevPosDate": "2026-10-06",
+      "prevSettle": 2610.0,
+      "retPct": -0.3831417624521105
+    },
+    {
+      "contract": "202610",
+      "date": "2026-10-08",
+      "nightClose": 2570.0,
+      "nightVolume": 1685,
+      "prevPosDate": "2026-10-07",
+      "prevSettle": 2600.0,
+      "retPct": -1.1538461538461497
+    },
+    {
+      "contract": "202610",
+      "date": "2026-10-12",
+      "nightClose": 2535.0,
+      "nightVolume": 1911,
+      "prevPosDate": "2026-10-08",
+      "prevSettle": 2565.0,
+      "retPct": -1.1695906432748537
+    },
+    {
+      "contract": "202610",
+      "date": "2026-10-13",
+      "nightClose": 2520.0,
+      "nightVolume": 1063,
+      "prevPosDate": "2026-10-12",
+      "prevSettle": 2550.0,
+      "retPct": -1.17647058823529
+    },
+    {
+      "contract": "202610",
+      "date": "2026-10-14",
+      "nightClose": 2520.0,
+      "nightVolume": 1775,
+      "prevPosDate": "2026-10-13",
+      "prevSettle": 2500.0,
+      "retPct": 0.8000000000000007
+    },
+    {
+      "contract": "202610",
+      "date": "2026-10-15",
+      "nightClose": 2474.0,
+      "nightVolume": 2688,
+      "prevPosDate": "2026-10-14",
+      "prevSettle": 2505.0,
+      "retPct": -1.2375249500997998
+    },
+    {
+      "contract": "202610",
+      "date": "2026-10-16",
+      "nightClose": 2453.0,
+      "nightVolume": 4199,
+      "prevPosDate": "2026-10-15",
+      "prevSettle": 2434.0,
+      "retPct": 0.7806080525883274
+    },
+    {
+      "contract": "202610",
+      "date": "2026-10-19",
+      "nightClose": 2384.0,
+      "nightVolume": 3052,
+      "prevPosDate": "2026-10-16",
+      "prevSettle": 2431.0,
+      "retPct": -1.9333607568901678
+    },
+    {
+      "contract": "202610",
+      "date": "2026-10-20",
+      "nightClose": 2425.0,
+      "nightVolume": 2290,
+      "prevPosDate": "2026-10-19",
+      "prevSettle": 2423.0,
+      "retPct": 0.08254230293025522
+    },
+    {
+      "contract": "202610",
+      "date": "2026-10-21",
+      "nightClose": 2425.0,
+      "nightVolume": 3212,
+      "prevPosDate": "2026-10-20",
+      "prevSettle": 2408.0,
+      "retPct": 0.7059800664451776
+    },
+    {
+      "contract": "202611",
+      "date": "2026-10-22",
+      "nightClose": 2456.0,
+      "nightVolume": 1501,
+      "prevPosDate": "2026-10-21",
+      "prevSettle": 2431.0,
+      "retPct": 1.0283833813245602
+    },
+    {
+      "contract": "202611",
+      "date": "2026-10-27",
+      "nightClose": 2365.0,
+      "nightVolume": 2151,
+      "prevPosDate": "2026-10-22",
+      "prevSettle": 2390.0,
+      "retPct": -1.0460251046025104
+    },
+    {
+      "contract": "202611",
+      "date": "2026-10-28",
+      "nightClose": 2438.0,
+      "nightVolume": 1639,
+      "prevPosDate": "2026-10-27",
+      "prevSettle": 2396.0,
+      "retPct": 1.7529215358931483
+    },
+    {
+      "contract": "202611",
+      "date": "2026-10-29",
+      "nightClose": 2432.0,
+      "nightVolume": 1436,
+      "prevPosDate": "2026-10-28",
+      "prevSettle": 2433.0,
+      "retPct": -0.04110152075627038
+    },
+    {
+      "contract": "202611",
+      "date": "2026-10-30",
+      "nightClose": 2390.0,
+      "nightVolume": 1227,
+      "prevPosDate": "2026-10-29",
+      "prevSettle": 2420.0,
+      "retPct": -1.2396694214875992
+    },
+    {
+      "contract": "202611",
+      "date": "2026-11-02",
+      "nightClose": 2289.0,
+      "nightVolume": 2887,
+      "prevPosDate": "2026-10-30",
+      "prevSettle": 2376.0,
+      "retPct": -3.6616161616161658
+    },
+    {
+      "contract": "202611",
+      "date": "2026-11-03",
+      "nightClose": 2291.0,
+      "nightVolume": 1465,
+      "prevPosDate": "2026-11-02",
+      "prevSettle": 2342.0,
+      "retPct": -2.177625960717333
+    },
+    {
+      "contract": "202611",
+      "date": "2026-11-04",
+      "nightClose": 2316.0,
+      "nightVolume": 1441,
+      "prevPosDate": "2026-11-03",
+      "prevSettle": 2288.0,
+      "retPct": 1.2237762237762295
+    },
+    {
+      "contract": "202611",
+      "date": "2026-11-05",
+      "nightClose": 2283.0,
+      "nightVolume": 3315,
+      "prevPosDate": "2026-11-04",
+      "prevSettle": 2282.0,
+      "retPct": 0.04382120946537782
+    },
+    {
+      "contract": "202611",
+      "date": "2026-11-06",
+      "nightClose": 2026.0,
+      "nightVolume": 8822,
+      "prevPosDate": "2026-11-05",
+      "prevSettle": 2247.0,
+      "retPct": -9.835336003560302
+    },
+    {
+      "contract": "202611",
+      "date": "2026-11-09",
+      "nightClose": 2173.0,
+      "nightVolume": 4851,
+      "prevPosDate": "2026-11-06",
+      "prevSettle": 2133.0,
+      "retPct": 1.87529301453353
+    },
+    {
+      "contract": "202611",
+      "date": "2026-11-10",
+      "nightClose": 2262.0,
+      "nightVolume": 2899,
+      "prevPosDate": "2026-11-09",
+      "prevSettle": 2232.0,
+      "retPct": 1.3440860215053752
+    },
+    {
+      "contract": "202611",
+      "date": "2026-11-11",
+      "nightClose": 2291.0,
+      "nightVolume": 3445,
+      "prevPosDate": "2026-11-10",
+      "prevSettle": 2283.0,
+      "retPct": 0.3504161191414834
+    },
+    {
+      "contract": "202611",
+      "date": "2026-11-12",
+      "nightClose": 2393.0,
+      "nightVolume": 2467,
+      "prevPosDate": "2026-11-11",
+      "prevSettle": 2388.0,
+      "retPct": 0.20938023450587373
+    },
+    {
+      "contract": "202611",
+      "date": "2026-11-13",
+      "nightClose": 2350.0,
+      "nightVolume": 4826,
+      "prevPosDate": "2026-11-12",
+      "prevSettle": 2339.0,
+      "retPct": 0.4702864471996637
+    },
+    {
+      "contract": "202611",
+      "date": "2026-11-16",
+      "nightClose": 2352.0,
+      "nightVolume": 3875,
+      "prevPosDate": "2026-11-13",
+      "prevSettle": 2359.0,
+      "retPct": -0.29673590504450953
+    },
+    {
+      "contract": "202611",
+      "date": "2026-11-17",
+      "nightClose": 2211.0,
+      "nightVolume": 3643,
+      "prevPosDate": "2026-11-16",
+      "prevSettle": 2209.0,
+      "retPct": 0.09053870529651675
+    },
+    {
+      "contract": "202611",
+      "date": "2026-11-18",
+      "nightClose": 2125.0,
+      "nightVolume": 3379,
+      "prevPosDate": "2026-11-17",
+      "prevSettle": 2175.0,
+      "retPct": -2.298850574712641
+    },
+    {
+      "contract": "202612",
+      "date": "2026-11-19",
+      "nightClose": 2160.0,
+      "nightVolume": 3644,
+      "prevPosDate": "2026-11-18",
+      "prevSettle": 2194.0,
+      "retPct": -1.5496809480401108
+    },
+    {
+      "contract": "202612",
+      "date": "2026-11-20",
+      "nightClose": 2091.0,
+      "nightVolume": 4323,
+      "prevPosDate": "2026-11-19",
+      "prevSettle": 2111.0,
+      "retPct": -0.9474182851729074
+    },
+    {
+      "contract": "202612",
+      "date": "2026-11-23",
+      "nightClose": 1880.0,
+      "nightVolume": 6176,
+      "prevPosDate": "2026-11-20",
+      "prevSettle": 1996.0,
+      "retPct": -5.811623246492981
+    },
+    {
+      "contract": "202612",
+      "date": "2026-11-24",
+      "nightClose": 2210.0,
+      "nightVolume": 12978,
+      "prevPosDate": "2026-11-23",
+      "prevSettle": 2035.0,
+      "retPct": 8.5995085995086
+    },
+    {
+      "contract": "202612",
+      "date": "2026-11-25",
+      "nightClose": 2149.0,
+      "nightVolume": 7496,
+      "prevPosDate": "2026-11-24",
+      "prevSettle": 2238.0,
+      "retPct": -3.9767649687220685
+    },
+    {
+      "contract": "202612",
+      "date": "2026-11-26",
+      "nightClose": 2162.0,
+      "nightVolume": 6264,
+      "prevPosDate": "2026-11-25",
+      "prevSettle": 2149.0,
+      "retPct": 0.6049325267566408
+    },
+    {
+      "contract": "202612",
+      "date": "2026-11-27",
+      "nightClose": 2168.0,
+      "nightVolume": 801,
+      "prevPosDate": "2026-11-26",
+      "prevSettle": 2159.0,
+      "retPct": 0.41685965724873597
+    },
+    {
+      "contract": "202612",
+      "date": "2026-11-30",
+      "nightClose": 2176.0,
+      "nightVolume": 1997,
+      "prevPosDate": "2026-11-27",
+      "prevSettle": 2175.0,
+      "retPct": 0.045977011494247044
+    },
+    {
+      "contract": "202612",
+      "date": "2026-12-01",
+      "nightClose": 2281.0,
+      "nightVolume": 2054,
+      "prevPosDate": "2026-11-30",
+      "prevSettle": 2288.0,
+      "retPct": -0.30594405594405183
+    },
+    {
+      "contract": "202612",
+      "date": "2026-12-02",
+      "nightClose": 2326.0,
+      "nightVolume": 2760,
+      "prevPosDate": "2026-12-01",
+      "prevSettle": 2287.0,
+      "retPct": 1.7052907739396606
+    },
+    {
+      "contract": "202612",
+      "date": "2026-12-03",
+      "nightClose": 2306.0,
+      "nightVolume": 1823,
+      "prevPosDate": "2026-12-02",
+      "prevSettle": 2299.0,
+      "retPct": 0.30448020878643955
+    },
+    {
+      "contract": "202612",
+      "date": "2026-12-04",
+      "nightClose": 2318.0,
+      "nightVolume": 2689,
+      "prevPosDate": "2026-12-03",
+      "prevSettle": 2319.0,
+      "retPct": -0.04312203536006587
+    },
+    {
+      "contract": "202612",
+      "date": "2026-12-07",
+      "nightClose": 2241.0,
+      "nightVolume": 2210,
+      "prevPosDate": "2026-12-04",
+      "prevSettle": 2253.0,
+      "retPct": -0.5326231691078598
+    },
+    {
+      "contract": "202612",
+      "date": "2026-12-08",
+      "nightClose": 2130.0,
+      "nightVolume": 2222,
+      "prevPosDate": "2026-12-07",
+      "prevSettle": 2149.0,
+      "retPct": -0.8841321544904579
+    },
+    {
+      "contract": "202612",
+      "date": "2026-12-09",
+      "nightClose": 2124.0,
+      "nightVolume": 1843,
+      "prevPosDate": "2026-12-08",
+      "prevSettle": 2143.0,
+      "retPct": -0.8866075594960332
+    },
+    {
+      "contract": "202612",
+      "date": "2026-12-10",
+      "nightClose": 2156.0,
+      "nightVolume": 2512,
+      "prevPosDate": "2026-12-09",
+      "prevSettle": 2122.0,
+      "retPct": 1.602262016965117
+    },
+    {
+      "contract": "202612",
+      "date": "2026-12-11",
+      "nightClose": 2043.0,
+      "nightVolume": 3428,
+      "prevPosDate": "2026-12-10",
+      "prevSettle": 2116.0,
+      "retPct": -3.449905482041593
+    },
+    {
+      "contract": "202612",
+      "date": "2026-12-14",
+      "nightClose": 2043.0,
+      "nightVolume": 1813,
+      "prevPosDate": "2026-12-11",
+      "prevSettle": 2008.0,
+      "retPct": 1.7430278884462247
+    },
+    {
+      "contract": "202612",
+      "date": "2026-12-15",
+      "nightClose": 2025.0,
+      "nightVolume": 2186,
+      "prevPosDate": "2026-12-14",
+      "prevSettle": 2050.0,
+      "retPct": -1.2195121951219523
+    },
+    {
+      "contract": "202612",
+      "date": "2026-12-16",
+      "nightClose": 1990.0,
+      "nightVolume": 3263,
+      "prevPosDate": "2026-12-15",
+      "prevSettle": 1999.0,
+      "retPct": -0.4502251125562795
+    },
+    {
+      "contract": "202701",
+      "date": "2026-12-17",
+      "nightClose": 2083.0,
+      "nightVolume": 2872,
+      "prevPosDate": "2026-12-16",
+      "prevSettle": 2033.0,
+      "retPct": 2.4594195769798377
+    },
+    {
+      "contract": "202701",
+      "date": "2026-12-18",
+      "nightClose": 2195.0,
+      "nightVolume": 2567,
+      "prevPosDate": "2026-12-17",
+      "prevSettle": 2108.0,
+      "retPct": 4.127134724857684
+    }
+  ],
+  "source": "FinMind TaiwanFuturesDaily (data_id=CDF, after_market + position)",
+  "timezone": "Asia/Taipei",
+  "unmatchedAfterDates": 0
+}
