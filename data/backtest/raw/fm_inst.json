@@ -1,0 +1,7749 @@
+{
+  "closeLocal": "15:30:00",
+  "corporateActionAdjusted": false,
+  "duplicateDates": 0,
+  "errors": [],
+  "method": "HTTPS GET api.finmindtrade.com/api/v4/data?dataset=TaiwanStockTotalInstitutionalInvestors (按年 2019–2026)",
+  "postRevisionRisk": "低（證交所盤後公告後極少修訂，但受 FinMind 第三方轉載同步延遲影響）",
+  "priceBasis": "Net Buy/Sell NTD Billion (買賣超金額，億元，排除 total 彙總列避免重複加總)",
+  "rows": [
+    {
+      "date": "2019-01-02",
+      "instTotalYi": -100.0978
+    },
+    {
+      "date": "2019-01-03",
+      "instTotalYi": -62.343
+    },
+    {
+      "date": "2019-01-04",
+      "instTotalYi": -55.6186
+    },
+    {
+      "date": "2019-01-07",
+      "instTotalYi": 106.7515
+    },
+    {
+      "date": "2019-01-08",
+      "instTotalYi": -1.0963
+    },
+    {
+      "date": "2019-01-09",
+      "instTotalYi": 171.4353
+    },
+    {
+      "date": "2019-01-10",
+      "instTotalYi": -1.1324
+    },
+    {
+      "date": "2019-01-11",
+      "instTotalYi": 62.6727
+    },
+    {
+      "date": "2019-01-14",
+      "instTotalYi": -40.7296
+    },
+    {
+      "date": "2019-01-15",
+      "instTotalYi": 110.7446
+    },
+    {
+      "date": "2019-01-16",
+      "instTotalYi": 9.4456
+    },
+    {
+      "date": "2019-01-17",
+      "instTotalYi": 13.7772
+    },
+    {
+      "date": "2019-01-18",
+      "instTotalYi": 77.0119
+    },
+    {
+      "date": "2019-01-21",
+      "instTotalYi": 54.105
+    },
+    {
+      "date": "2019-01-22",
+      "instTotalYi": -4.4577
+    },
+    {
+      "date": "2019-01-23",
+      "instTotalYi": 1.655
+    },
+    {
+      "date": "2019-01-24",
+      "instTotalYi": 23.9494
+    },
+    {
+      "date": "2019-01-25",
+      "instTotalYi": 192.5799
+    },
+    {
+      "date": "2019-01-28",
+      "instTotalYi": 58.4826
+    },
+    {
+      "date": "2019-01-29",
+      "instTotalYi": -30.2991
+    },
+    {
+      "date": "2019-01-30",
+      "instTotalYi": 14.6031
+    },
+    {
+      "date": "2019-02-11",
+      "instTotalYi": 147.7585
+    },
+    {
+      "date": "2019-02-12",
+      "instTotalYi": 113.7648
+    },
+    {
+      "date": "2019-02-13",
+      "instTotalYi": 40.1961
+    },
+    {
+      "date": "2019-02-14",
+      "instTotalYi": 15.0595
+    },
+    {
+      "date": "2019-02-15",
+      "instTotalYi": -61.4203
+    },
+    {
+      "date": "2019-02-18",
+      "instTotalYi": 65.018
+    },
+    {
+      "date": "2019-02-19",
+      "instTotalYi": 38.1625
+    },
+    {
+      "date": "2019-02-20",
+      "instTotalYi": 115.7759
+    },
+    {
+      "date": "2019-02-21",
+      "instTotalYi": 52.4168
+    },
+    {
+      "date": "2019-02-22",
+      "instTotalYi": 2.7187
+    },
+    {
+      "date": "2019-02-25",
+      "instTotalYi": 159.5297
+    },
+    {
+      "date": "2019-02-26",
+      "instTotalYi": 40.3444
+    },
+    {
+      "date": "2019-02-27",
+      "instTotalYi": 17.9295
+    },
+    {
+      "date": "2019-03-04",
+      "instTotalYi": 12.3254
+    },
+    {
+      "date": "2019-03-05",
+      "instTotalYi": -88.1446
+    },
+    {
+      "date": "2019-03-06",
+      "instTotalYi": 13.5646
+    },
+    {
+      "date": "2019-03-07",
+      "instTotalYi": -49.1964
+    },
+    {
+      "date": "2019-03-08",
+      "instTotalYi": -118.6154
+    },
+    {
+      "date": "2019-03-11",
+      "instTotalYi": -94.8165
+    },
+    {
+      "date": "2019-03-12",
+      "instTotalYi": 46.7655
+    },
+    {
+      "date": "2019-03-13",
+      "instTotalYi": 28.1094
+    },
+    {
+      "date": "2019-03-14",
+      "instTotalYi": -10.0447
+    },
+    {
+      "date": "2019-03-15",
+      "instTotalYi": 74.9628
+    },
+    {
+      "date": "2019-03-18",
+      "instTotalYi": 72.4523
+    },
+    {
+      "date": "2019-03-19",
+      "instTotalYi": 5.6715
+    },
+    {
+      "date": "2019-03-20",
+      "instTotalYi": 54.1403
+    },
+    {
+      "date": "2019-03-21",
+      "instTotalYi": 99.0294
+    },
+    {
+      "date": "2019-03-22",
+      "instTotalYi": 29.469
+    },
+    {
+      "date": "2019-03-25",
+      "instTotalYi": -73.6248
+    },
+    {
+      "date": "2019-03-26",
+      "instTotalYi": -20.0024
+    },
+    {
+      "date": "2019-03-27",
+      "instTotalYi": -11.4943
+    },
+    {
+      "date": "2019-03-28",
+      "instTotalYi": -11.5475
+    },
+    {
+      "date": "2019-03-29",
+      "instTotalYi": 109.6587
+    },
+    {
+      "date": "2019-04-01",
+      "instTotalYi": 144.416
+    },
+    {
+      "date": "2019-04-02",
+      "instTotalYi": 93.5816
+    },
+    {
+      "date": "2019-04-03",
+      "instTotalYi": 40.9934
+    },
+    {
+      "date": "2019-04-08",
+      "instTotalYi": 109.3452
+    },
+    {
+      "date": "2019-04-09",
+      "instTotalYi": 81.3338
+    },
+    {
+      "date": "2019-04-10",
+      "instTotalYi": 33.1175
+    },
+    {
+      "date": "2019-04-11",
+      "instTotalYi": -72.3183
+    },
+    {
+      "date": "2019-04-12",
+      "instTotalYi": -0.4874
+    },
+    {
+      "date": "2019-04-15",
+      "instTotalYi": 74.6666
+    },
+    {
+      "date": "2019-04-16",
+      "instTotalYi": 75.4766
+    },
+    {
+      "date": "2019-04-17",
+      "instTotalYi": 111.9695
+    },
+    {
+      "date": "2019-04-18",
+      "instTotalYi": -2.8034
+    },
+    {
+      "date": "2019-04-19",
+      "instTotalYi": 84.7862
+    },
+    {
+      "date": "2019-04-22",
+      "instTotalYi": -17.1333
+    },
+    {
+      "date": "2019-04-23",
+      "instTotalYi": 23.1137
+    },
+    {
+      "date": "2019-04-24",
+      "instTotalYi": -22.4176
+    },
+    {
+      "date": "2019-04-25",
+      "instTotalYi": 7.5993
+    },
+    {
+      "date": "2019-04-26",
+      "instTotalYi": -78.2924
+    },
+    {
+      "date": "2019-04-29",
+      "instTotalYi": -18.9689
+    },
+    {
+      "date": "2019-04-30",
+      "instTotalYi": 6.0044
+    },
+    {
+      "date": "2019-05-02",
+      "instTotalYi": 55.3939
+    },
+    {
+      "date": "2019-05-03",
+      "instTotalYi": 67.6228
+    },
+    {
+      "date": "2019-05-06",
+      "instTotalYi": -143.6144
+    },
+    {
+      "date": "2019-05-07",
+      "instTotalYi": 2.4925
+    },
+    {
+      "date": "2019-05-08",
+      "instTotalYi": -47.6524
+    },
+    {
+      "date": "2019-05-09",
+      "instTotalYi": -202.5467
+    },
+    {
+      "date": "2019-05-10",
+      "instTotalYi": -47.1376
+    },
+    {
+      "date": "2019-05-13",
+      "instTotalYi": -36.5321
+    },
+    {
+      "date": "2019-05-14",
+      "instTotalYi": -41.2693
+    },
+    {
+      "date": "2019-05-15",
+      "instTotalYi": -130.6076
+    },
+    {
+      "date": "2019-05-16",
+      "instTotalYi": -152.6716
+    },
+    {
+      "date": "2019-05-17",
+      "instTotalYi": -130.6425
+    },
+    {
+      "date": "2019-05-20",
+      "instTotalYi": -32.7995
+    },
+    {
+      "date": "2019-05-21",
+      "instTotalYi": -35.2187
+    },
+    {
+      "date": "2019-05-22",
+      "instTotalYi": -107.5952
+    },
+    {
+      "date": "2019-05-23",
+      "instTotalYi": -133.5839
+    },
+    {
+      "date": "2019-05-24",
+      "instTotalYi": -85.6458
+    },
+    {
+      "date": "2019-05-27",
+      "instTotalYi": -58.3544
+    },
+    {
+      "date": "2019-05-28",
+      "instTotalYi": -39.6074
+    },
+    {
+      "date": "2019-05-29",
+      "instTotalYi": -57.9417
+    },
+    {
+      "date": "2019-05-30",
+      "instTotalYi": -37.6156
+    },
+    {
+      "date": "2019-05-31",
+      "instTotalYi": 32.2332
+    },
+    {
+      "date": "2019-06-03",
+      "instTotalYi": 33.8399
+    },
+    {
+      "date": "2019-06-04",
+      "instTotalYi": -70.6238
+    },
+    {
+      "date": "2019-06-05",
+      "instTotalYi": -18.5471
+    },
+    {
+      "date": "2019-06-06",
+      "instTotalYi": -48.9345
+    },
+    {
+      "date": "2019-06-10",
+      "instTotalYi": 117.2322
+    },
+    {
+      "date": "2019-06-11",
+      "instTotalYi": 74.1714
+    },
+    {
+      "date": "2019-06-12",
+      "instTotalYi": -11.2476
+    },
+    {
+      "date": "2019-06-13",
+      "instTotalYi": -71.7845
+    },
+    {
+      "date": "2019-06-14",
+      "instTotalYi": -26.8879
+    },
+    {
+      "date": "2019-06-17",
+      "instTotalYi": -34.1598
+    },
+    {
+      "date": "2019-06-18",
+      "instTotalYi": 10.1379
+    },
+    {
+      "date": "2019-06-19",
+      "instTotalYi": 276.3101
+    },
+    {
+      "date": "2019-06-20",
+      "instTotalYi": 111.3753
+    },
+    {
+      "date": "2019-06-21",
+      "instTotalYi": 48.746
+    },
+    {
+      "date": "2019-06-24",
+      "instTotalYi": 43.9689
+    },
+    {
+      "date": "2019-06-25",
+      "instTotalYi": -21.6722
+    },
+    {
+      "date": "2019-06-26",
+      "instTotalYi": -6.2865
+    },
+    {
+      "date": "2019-06-27",
+      "instTotalYi": 164.8264
+    },
+    {
+      "date": "2019-06-28",
+      "instTotalYi": -21.1369
+    },
+    {
+      "date": "2019-07-01",
+      "instTotalYi": 125.6374
+    },
+    {
+      "date": "2019-07-02",
+      "instTotalYi": -32.2586
+    },
+    {
+      "date": "2019-07-03",
+      "instTotalYi": -96.5963
+    },
+    {
+      "date": "2019-07-04",
+      "instTotalYi": -9.1424
+    },
+    {
+      "date": "2019-07-05",
+      "instTotalYi": 10.6677
+    },
+    {
+      "date": "2019-07-08",
+      "instTotalYi": -79.1612
+    },
+    {
+      "date": "2019-07-09",
+      "instTotalYi": -43.9225
+    },
+    {
+      "date": "2019-07-10",
+      "instTotalYi": 51.8564
+    },
+    {
+      "date": "2019-07-11",
+      "instTotalYi": 52.8893
+    },
+    {
+      "date": "2019-07-12",
+      "instTotalYi": 8.4173
+    },
+    {
+      "date": "2019-07-15",
+      "instTotalYi": 20.2819
+    },
+    {
+      "date": "2019-07-16",
+      "instTotalYi": -11.6811
+    },
+    {
+      "date": "2019-07-17",
+      "instTotalYi": -51.7377
+    },
+    {
+      "date": "2019-07-18",
+      "instTotalYi": -51.8224
+    },
+    {
+      "date": "2019-07-19",
+      "instTotalYi": 87.3343
+    },
+    {
+      "date": "2019-07-22",
+      "instTotalYi": 56.6838
+    },
+    {
+      "date": "2019-07-23",
+      "instTotalYi": -11.3477
+    },
+    {
+      "date": "2019-07-24",
+      "instTotalYi": -0.2073
+    },
+    {
+      "date": "2019-07-25",
+      "instTotalYi": 5.5266
+    },
+    {
+      "date": "2019-07-26",
+      "instTotalYi": -53.8328
+    },
+    {
+      "date": "2019-07-29",
+      "instTotalYi": -48.8428
+    },
+    {
+      "date": "2019-07-30",
+      "instTotalYi": 22.1744
+    },
+    {
+      "date": "2019-07-31",
+      "instTotalYi": -72.3554
+    },
+    {
+      "date": "2019-08-01",
+      "instTotalYi": -153.85
+    },
+    {
+      "date": "2019-08-02",
+      "instTotalYi": -229.125
+    },
+    {
+      "date": "2019-08-05",
+      "instTotalYi": -155.918
+    },
+    {
+      "date": "2019-08-06",
+      "instTotalYi": -31.2011
+    },
+    {
+      "date": "2019-08-07",
+      "instTotalYi": -183.0215
+    },
+    {
+      "date": "2019-08-08",
+      "instTotalYi": 32.5252
+    },
+    {
+      "date": "2019-08-12",
+      "instTotalYi": -31.2819
+    },
+    {
+      "date": "2019-08-13",
+      "instTotalYi": -80.2042
+    },
+    {
+      "date": "2019-08-14",
+      "instTotalYi": -10.6835
+    },
+    {
+      "date": "2019-08-15",
+      "instTotalYi": -59.5731
+    },
+    {
+      "date": "2019-08-16",
+      "instTotalYi": -101.689
+    },
+    {
+      "date": "2019-08-19",
+      "instTotalYi": -26.63
+    },
+    {
+      "date": "2019-08-20",
+      "instTotalYi": -28.0625
+    },
+    {
+      "date": "2019-08-21",
+      "instTotalYi": -38.635
+    },
+    {
+      "date": "2019-08-22",
+      "instTotalYi": -18.2819
+    },
+    {
+      "date": "2019-08-23",
+      "instTotalYi": 19.3365
+    },
+    {
+      "date": "2019-08-26",
+      "instTotalYi": -162.6136
+    },
+    {
+      "date": "2019-08-27",
+      "instTotalYi": -77.0064
+    },
+    {
+      "date": "2019-08-28",
+      "instTotalYi": 8.7782
+    },
+    {
+      "date": "2019-08-29",
+      "instTotalYi": -11.1818
+    },
+    {
+      "date": "2019-08-30",
+      "instTotalYi": 172.5657
+    },
+    {
+      "date": "2019-09-02",
+      "instTotalYi": 58.0378
+    },
+    {
+      "date": "2019-09-03",
+      "instTotalYi": -70.5318
+    },
+    {
+      "date": "2019-09-04",
+      "instTotalYi": 80.3492
+    },
+    {
+      "date": "2019-09-05",
+      "instTotalYi": 233.4542
+    },
+    {
+      "date": "2019-09-06",
+      "instTotalYi": 80.847
+    },
+    {
+      "date": "2019-09-09",
+      "instTotalYi": 23.9632
+    },
+    {
+      "date": "2019-09-10",
+      "instTotalYi": 10.9135
+    },
+    {
+      "date": "2019-09-11",
+      "instTotalYi": 43.7749
+    },
+    {
+      "date": "2019-09-12",
+      "instTotalYi": 61.9701
+    },
+    {
+      "date": "2019-09-16",
+      "instTotalYi": 79.2463
+    },
+    {
+      "date": "2019-09-17",
+      "instTotalYi": 38.8465
+    },
+    {
+      "date": "2019-09-18",
+      "instTotalYi": 132.6567
+    },
+    {
+      "date": "2019-09-19",
+      "instTotalYi": -0.5736
+    },
+    {
+      "date": "2019-09-20",
+      "instTotalYi": 54.372
+    },
+    {
+      "date": "2019-09-23",
+      "instTotalYi": -5.7293
+    },
+    {
+      "date": "2019-09-24",
+      "instTotalYi": 14.5987
+    },
+    {
+      "date": "2019-09-25",
+      "instTotalYi": -54.3464
+    },
+    {
+      "date": "2019-09-26",
+      "instTotalYi": -20.4749
+    },
+    {
+      "date": "2019-09-27",
+      "instTotalYi": -13.6584
+    },
+    {
+      "date": "2019-10-01",
+      "instTotalYi": 125.8327
+    },
+    {
+      "date": "2019-10-02",
+      "instTotalYi": 3.8052
+    },
+    {
+      "date": "2019-10-03",
+      "instTotalYi": -111.0805
+    },
+    {
+      "date": "2019-10-04",
+      "instTotalYi": -28.518
+    },
+    {
+      "date": "2019-10-07",
+      "instTotalYi": 22.4494
+    },
+    {
+      "date": "2019-10-08",
+      "instTotalYi": 94.5569
+    },
+    {
+      "date": "2019-10-09",
+      "instTotalYi": -122.7267
+    },
+    {
+      "date": "2019-10-14",
+      "instTotalYi": 198.8072
+    },
+    {
+      "date": "2019-10-15",
+      "instTotalYi": 40.3736
+    },
+    {
+      "date": "2019-10-16",
+      "instTotalYi": 60.1832
+    },
+    {
+      "date": "2019-10-17",
+      "instTotalYi": 100.3482
+    },
+    {
+      "date": "2019-10-18",
+      "instTotalYi": 63.8197
+    },
+    {
+      "date": "2019-10-21",
+      "instTotalYi": 50.8514
+    },
+    {
+      "date": "2019-10-22",
+      "instTotalYi": 130.4423
+    },
+    {
+      "date": "2019-10-23",
+      "instTotalYi": 32.8197
+    },
+    {
+      "date": "2019-10-24",
+      "instTotalYi": 163.5176
+    },
+    {
+      "date": "2019-10-25",
+      "instTotalYi": 34.6987
+    },
+    {
+      "date": "2019-10-28",
+      "instTotalYi": 80.7472
+    },
+    {
+      "date": "2019-10-29",
+      "instTotalYi": 41.8427
+    },
+    {
+      "date": "2019-10-30",
+      "instTotalYi": 56.5142
+    },
+    {
+      "date": "2019-10-31",
+      "instTotalYi": 53.6528
+    },
+    {
+      "date": "2019-11-01",
+      "instTotalYi": 93.6362
+    },
+    {
+      "date": "2019-11-04",
+      "instTotalYi": 187.3621
+    },
+    {
+      "date": "2019-11-05",
+      "instTotalYi": 170.0818
+    },
+    {
+      "date": "2019-11-06",
+      "instTotalYi": 55.206
+    },
+    {
+      "date": "2019-11-07",
+      "instTotalYi": 40.0481
+    },
+    {
+      "date": "2019-11-08",
+      "instTotalYi": 23.9057
+    },
+    {
+      "date": "2019-11-11",
+      "instTotalYi": 13.3496
+    },
+    {
+      "date": "2019-11-12",
+      "instTotalYi": 48.574
+    },
+    {
+      "date": "2019-11-13",
+      "instTotalYi": -53.2932
+    },
+    {
+      "date": "2019-11-14",
+      "instTotalYi": 38.4031
+    },
+    {
+      "date": "2019-11-15",
+      "instTotalYi": 49.7658
+    },
+    {
+      "date": "2019-11-18",
+      "instTotalYi": 40.332
+    },
+    {
+      "date": "2019-11-19",
+      "instTotalYi": 122.9251
+    },
+    {
+      "date": "2019-11-20",
+      "instTotalYi": -26.0446
+    },
+    {
+      "date": "2019-11-21",
+      "instTotalYi": -109.4824
+    },
+    {
+      "date": "2019-11-22",
+      "instTotalYi": -10.3932
+    },
+    {
+      "date": "2019-11-25",
+      "instTotalYi": 10.4893
+    },
+    {
+      "date": "2019-11-26",
+      "instTotalYi": 8.8435
+    },
+    {
+      "date": "2019-11-27",
+      "instTotalYi": 47.3986
+    },
+    {
+      "date": "2019-11-28",
+      "instTotalYi": -1.1981
+    },
+    {
+      "date": "2019-11-29",
+      "instTotalYi": -162.4843
+    },
+    {
+      "date": "2019-12-02",
+      "instTotalYi": 10.3174
+    },
+    {
+      "date": "2019-12-03",
+      "instTotalYi": 65.724
+    },
+    {
+      "date": "2019-12-04",
+      "instTotalYi": -24.4535
+    },
+    {
+      "date": "2019-12-05",
+      "instTotalYi": 87.2192
+    },
+    {
+      "date": "2019-12-06",
+      "instTotalYi": 44.6957
+    },
+    {
+      "date": "2019-12-09",
+      "instTotalYi": 61.6607
+    },
+    {
+      "date": "2019-12-10",
+      "instTotalYi": -25.6731
+    },
+    {
+      "date": "2019-12-11",
+      "instTotalYi": 48.9074
+    },
+    {
+      "date": "2019-12-12",
+      "instTotalYi": 93.7926
+    },
+    {
+      "date": "2019-12-13",
+      "instTotalYi": 157.1528
+    },
+    {
+      "date": "2019-12-16",
+      "instTotalYi": 47.6834
+    },
+    {
+      "date": "2019-12-17",
+      "instTotalYi": 135.4041
+    },
+    {
+      "date": "2019-12-18",
+      "instTotalYi": 46.1245
+    },
+    {
+      "date": "2019-12-19",
+      "instTotalYi": -73.4062
+    },
+    {
+      "date": "2019-12-20",
+      "instTotalYi": -32.3506
+    },
+    {
+      "date": "2019-12-23",
+      "instTotalYi": 14.9739
+    },
+    {
+      "date": "2019-12-24",
+      "instTotalYi": -1.0309
+    },
+    {
+      "date": "2019-12-25",
+      "instTotalYi": 31.5569
+    },
+    {
+      "date": "2019-12-26",
+      "instTotalYi": -14.5799
+    },
+    {
+      "date": "2019-12-27",
+      "instTotalYi": 96.6069
+    },
+    {
+      "date": "2019-12-30",
+      "instTotalYi": -13.403
+    },
+    {
+      "date": "2019-12-31",
+      "instTotalYi": -95.9798
+    },
+    {
+      "date": "2020-01-02",
+      "instTotalYi": 2.6165
+    },
+    {
+      "date": "2020-01-03",
+      "instTotalYi": -9.547
+    },
+    {
+      "date": "2020-01-06",
+      "instTotalYi": -118.3592
+    },
+    {
+      "date": "2020-01-07",
+      "instTotalYi": -129.8018
+    },
+    {
+      "date": "2020-01-08",
+      "instTotalYi": -16.5575
+    },
+    {
+      "date": "2020-01-09",
+      "instTotalYi": 69.35
+    },
+    {
+      "date": "2020-01-10",
+      "instTotalYi": 49.8775
+    },
+    {
+      "date": "2020-01-13",
+      "instTotalYi": 123.6708
+    },
+    {
+      "date": "2020-01-14",
+      "instTotalYi": 53.4834
+    },
+    {
+      "date": "2020-01-15",
+      "instTotalYi": -122.421
+    },
+    {
+      "date": "2020-01-16",
+      "instTotalYi": -36.2496
+    },
+    {
+      "date": "2020-01-17",
+      "instTotalYi": -25.3545
+    },
+    {
+      "date": "2020-01-20",
+      "instTotalYi": 64.3765
+    },
+    {
+      "date": "2020-01-30",
+      "instTotalYi": -267.5605
+    },
+    {
+      "date": "2020-01-31",
+      "instTotalYi": -235.5999
+    },
+    {
+      "date": "2020-02-03",
+      "instTotalYi": 3.2592
+    },
+    {
+      "date": "2020-02-04",
+      "instTotalYi": -67.487
+    },
+    {
+      "date": "2020-02-05",
+      "instTotalYi": -48.7859
+    },
+    {
+      "date": "2020-02-06",
+      "instTotalYi": 44.6724
+    },
+    {
+      "date": "2020-02-07",
+      "instTotalYi": -134.9055
+    },
+    {
+      "date": "2020-02-10",
+      "instTotalYi": -48.4918
+    },
+    {
+      "date": "2020-02-11",
+      "instTotalYi": 13.3415
+    },
+    {
+      "date": "2020-02-12",
+      "instTotalYi": 65.6271
+    },
+    {
+      "date": "2020-02-13",
+      "instTotalYi": -8.9138
+    },
+    {
+      "date": "2020-02-14",
+      "instTotalYi": 25.2608
+    },
+    {
+      "date": "2020-02-17",
+      "instTotalYi": -48.4405
+    },
+    {
+      "date": "2020-02-18",
+      "instTotalYi": -227.0244
+    },
+    {
+      "date": "2020-02-19",
+      "instTotalYi": 55.3798
+    },
+    {
+      "date": "2020-02-20",
+      "instTotalYi": -70.947
+    },
+    {
+      "date": "2020-02-21",
+      "instTotalYi": -43.9187
+    },
+    {
+      "date": "2020-02-24",
+      "instTotalYi": -275.4693
+    },
+    {
+      "date": "2020-02-25",
+      "instTotalYi": -115.1892
+    },
+    {
+      "date": "2020-02-26",
+      "instTotalYi": -341.3973
+    },
+    {
+      "date": "2020-02-27",
+      "instTotalYi": -301.5789
+    },
+    {
+      "date": "2020-03-02",
+      "instTotalYi": -183.681
+    },
+    {
+      "date": "2020-03-03",
+      "instTotalYi": -148.05
+    },
+    {
+      "date": "2020-03-04",
+      "instTotalYi": 28.3649
+    },
+    {
+      "date": "2020-03-05",
+      "instTotalYi": 31.3311
+    },
+    {
+      "date": "2020-03-06",
+      "instTotalYi": -322.6932
+    },
+    {
+      "date": "2020-03-09",
+      "instTotalYi": -601.2805
+    },
+    {
+      "date": "2020-03-10",
+      "instTotalYi": -80.8011
+    },
+    {
+      "date": "2020-03-11",
+      "instTotalYi": -287.4431
+    },
+    {
+      "date": "2020-03-12",
+      "instTotalYi": -451.5944
+    },
+    {
+      "date": "2020-03-13",
+      "instTotalYi": -293.1736
+    },
+    {
+      "date": "2020-03-16",
+      "instTotalYi": -374.1835
+    },
+    {
+      "date": "2020-03-17",
+      "instTotalYi": -220.1838
+    },
+    {
+      "date": "2020-03-18",
+      "instTotalYi": -318.6901
+    },
+    {
+      "date": "2020-03-19",
+      "instTotalYi": -237.1103
+    },
+    {
+      "date": "2020-03-20",
+      "instTotalYi": -239.3606
+    },
+    {
+      "date": "2020-03-23",
+      "instTotalYi": -209.8243
+    },
+    {
+      "date": "2020-03-24",
+      "instTotalYi": 31.4738
+    },
+    {
+      "date": "2020-03-25",
+      "instTotalYi": -31.1529
+    },
+    {
+      "date": "2020-03-26",
+      "instTotalYi": 77.9417
+    },
+    {
+      "date": "2020-03-27",
+      "instTotalYi": -128.6567
+    },
+    {
+      "date": "2020-03-30",
+      "instTotalYi": -77.1188
+    },
+    {
+      "date": "2020-03-31",
+      "instTotalYi": -66.311
+    },
+    {
+      "date": "2020-04-01",
+      "instTotalYi": -45.0254
+    },
+    {
+      "date": "2020-04-06",
+      "instTotalYi": 37.3149
+    },
+    {
+      "date": "2020-04-07",
+      "instTotalYi": 63.5136
+    },
+    {
+      "date": "2020-04-08",
+      "instTotalYi": 13.2933
+    },
+    {
+      "date": "2020-04-09",
+      "instTotalYi": -92.8538
+    },
+    {
+      "date": "2020-04-10",
+      "instTotalYi": -6.8801
+    },
+    {
+      "date": "2020-04-13",
+      "instTotalYi": -95.607
+    },
+    {
+      "date": "2020-04-14",
+      "instTotalYi": 185.5532
+    },
+    {
+      "date": "2020-04-15",
+      "instTotalYi": -29.083
+    },
+    {
+      "date": "2020-04-16",
+      "instTotalYi": -127.0969
+    },
+    {
+      "date": "2020-04-17",
+      "instTotalYi": 235.8357
+    },
+    {
+      "date": "2020-04-20",
+      "instTotalYi": -2.0678
+    },
+    {
+      "date": "2020-04-21",
+      "instTotalYi": -292.0676
+    },
+    {
+      "date": "2020-04-22",
+      "instTotalYi": -43.4502
+    },
+    {
+      "date": "2020-04-23",
+      "instTotalYi": -31.7268
+    },
+    {
+      "date": "2020-04-24",
+      "instTotalYi": -54.4108
+    },
+    {
+      "date": "2020-04-27",
+      "instTotalYi": 212.714
+    },
+    {
+      "date": "2020-04-28",
+      "instTotalYi": 24.061
+    },
+    {
+      "date": "2020-04-29",
+      "instTotalYi": 173.4755
+    },
+    {
+      "date": "2020-04-30",
+      "instTotalYi": 238.5721
+    },
+    {
+      "date": "2020-05-04",
+      "instTotalYi": -426.6049
+    },
+    {
+      "date": "2020-05-05",
+      "instTotalYi": -142.9359
+    },
+    {
+      "date": "2020-05-06",
+      "instTotalYi": -83.8589
+    },
+    {
+      "date": "2020-05-07",
+      "instTotalYi": -7.3163
+    },
+    {
+      "date": "2020-05-08",
+      "instTotalYi": -24.579
+    },
+    {
+      "date": "2020-05-11",
+      "instTotalYi": 32.9612
+    },
+    {
+      "date": "2020-05-12",
+      "instTotalYi": -257.3811
+    },
+    {
+      "date": "2020-05-13",
+      "instTotalYi": -34.2475
+    },
+    {
+      "date": "2020-05-14",
+      "instTotalYi": -220.9765
+    },
+    {
+      "date": "2020-05-15",
+      "instTotalYi": -32.4101
+    },
+    {
+      "date": "2020-05-18",
+      "instTotalYi": -169.479
+    },
+    {
+      "date": "2020-05-19",
+      "instTotalYi": 69.1338
+    },
+    {
+      "date": "2020-05-20",
+      "instTotalYi": 64.354
+    },
+    {
+      "date": "2020-05-21",
+      "instTotalYi": 39.5133
+    },
+    {
+      "date": "2020-05-22",
+      "instTotalYi": -315.8892
+    },
+    {
+      "date": "2020-05-25",
+      "instTotalYi": -29.4516
+    },
+    {
+      "date": "2020-05-26",
+      "instTotalYi": 169.457
+    },
+    {
+      "date": "2020-05-27",
+      "instTotalYi": 12.467
+    },
+    {
+      "date": "2020-05-28",
+      "instTotalYi": -56.4082
+    },
+    {
+      "date": "2020-05-29",
+      "instTotalYi": -92.7622
+    },
+    {
+      "date": "2020-06-01",
+      "instTotalYi": 209.2419
+    },
+    {
+      "date": "2020-06-02",
+      "instTotalYi": 46.464
+    },
+    {
+      "date": "2020-06-03",
+      "instTotalYi": 256.4284
+    },
+    {
+      "date": "2020-06-04",
+      "instTotalYi": 69.6481
+    },
+    {
+      "date": "2020-06-05",
+      "instTotalYi": 88.4986
+    },
+    {
+      "date": "2020-06-08",
+      "instTotalYi": 109.2456
+    },
+    {
+      "date": "2020-06-09",
+      "instTotalYi": 72.0008
+    },
+    {
+      "date": "2020-06-10",
+      "instTotalYi": 107.8442
+    },
+    {
+      "date": "2020-06-11",
+      "instTotalYi": -27.393
+    },
+    {
+      "date": "2020-06-12",
+      "instTotalYi": 45.9096
+    },
+    {
+      "date": "2020-06-15",
+      "instTotalYi": -169.1121
+    },
+    {
+      "date": "2020-06-16",
+      "instTotalYi": 198.6701
+    },
+    {
+      "date": "2020-06-17",
+      "instTotalYi": 19.6336
+    },
+    {
+      "date": "2020-06-18",
+      "instTotalYi": 31.2354
+    },
+    {
+      "date": "2020-06-19",
+      "instTotalYi": -83.47
+    },
+    {
+      "date": "2020-06-22",
+      "instTotalYi": 31.9523
+    },
+    {
+      "date": "2020-06-23",
+      "instTotalYi": 33.8386
+    },
+    {
+      "date": "2020-06-24",
+      "instTotalYi": 89.7693
+    },
+    {
+      "date": "2020-06-29",
+      "instTotalYi": -156.4871
+    },
+    {
+      "date": "2020-06-30",
+      "instTotalYi": 75.0829
+    },
+    {
+      "date": "2020-07-01",
+      "instTotalYi": 47.5254
+    },
+    {
+      "date": "2020-07-02",
+      "instTotalYi": 29.8273
+    },
+    {
+      "date": "2020-07-03",
+      "instTotalYi": 164.779
+    },
+    {
+      "date": "2020-07-06",
+      "instTotalYi": 268.8628
+    },
+    {
+      "date": "2020-07-07",
+      "instTotalYi": 49.8932
+    },
+    {
+      "date": "2020-07-08",
+      "instTotalYi": -34.1561
+    },
+    {
+      "date": "2020-07-09",
+      "instTotalYi": -61.469
+    },
+    {
+      "date": "2020-07-10",
+      "instTotalYi": -28.2095
+    },
+    {
+      "date": "2020-07-13",
+      "instTotalYi": 69.4472
+    },
+    {
+      "date": "2020-07-14",
+      "instTotalYi": -35.2802
+    },
+    {
+      "date": "2020-07-15",
+      "instTotalYi": 28.5844
+    },
+    {
+      "date": "2020-07-16",
+      "instTotalYi": -78.0531
+    },
+    {
+      "date": "2020-07-17",
+      "instTotalYi": 9.2751
+    },
+    {
+      "date": "2020-07-20",
+      "instTotalYi": 50.1365
+    },
+    {
+      "date": "2020-07-21",
+      "instTotalYi": 160.0876
+    },
+    {
+      "date": "2020-07-22",
+      "instTotalYi": 6.7312
+    },
+    {
+      "date": "2020-07-23",
+      "instTotalYi": -132.6361
+    },
+    {
+      "date": "2020-07-24",
+      "instTotalYi": -159.2828
+    },
+    {
+      "date": "2020-07-27",
+      "instTotalYi": 67.7051
+    },
+    {
+      "date": "2020-07-28",
+      "instTotalYi": -114.6545
+    },
+    {
+      "date": "2020-07-29",
+      "instTotalYi": -121.3735
+    },
+    {
+      "date": "2020-07-30",
+      "instTotalYi": -24.9713
+    },
+    {
+      "date": "2020-07-31",
+      "instTotalYi": -87.8498
+    },
+    {
+      "date": "2020-08-03",
+      "instTotalYi": -306.4676
+    },
+    {
+      "date": "2020-08-04",
+      "instTotalYi": 76.7223
+    },
+    {
+      "date": "2020-08-05",
+      "instTotalYi": 11.7517
+    },
+    {
+      "date": "2020-08-06",
+      "instTotalYi": 32.2659
+    },
+    {
+      "date": "2020-08-07",
+      "instTotalYi": -147.7895
+    },
+    {
+      "date": "2020-08-10",
+      "instTotalYi": 27.416
+    },
+    {
+      "date": "2020-08-11",
+      "instTotalYi": -56.352
+    },
+    {
+      "date": "2020-08-12",
+      "instTotalYi": -150.507
+    },
+    {
+      "date": "2020-08-13",
+      "instTotalYi": 65.5306
+    },
+    {
+      "date": "2020-08-14",
+      "instTotalYi": 58.9784
+    },
+    {
+      "date": "2020-08-17",
+      "instTotalYi": 143.4796
+    },
+    {
+      "date": "2020-08-18",
+      "instTotalYi": -51.0329
+    },
+    {
+      "date": "2020-08-19",
+      "instTotalYi": -45.0126
+    },
+    {
+      "date": "2020-08-20",
+      "instTotalYi": -267.6016
+    },
+    {
+      "date": "2020-08-21",
+      "instTotalYi": 64.2165
+    },
+    {
+      "date": "2020-08-24",
+      "instTotalYi": 6.1115
+    },
+    {
+      "date": "2020-08-25",
+      "instTotalYi": 53.7344
+    },
+    {
+      "date": "2020-08-26",
+      "instTotalYi": 17.0937
+    },
+    {
+      "date": "2020-08-27",
+      "instTotalYi": -81.2876
+    },
+    {
+      "date": "2020-08-28",
+      "instTotalYi": -59.3595
+    },
+    {
+      "date": "2020-08-31",
+      "instTotalYi": -162.3291
+    },
+    {
+      "date": "2020-09-01",
+      "instTotalYi": 52.0447
+    },
+    {
+      "date": "2020-09-02",
+      "instTotalYi": -43.0015
+    },
+    {
+      "date": "2020-09-03",
+      "instTotalYi": 119.7459
+    },
+    {
+      "date": "2020-09-04",
+      "instTotalYi": -237.5125
+    },
+    {
+      "date": "2020-09-07",
+      "instTotalYi": -120.3932
+    },
+    {
+      "date": "2020-09-08",
+      "instTotalYi": 8.5375
+    },
+    {
+      "date": "2020-09-09",
+      "instTotalYi": -128.8533
+    },
+    {
+      "date": "2020-09-10",
+      "instTotalYi": 51.5815
+    },
+    {
+      "date": "2020-09-11",
+      "instTotalYi": 5.326
+    },
+    {
+      "date": "2020-09-14",
+      "instTotalYi": 96.9934
+    },
+    {
+      "date": "2020-09-15",
+      "instTotalYi": 56.6206
+    },
+    {
+      "date": "2020-09-16",
+      "instTotalYi": 143.607
+    },
+    {
+      "date": "2020-09-17",
+      "instTotalYi": -142.3859
+    },
+    {
+      "date": "2020-09-18",
+      "instTotalYi": -14.0788
+    },
+    {
+      "date": "2020-09-21",
+      "instTotalYi": -130.8912
+    },
+    {
+      "date": "2020-09-22",
+      "instTotalYi": -171.1906
+    },
+    {
+      "date": "2020-09-23",
+      "instTotalYi": -191.2815
+    },
+    {
+      "date": "2020-09-24",
+      "instTotalYi": -488.2683
+    },
+    {
+      "date": "2020-09-25",
+      "instTotalYi": -57.0063
+    },
+    {
+      "date": "2020-09-28",
+      "instTotalYi": 112.3232
+    },
+    {
+      "date": "2020-09-29",
+      "instTotalYi": -11.9753
+    },
+    {
+      "date": "2020-09-30",
+      "instTotalYi": 59.5032
+    },
+    {
+      "date": "2020-10-05",
+      "instTotalYi": 21.0011
+    },
+    {
+      "date": "2020-10-06",
+      "instTotalYi": 112.1068
+    },
+    {
+      "date": "2020-10-07",
+      "instTotalYi": 79.1926
+    },
+    {
+      "date": "2020-10-08",
+      "instTotalYi": 185.2008
+    },
+    {
+      "date": "2020-10-12",
+      "instTotalYi": 153.227
+    },
+    {
+      "date": "2020-10-13",
+      "instTotalYi": 25.4945
+    },
+    {
+      "date": "2020-10-14",
+      "instTotalYi": -73.5962
+    },
+    {
+      "date": "2020-10-15",
+      "instTotalYi": -130.7736
+    },
+    {
+      "date": "2020-10-16",
+      "instTotalYi": -48.7287
+    },
+    {
+      "date": "2020-10-19",
+      "instTotalYi": 132.6883
+    },
+    {
+      "date": "2020-10-20",
+      "instTotalYi": -28.4188
+    },
+    {
+      "date": "2020-10-21",
+      "instTotalYi": -48.9621
+    },
+    {
+      "date": "2020-10-22",
+      "instTotalYi": 48.3417
+    },
+    {
+      "date": "2020-10-23",
+      "instTotalYi": -4.6866
+    },
+    {
+      "date": "2020-10-26",
+      "instTotalYi": -44.2217
+    },
+    {
+      "date": "2020-10-27",
+      "instTotalYi": -80.5353
+    },
+    {
+      "date": "2020-10-28",
+      "instTotalYi": -138.2414
+    },
+    {
+      "date": "2020-10-29",
+      "instTotalYi": -188.2051
+    },
+    {
+      "date": "2020-10-30",
+      "instTotalYi": -273.1491
+    },
+    {
+      "date": "2020-11-02",
+      "instTotalYi": -1.8386
+    },
+    {
+      "date": "2020-11-03",
+      "instTotalYi": 163.8195
+    },
+    {
+      "date": "2020-11-04",
+      "instTotalYi": 99.3666
+    },
+    {
+      "date": "2020-11-05",
+      "instTotalYi": 171.6709
+    },
+    {
+      "date": "2020-11-06",
+      "instTotalYi": 135.8847
+    },
+    {
+      "date": "2020-11-09",
+      "instTotalYi": 253.3269
+    },
+    {
+      "date": "2020-11-10",
+      "instTotalYi": -35.4692
+    },
+    {
+      "date": "2020-11-11",
+      "instTotalYi": 196.9071
+    },
+    {
+      "date": "2020-11-12",
+      "instTotalYi": 57.6159
+    },
+    {
+      "date": "2020-11-13",
+      "instTotalYi": 42.8479
+    },
+    {
+      "date": "2020-11-16",
+      "instTotalYi": 263.6872
+    },
+    {
+      "date": "2020-11-17",
+      "instTotalYi": 149.4017
+    },
+    {
+      "date": "2020-11-18",
+      "instTotalYi": 217.1356
+    },
+    {
+      "date": "2020-11-19",
+      "instTotalYi": -45.3052
+    },
+    {
+      "date": "2020-11-20",
+      "instTotalYi": -33.9647
+    },
+    {
+      "date": "2020-11-23",
+      "instTotalYi": 126.7342
+    },
+    {
+      "date": "2020-11-24",
+      "instTotalYi": -51.1796
+    },
+    {
+      "date": "2020-11-25",
+      "instTotalYi": -138.4212
+    },
+    {
+      "date": "2020-11-26",
+      "instTotalYi": 30.6663
+    },
+    {
+      "date": "2020-11-27",
+      "instTotalYi": -15.2782
+    },
+    {
+      "date": "2020-11-30",
+      "instTotalYi": -327.2644
+    },
+    {
+      "date": "2020-12-01",
+      "instTotalYi": 4.4935
+    },
+    {
+      "date": "2020-12-02",
+      "instTotalYi": 30.6656
+    },
+    {
+      "date": "2020-12-03",
+      "instTotalYi": -77.0482
+    },
+    {
+      "date": "2020-12-04",
+      "instTotalYi": 126.9227
+    },
+    {
+      "date": "2020-12-07",
+      "instTotalYi": -86.5684
+    },
+    {
+      "date": "2020-12-08",
+      "instTotalYi": 58.0625
+    },
+    {
+      "date": "2020-12-09",
+      "instTotalYi": 22.5798
+    },
+    {
+      "date": "2020-12-10",
+      "instTotalYi": -181.3186
+    },
+    {
+      "date": "2020-12-11",
+      "instTotalYi": -63.1936
+    },
+    {
+      "date": "2020-12-14",
+      "instTotalYi": -58.4115
+    },
+    {
+      "date": "2020-12-15",
+      "instTotalYi": -208.7704
+    },
+    {
+      "date": "2020-12-16",
+      "instTotalYi": 271.2753
+    },
+    {
+      "date": "2020-12-17",
+      "instTotalYi": 27.3556
+    },
+    {
+      "date": "2020-12-18",
+      "instTotalYi": -10.0411
+    },
+    {
+      "date": "2020-12-21",
+      "instTotalYi": 101.3986
+    },
+    {
+      "date": "2020-12-22",
+      "instTotalYi": -118.3085
+    },
+    {
+      "date": "2020-12-23",
+      "instTotalYi": -4.7239
+    },
+    {
+      "date": "2020-12-24",
+      "instTotalYi": 30.3735
+    },
+    {
+      "date": "2020-12-25",
+      "instTotalYi": 69.4634
+    },
+    {
+      "date": "2020-12-28",
+      "instTotalYi": 162.5872
+    },
+    {
+      "date": "2020-12-29",
+      "instTotalYi": -54.4882
+    },
+    {
+      "date": "2020-12-30",
+      "instTotalYi": 317.3554
+    },
+    {
+      "date": "2020-12-31",
+      "instTotalYi": 53.9498
+    },
+    {
+      "date": "2021-01-04",
+      "instTotalYi": 265.9575
+    },
+    {
+      "date": "2021-01-05",
+      "instTotalYi": 39.8063
+    },
+    {
+      "date": "2021-01-06",
+      "instTotalYi": -89.5437
+    },
+    {
+      "date": "2021-01-07",
+      "instTotalYi": 203.2231
+    },
+    {
+      "date": "2021-01-08",
+      "instTotalYi": 222.5013
+    },
+    {
+      "date": "2021-01-11",
+      "instTotalYi": -18.8722
+    },
+    {
+      "date": "2021-01-12",
+      "instTotalYi": -65.379
+    },
+    {
+      "date": "2021-01-13",
+      "instTotalYi": 206.0571
+    },
+    {
+      "date": "2021-01-14",
+      "instTotalYi": -95.9261
+    },
+    {
+      "date": "2021-01-15",
+      "instTotalYi": -87.2068
+    },
+    {
+      "date": "2021-01-18",
+      "instTotalYi": -16.9156
+    },
+    {
+      "date": "2021-01-19",
+      "instTotalYi": 100.8884
+    },
+    {
+      "date": "2021-01-20",
+      "instTotalYi": -267.898
+    },
+    {
+      "date": "2021-01-21",
+      "instTotalYi": 33.6151
+    },
+    {
+      "date": "2021-01-22",
+      "instTotalYi": -305.9163
+    },
+    {
+      "date": "2021-01-25",
+      "instTotalYi": -154.7005
+    },
+    {
+      "date": "2021-01-26",
+      "instTotalYi": -351.229
+    },
+    {
+      "date": "2021-01-27",
+      "instTotalYi": -57.6764
+    },
+    {
+      "date": "2021-01-28",
+      "instTotalYi": -329.8932
+    },
+    {
+      "date": "2021-01-29",
+      "instTotalYi": -385.1608
+    },
+    {
+      "date": "2021-02-01",
+      "instTotalYi": 147.6802
+    },
+    {
+      "date": "2021-02-02",
+      "instTotalYi": 98.0743
+    },
+    {
+      "date": "2021-02-03",
+      "instTotalYi": -0.9382
+    },
+    {
+      "date": "2021-02-04",
+      "instTotalYi": -112.8624
+    },
+    {
+      "date": "2021-02-05",
+      "instTotalYi": -21.7783
+    },
+    {
+      "date": "2021-02-17",
+      "instTotalYi": 373.4235
+    },
+    {
+      "date": "2021-02-18",
+      "instTotalYi": -8.6969
+    },
+    {
+      "date": "2021-02-19",
+      "instTotalYi": -181.2735
+    },
+    {
+      "date": "2021-02-22",
+      "instTotalYi": -35.9645
+    },
+    {
+      "date": "2021-02-23",
+      "instTotalYi": 37.859
+    },
+    {
+      "date": "2021-02-24",
+      "instTotalYi": -318.8184
+    },
+    {
+      "date": "2021-02-25",
+      "instTotalYi": 204.9962
+    },
+    {
+      "date": "2021-02-26",
+      "instTotalYi": -1008.7435
+    },
+    {
+      "date": "2021-03-02",
+      "instTotalYi": -120.1239
+    },
+    {
+      "date": "2021-03-03",
+      "instTotalYi": 202.7375
+    },
+    {
+      "date": "2021-03-04",
+      "instTotalYi": -550.8475
+    },
+    {
+      "date": "2021-03-05",
+      "instTotalYi": -277.006
+    },
+    {
+      "date": "2021-03-08",
+      "instTotalYi": -185.3476
+    },
+    {
+      "date": "2021-03-09",
+      "instTotalYi": -21.2819
+    },
+    {
+      "date": "2021-03-10",
+      "instTotalYi": -51.3613
+    },
+    {
+      "date": "2021-03-11",
+      "instTotalYi": 252.2451
+    },
+    {
+      "date": "2021-03-12",
+      "instTotalYi": 89.2999
+    },
+    {
+      "date": "2021-03-15",
+      "instTotalYi": -27.1589
+    },
+    {
+      "date": "2021-03-16",
+      "instTotalYi": 3.6973
+    },
+    {
+      "date": "2021-03-17",
+      "instTotalYi": -135.066
+    },
+    {
+      "date": "2021-03-18",
+      "instTotalYi": 145.0826
+    },
+    {
+      "date": "2021-03-19",
+      "instTotalYi": -404.4173
+    },
+    {
+      "date": "2021-03-22",
+      "instTotalYi": -24.7211
+    },
+    {
+      "date": "2021-03-23",
+      "instTotalYi": -79.9466
+    },
+    {
+      "date": "2021-03-24",
+      "instTotalYi": -397.47
+    },
+    {
+      "date": "2021-03-25",
+      "instTotalYi": -174.1424
+    },
+    {
+      "date": "2021-03-26",
+      "instTotalYi": 257.8138
+    },
+    {
+      "date": "2021-03-29",
+      "instTotalYi": 109.3886
+    },
+    {
+      "date": "2021-03-30",
+      "instTotalYi": 178.5772
+    },
+    {
+      "date": "2021-03-31",
+      "instTotalYi": -180.2683
+    },
+    {
+      "date": "2021-04-01",
+      "instTotalYi": 173.8285
+    },
+    {
+      "date": "2021-04-06",
+      "instTotalYi": 183.5555
+    },
+    {
+      "date": "2021-04-07",
+      "instTotalYi": 83.036
+    },
+    {
+      "date": "2021-04-08",
+      "instTotalYi": 64.0813
+    },
+    {
+      "date": "2021-04-09",
+      "instTotalYi": -72.4837
+    },
+    {
+      "date": "2021-04-12",
+      "instTotalYi": -81.8677
+    },
+    {
+      "date": "2021-04-13",
+      "instTotalYi": -41.4291
+    },
+    {
+      "date": "2021-04-14",
+      "instTotalYi": -40.394
+    },
+    {
+      "date": "2021-04-15",
+      "instTotalYi": 81.2709
+    },
+    {
+      "date": "2021-04-16",
+      "instTotalYi": 72.9156
+    },
+    {
+      "date": "2021-04-19",
+      "instTotalYi": 74.604
+    },
+    {
+      "date": "2021-04-20",
+      "instTotalYi": -7.4932
+    },
+    {
+      "date": "2021-04-21",
+      "instTotalYi": -258.1032
+    },
+    {
+      "date": "2021-04-22",
+      "instTotalYi": -28.8984
+    },
+    {
+      "date": "2021-04-23",
+      "instTotalYi": 211.4814
+    },
+    {
+      "date": "2021-04-26",
+      "instTotalYi": 199.9531
+    },
+    {
+      "date": "2021-04-27",
+      "instTotalYi": 1.625
+    },
+    {
+      "date": "2021-04-28",
+      "instTotalYi": 58.9641
+    },
+    {
+      "date": "2021-04-29",
+      "instTotalYi": -79.2061
+    },
+    {
+      "date": "2021-05-03",
+      "instTotalYi": -198.101
+    },
+    {
+      "date": "2021-05-04",
+      "instTotalYi": -80.846
+    },
+    {
+      "date": "2021-05-05",
+      "instTotalYi": -176.5788
+    },
+    {
+      "date": "2021-05-06",
+      "instTotalYi": -70.2675
+    },
+    {
+      "date": "2021-05-07",
+      "instTotalYi": 237.561
+    },
+    {
+      "date": "2021-05-10",
+      "instTotalYi": -8.4723
+    },
+    {
+      "date": "2021-05-11",
+      "instTotalYi": -546.9203
+    },
+    {
+      "date": "2021-05-12",
+      "instTotalYi": -182.2273
+    },
+    {
+      "date": "2021-05-13",
+      "instTotalYi": -259.4391
+    },
+    {
+      "date": "2021-05-14",
+      "instTotalYi": -147.7973
+    },
+    {
+      "date": "2021-05-17",
+      "instTotalYi": 324.2923
+    },
+    {
+      "date": "2021-05-18",
+      "instTotalYi": 298.3888
+    },
+    {
+      "date": "2021-05-19",
+      "instTotalYi": -277.9884
+    },
+    {
+      "date": "2021-05-20",
+      "instTotalYi": -219.0176
+    },
+    {
+      "date": "2021-05-21",
+      "instTotalYi": 171.0002
+    },
+    {
+      "date": "2021-05-24",
+      "instTotalYi": 29.7987
+    },
+    {
+      "date": "2021-05-25",
+      "instTotalYi": 47.0433
+    },
+    {
+      "date": "2021-05-26",
+      "instTotalYi": 47.5642
+    },
+    {
+      "date": "2021-05-27",
+      "instTotalYi": -107.4466
+    },
+    {
+      "date": "2021-05-28",
+      "instTotalYi": 261.3208
+    },
+    {
+      "date": "2021-05-31",
+      "instTotalYi": 159.7999
+    },
+    {
+      "date": "2021-06-01",
+      "instTotalYi": 42.4527
+    },
+    {
+      "date": "2021-06-02",
+      "instTotalYi": -75.4995
+    },
+    {
+      "date": "2021-06-03",
+      "instTotalYi": 124.8075
+    },
+    {
+      "date": "2021-06-04",
+      "instTotalYi": -163.7265
+    },
+    {
+      "date": "2021-06-07",
+      "instTotalYi": -71.347
+    },
+    {
+      "date": "2021-06-08",
+      "instTotalYi": -54.2455
+    },
+    {
+      "date": "2021-06-09",
+      "instTotalYi": -163.3237
+    },
+    {
+      "date": "2021-06-10",
+      "instTotalYi": 181.6415
+    },
+    {
+      "date": "2021-06-11",
+      "instTotalYi": 99.8229
+    },
+    {
+      "date": "2021-06-15",
+      "instTotalYi": 145.5274
+    },
+    {
+      "date": "2021-06-16",
+      "instTotalYi": -172.2679
+    },
+    {
+      "date": "2021-06-17",
+      "instTotalYi": -52.8152
+    },
+    {
+      "date": "2021-06-18",
+      "instTotalYi": -193.92
+    },
+    {
+      "date": "2021-06-21",
+      "instTotalYi": -387.342
+    },
+    {
+      "date": "2021-06-22",
+      "instTotalYi": -117.295
+    },
+    {
+      "date": "2021-06-23",
+      "instTotalYi": 235.2033
+    },
+    {
+      "date": "2021-06-24",
+      "instTotalYi": 72.544
+    },
+    {
+      "date": "2021-06-25",
+      "instTotalYi": 135.2478
+    },
+    {
+      "date": "2021-06-28",
+      "instTotalYi": 55.7782
+    },
+    {
+      "date": "2021-06-29",
+      "instTotalYi": -139.836
+    },
+    {
+      "date": "2021-06-30",
+      "instTotalYi": 230.0733
+    },
+    {
+      "date": "2021-07-01",
+      "instTotalYi": -225.6806
+    },
+    {
+      "date": "2021-07-02",
+      "instTotalYi": -222.5565
+    },
+    {
+      "date": "2021-07-05",
+      "instTotalYi": 165.3738
+    },
+    {
+      "date": "2021-07-06",
+      "instTotalYi": -32.7534
+    },
+    {
+      "date": "2021-07-07",
+      "instTotalYi": -137.8893
+    },
+    {
+      "date": "2021-07-08",
+      "instTotalYi": -62.8001
+    },
+    {
+      "date": "2021-07-09",
+      "instTotalYi": -463.6946
+    },
+    {
+      "date": "2021-07-12",
+      "instTotalYi": 149.7316
+    },
+    {
+      "date": "2021-07-13",
+      "instTotalYi": 258.6846
+    },
+    {
+      "date": "2021-07-14",
+      "instTotalYi": 117.1658
+    },
+    {
+      "date": "2021-07-15",
+      "instTotalYi": 166.8971
+    },
+    {
+      "date": "2021-07-16",
+      "instTotalYi": -268.2137
+    },
+    {
+      "date": "2021-07-19",
+      "instTotalYi": -447.9947
+    },
+    {
+      "date": "2021-07-20",
+      "instTotalYi": -353.5817
+    },
+    {
+      "date": "2021-07-21",
+      "instTotalYi": -202.3916
+    },
+    {
+      "date": "2021-07-22",
+      "instTotalYi": 386.871
+    },
+    {
+      "date": "2021-07-23",
+      "instTotalYi": 35.811
+    },
+    {
+      "date": "2021-07-26",
+      "instTotalYi": -203.1694
+    },
+    {
+      "date": "2021-07-27",
+      "instTotalYi": -46.3664
+    },
+    {
+      "date": "2021-07-28",
+      "instTotalYi": -234.7053
+    },
+    {
+      "date": "2021-07-29",
+      "instTotalYi": 225.1934
+    },
+    {
+      "date": "2021-07-30",
+      "instTotalYi": -176.3919
+    },
+    {
+      "date": "2021-08-02",
+      "instTotalYi": 274.2422
+    },
+    {
+      "date": "2021-08-03",
+      "instTotalYi": 15.4813
+    },
+    {
+      "date": "2021-08-04",
+      "instTotalYi": 98.5137
+    },
+    {
+      "date": "2021-08-05",
+      "instTotalYi": 36.1966
+    },
+    {
+      "date": "2021-08-06",
+      "instTotalYi": -121.8508
+    },
+    {
+      "date": "2021-08-09",
+      "instTotalYi": -94.1509
+    },
+    {
+      "date": "2021-08-10",
+      "instTotalYi": -91.1769
+    },
+    {
+      "date": "2021-08-11",
+      "instTotalYi": 35.0096
+    },
+    {
+      "date": "2021-08-12",
+      "instTotalYi": 52.3406
+    },
+    {
+      "date": "2021-08-13",
+      "instTotalYi": -262.8947
+    },
+    {
+      "date": "2021-08-16",
+      "instTotalYi": -1.903
+    },
+    {
+      "date": "2021-08-17",
+      "instTotalYi": -131.5413
+    },
+    {
+      "date": "2021-08-18",
+      "instTotalYi": 6.4863
+    },
+    {
+      "date": "2021-08-19",
+      "instTotalYi": -538.7737
+    },
+    {
+      "date": "2021-08-20",
+      "instTotalYi": -134.4718
+    },
+    {
+      "date": "2021-08-23",
+      "instTotalYi": 189.8448
+    },
+    {
+      "date": "2021-08-24",
+      "instTotalYi": -93.5362
+    },
+    {
+      "date": "2021-08-25",
+      "instTotalYi": 193.3577
+    },
+    {
+      "date": "2021-08-26",
+      "instTotalYi": -155.5214
+    },
+    {
+      "date": "2021-08-27",
+      "instTotalYi": 227.4858
+    },
+    {
+      "date": "2021-08-30",
+      "instTotalYi": 239.8819
+    },
+    {
+      "date": "2021-08-31",
+      "instTotalYi": 264.0974
+    },
+    {
+      "date": "2021-09-01",
+      "instTotalYi": 168.8049
+    },
+    {
+      "date": "2021-09-02",
+      "instTotalYi": -36.4198
+    },
+    {
+      "date": "2021-09-03",
+      "instTotalYi": 372.4277
+    },
+    {
+      "date": "2021-09-06",
+      "instTotalYi": 63.3116
+    },
+    {
+      "date": "2021-09-07",
+      "instTotalYi": 30.5394
+    },
+    {
+      "date": "2021-09-08",
+      "instTotalYi": -85.5082
+    },
+    {
+      "date": "2021-09-09",
+      "instTotalYi": -8.0047
+    },
+    {
+      "date": "2021-09-10",
+      "instTotalYi": 180.0085
+    },
+    {
+      "date": "2021-09-13",
+      "instTotalYi": -12.2633
+    },
+    {
+      "date": "2021-09-14",
+      "instTotalYi": 65.9271
+    },
+    {
+      "date": "2021-09-15",
+      "instTotalYi": -36.2319
+    },
+    {
+      "date": "2021-09-16",
+      "instTotalYi": -71.0031
+    },
+    {
+      "date": "2021-09-17",
+      "instTotalYi": 33.8377
+    },
+    {
+      "date": "2021-09-22",
+      "instTotalYi": -427.9824
+    },
+    {
+      "date": "2021-09-23",
+      "instTotalYi": 25.5852
+    },
+    {
+      "date": "2021-09-24",
+      "instTotalYi": 89.0073
+    },
+    {
+      "date": "2021-09-27",
+      "instTotalYi": 120.2554
+    },
+    {
+      "date": "2021-09-28",
+      "instTotalYi": -153.9876
+    },
+    {
+      "date": "2021-09-29",
+      "instTotalYi": -432.8385
+    },
+    {
+      "date": "2021-09-30",
+      "instTotalYi": -64.8847
+    },
+    {
+      "date": "2021-10-01",
+      "instTotalYi": -447.4141
+    },
+    {
+      "date": "2021-10-04",
+      "instTotalYi": -44.1723
+    },
+    {
+      "date": "2021-10-05",
+      "instTotalYi": -125.9257
+    },
+    {
+      "date": "2021-10-06",
+      "instTotalYi": -266.1066
+    },
+    {
+      "date": "2021-10-07",
+      "instTotalYi": 278.8044
+    },
+    {
+      "date": "2021-10-08",
+      "instTotalYi": -119.5236
+    },
+    {
+      "date": "2021-10-12",
+      "instTotalYi": -175.8273
+    },
+    {
+      "date": "2021-10-13",
+      "instTotalYi": -82.1121
+    },
+    {
+      "date": "2021-10-14",
+      "instTotalYi": 35.5545
+    },
+    {
+      "date": "2021-10-15",
+      "instTotalYi": 298.8453
+    },
+    {
+      "date": "2021-10-18",
+      "instTotalYi": 30.3041
+    },
+    {
+      "date": "2021-10-19",
+      "instTotalYi": 165.5302
+    },
+    {
+      "date": "2021-10-20",
+      "instTotalYi": -51.7454
+    },
+    {
+      "date": "2021-10-21",
+      "instTotalYi": 74.8245
+    },
+    {
+      "date": "2021-10-22",
+      "instTotalYi": -1.9112
+    },
+    {
+      "date": "2021-10-25",
+      "instTotalYi": 52.4555
+    },
+    {
+      "date": "2021-10-26",
+      "instTotalYi": 82.4892
+    },
+    {
+      "date": "2021-10-27",
+      "instTotalYi": 32.5476
+    },
+    {
+      "date": "2021-10-28",
+      "instTotalYi": -74.4677
+    },
+    {
+      "date": "2021-10-29",
+      "instTotalYi": -116.0266
+    },
+    {
+      "date": "2021-11-01",
+      "instTotalYi": -29.9126
+    },
+    {
+      "date": "2021-11-02",
+      "instTotalYi": 1.7789
+    },
+    {
+      "date": "2021-11-03",
+      "instTotalYi": 25.4913
+    },
+    {
+      "date": "2021-11-04",
+      "instTotalYi": -78.1605
+    },
+    {
+      "date": "2021-11-05",
+      "instTotalYi": 283.4843
+    },
+    {
+      "date": "2021-11-08",
+      "instTotalYi": 128.2162
+    },
+    {
+      "date": "2021-11-09",
+      "instTotalYi": 204.7948
+    },
+    {
+      "date": "2021-11-10",
+      "instTotalYi": 14.399
+    },
+    {
+      "date": "2021-11-11",
+      "instTotalYi": -80.4659
+    },
+    {
+      "date": "2021-11-12",
+      "instTotalYi": 84.1179
+    },
+    {
+      "date": "2021-11-15",
+      "instTotalYi": 58.4256
+    },
+    {
+      "date": "2021-11-16",
+      "instTotalYi": 89.2946
+    },
+    {
+      "date": "2021-11-17",
+      "instTotalYi": 4.5704
+    },
+    {
+      "date": "2021-11-18",
+      "instTotalYi": 96.4242
+    },
+    {
+      "date": "2021-11-19",
+      "instTotalYi": 67.3617
+    },
+    {
+      "date": "2021-11-22",
+      "instTotalYi": -1.2083
+    },
+    {
+      "date": "2021-11-23",
+      "instTotalYi": -162.0586
+    },
+    {
+      "date": "2021-11-24",
+      "instTotalYi": 5.72
+    },
+    {
+      "date": "2021-11-25",
+      "instTotalYi": -85.6816
+    },
+    {
+      "date": "2021-11-26",
+      "instTotalYi": -385.5622
+    },
+    {
+      "date": "2021-11-29",
+      "instTotalYi": 43.7286
+    },
+    {
+      "date": "2021-11-30",
+      "instTotalYi": -183.2915
+    },
+    {
+      "date": "2021-12-01",
+      "instTotalYi": 102.7533
+    },
+    {
+      "date": "2021-12-02",
+      "instTotalYi": 94.3539
+    },
+    {
+      "date": "2021-12-03",
+      "instTotalYi": 82.3737
+    },
+    {
+      "date": "2021-12-06",
+      "instTotalYi": -76.335
+    },
+    {
+      "date": "2021-12-07",
+      "instTotalYi": 21.815
+    },
+    {
+      "date": "2021-12-08",
+      "instTotalYi": 195.4076
+    },
+    {
+      "date": "2021-12-09",
+      "instTotalYi": 82.399
+    },
+    {
+      "date": "2021-12-10",
+      "instTotalYi": -44.2084
+    },
+    {
+      "date": "2021-12-13",
+      "instTotalYi": -57.7431
+    },
+    {
+      "date": "2021-12-14",
+      "instTotalYi": -152.372
+    },
+    {
+      "date": "2021-12-15",
+      "instTotalYi": -60.5374
+    },
+    {
+      "date": "2021-12-16",
+      "instTotalYi": 23.5475
+    },
+    {
+      "date": "2021-12-17",
+      "instTotalYi": 58.9119
+    },
+    {
+      "date": "2021-12-20",
+      "instTotalYi": -212.6957
+    },
+    {
+      "date": "2021-12-21",
+      "instTotalYi": 154.8824
+    },
+    {
+      "date": "2021-12-22",
+      "instTotalYi": 27.3297
+    },
+    {
+      "date": "2021-12-23",
+      "instTotalYi": 197.4236
+    },
+    {
+      "date": "2021-12-24",
+      "instTotalYi": 89.8154
+    },
+    {
+      "date": "2021-12-27",
+      "instTotalYi": 111.4534
+    },
+    {
+      "date": "2021-12-28",
+      "instTotalYi": 238.2641
+    },
+    {
+      "date": "2021-12-29",
+      "instTotalYi": 139.4645
+    },
+    {
+      "date": "2021-12-30",
+      "instTotalYi": 20.4119
+    },
+    {
+      "date": "2022-01-03",
+      "instTotalYi": 165.599
+    },
+    {
+      "date": "2022-01-04",
+      "instTotalYi": 275.8331
+    },
+    {
+      "date": "2022-01-05",
+      "instTotalYi": 88.9959
+    },
+    {
+      "date": "2022-01-06",
+      "instTotalYi": -118.6608
+    },
+    {
+      "date": "2022-01-07",
+      "instTotalYi": -155.1207
+    },
+    {
+      "date": "2022-01-10",
+      "instTotalYi": -81.0479
+    },
+    {
+      "date": "2022-01-11",
+      "instTotalYi": -2.8326
+    },
+    {
+      "date": "2022-01-12",
+      "instTotalYi": 105.3714
+    },
+    {
+      "date": "2022-01-13",
+      "instTotalYi": 182.866
+    },
+    {
+      "date": "2022-01-14",
+      "instTotalYi": 105.4848
+    },
+    {
+      "date": "2022-01-17",
+      "instTotalYi": 62.5687
+    },
+    {
+      "date": "2022-01-18",
+      "instTotalYi": -92.7737
+    },
+    {
+      "date": "2022-01-19",
+      "instTotalYi": -92.6299
+    },
+    {
+      "date": "2022-01-20",
+      "instTotalYi": -78.8391
+    },
+    {
+      "date": "2022-01-21",
+      "instTotalYi": -457.7319
+    },
+    {
+      "date": "2022-01-24",
+      "instTotalYi": -23.0025
+    },
+    {
+      "date": "2022-01-25",
+      "instTotalYi": -528.7521
+    },
+    {
+      "date": "2022-01-26",
+      "instTotalYi": -181.2771
+    },
+    {
+      "date": "2022-02-07",
+      "instTotalYi": -50.063
+    },
+    {
+      "date": "2022-02-08",
+      "instTotalYi": 5.2383
+    },
+    {
+      "date": "2022-02-09",
+      "instTotalYi": 180.7688
+    },
+    {
+      "date": "2022-02-10",
+      "instTotalYi": 93.5466
+    },
+    {
+      "date": "2022-02-11",
+      "instTotalYi": 45.1097
+    },
+    {
+      "date": "2022-02-14",
+      "instTotalYi": -239.2037
+    },
+    {
+      "date": "2022-02-15",
+      "instTotalYi": -182.4415
+    },
+    {
+      "date": "2022-02-16",
+      "instTotalYi": 117.0696
+    },
+    {
+      "date": "2022-02-17",
+      "instTotalYi": 201.318
+    },
+    {
+      "date": "2022-02-18",
+      "instTotalYi": 87.2899
+    },
+    {
+      "date": "2022-02-21",
+      "instTotalYi": -90.5855
+    },
+    {
+      "date": "2022-02-22",
+      "instTotalYi": -441.009
+    },
+    {
+      "date": "2022-02-23",
+      "instTotalYi": -104.6133
+    },
+    {
+      "date": "2022-02-24",
+      "instTotalYi": -609.0852
+    },
+    {
+      "date": "2022-02-25",
+      "instTotalYi": -502.1278
+    },
+    {
+      "date": "2022-03-01",
+      "instTotalYi": 150.241
+    },
+    {
+      "date": "2022-03-02",
+      "instTotalYi": -152.7684
+    },
+    {
+      "date": "2022-03-03",
+      "instTotalYi": -53.6613
+    },
+    {
+      "date": "2022-03-04",
+      "instTotalYi": -463.5753
+    },
+    {
+      "date": "2022-03-07",
+      "instTotalYi": -865.386
+    },
+    {
+      "date": "2022-03-08",
+      "instTotalYi": -536.1141
+    },
+    {
+      "date": "2022-03-09",
+      "instTotalYi": -325.8159
+    },
+    {
+      "date": "2022-03-10",
+      "instTotalYi": 64.4362
+    },
+    {
+      "date": "2022-03-11",
+      "instTotalYi": -228.6818
+    },
+    {
+      "date": "2022-03-14",
+      "instTotalYi": -125.2137
+    },
+    {
+      "date": "2022-03-15",
+      "instTotalYi": -588.6792
+    },
+    {
+      "date": "2022-03-16",
+      "instTotalYi": -173.3678
+    },
+    {
+      "date": "2022-03-17",
+      "instTotalYi": 500.3511
+    },
+    {
+      "date": "2022-03-18",
+      "instTotalYi": -24.0103
+    },
+    {
+      "date": "2022-03-21",
+      "instTotalYi": 75.3149
+    },
+    {
+      "date": "2022-03-22",
+      "instTotalYi": 15.6903
+    },
+    {
+      "date": "2022-03-23",
+      "instTotalYi": 150.675
+    },
+    {
+      "date": "2022-03-24",
+      "instTotalYi": -46.8716
+    },
+    {
+      "date": "2022-03-25",
+      "instTotalYi": -0.7324
+    },
+    {
+      "date": "2022-03-28",
+      "instTotalYi": -136.5739
+    },
+    {
+      "date": "2022-03-29",
+      "instTotalYi": -72.1802
+    },
+    {
+      "date": "2022-03-30",
+      "instTotalYi": 298.1877
+    },
+    {
+      "date": "2022-03-31",
+      "instTotalYi": 19.0192
+    },
+    {
+      "date": "2022-04-01",
+      "instTotalYi": -99.5363
+    },
+    {
+      "date": "2022-04-06",
+      "instTotalYi": -267.3107
+    },
+    {
+      "date": "2022-04-07",
+      "instTotalYi": -498.7463
+    },
+    {
+      "date": "2022-04-08",
+      "instTotalYi": -103.6569
+    },
+    {
+      "date": "2022-04-11",
+      "instTotalYi": -405.5623
+    },
+    {
+      "date": "2022-04-12",
+      "instTotalYi": -131.0194
+    },
+    {
+      "date": "2022-04-13",
+      "instTotalYi": 149.5758
+    },
+    {
+      "date": "2022-04-14",
+      "instTotalYi": -2.9925
+    },
+    {
+      "date": "2022-04-15",
+      "instTotalYi": -244.8597
+    },
+    {
+      "date": "2022-04-18",
+      "instTotalYi": -122.9234
+    },
+    {
+      "date": "2022-04-19",
+      "instTotalYi": 36.8602
+    },
+    {
+      "date": "2022-04-20",
+      "instTotalYi": 43.8178
+    },
+    {
+      "date": "2022-04-21",
+      "instTotalYi": 59.5695
+    },
+    {
+      "date": "2022-04-22",
+      "instTotalYi": -223.2217
+    },
+    {
+      "date": "2022-04-25",
+      "instTotalYi": -488.4288
+    },
+    {
+      "date": "2022-04-26",
+      "instTotalYi": -182.3045
+    },
+    {
+      "date": "2022-04-27",
+      "instTotalYi": -244.837
+    },
+    {
+      "date": "2022-04-28",
+      "instTotalYi": -156.3296
+    },
+    {
+      "date": "2022-04-29",
+      "instTotalYi": 60.7891
+    },
+    {
+      "date": "2022-05-03",
+      "instTotalYi": 6.4221
+    },
+    {
+      "date": "2022-05-04",
+      "instTotalYi": 5.2098
+    },
+    {
+      "date": "2022-05-05",
+      "instTotalYi": 77.3213
+    },
+    {
+      "date": "2022-05-06",
+      "instTotalYi": -280.2752
+    },
+    {
+      "date": "2022-05-09",
+      "instTotalYi": -265.9168
+    },
+    {
+      "date": "2022-05-10",
+      "instTotalYi": -3.3805
+    },
+    {
+      "date": "2022-05-11",
+      "instTotalYi": -155.5997
+    },
+    {
+      "date": "2022-05-12",
+      "instTotalYi": -160.749
+    },
+    {
+      "date": "2022-05-13",
+      "instTotalYi": 71.3915
+    },
+    {
+      "date": "2022-05-16",
+      "instTotalYi": -15.0675
+    },
+    {
+      "date": "2022-05-17",
+      "instTotalYi": 2.348
+    },
+    {
+      "date": "2022-05-18",
+      "instTotalYi": 92.5933
+    },
+    {
+      "date": "2022-05-19",
+      "instTotalYi": -172.6335
+    },
+    {
+      "date": "2022-05-20",
+      "instTotalYi": 90.8944
+    },
+    {
+      "date": "2022-05-23",
+      "instTotalYi": 39.5469
+    },
+    {
+      "date": "2022-05-24",
+      "instTotalYi": -92.5124
+    },
+    {
+      "date": "2022-05-25",
+      "instTotalYi": 82.5158
+    },
+    {
+      "date": "2022-05-26",
+      "instTotalYi": -146.6514
+    },
+    {
+      "date": "2022-05-27",
+      "instTotalYi": 236.2907
+    },
+    {
+      "date": "2022-05-30",
+      "instTotalYi": 339.9805
+    },
+    {
+      "date": "2022-05-31",
+      "instTotalYi": 236.0171
+    },
+    {
+      "date": "2022-06-01",
+      "instTotalYi": -101.6932
+    },
+    {
+      "date": "2022-06-02",
+      "instTotalYi": -104.3286
+    },
+    {
+      "date": "2022-06-06",
+      "instTotalYi": 10.9797
+    },
+    {
+      "date": "2022-06-07",
+      "instTotalYi": -122.1116
+    },
+    {
+      "date": "2022-06-08",
+      "instTotalYi": 86.5789
+    },
+    {
+      "date": "2022-06-09",
+      "instTotalYi": -87.6283
+    },
+    {
+      "date": "2022-06-10",
+      "instTotalYi": -183.7856
+    },
+    {
+      "date": "2022-06-13",
+      "instTotalYi": -504.2336
+    },
+    {
+      "date": "2022-06-14",
+      "instTotalYi": -237.7577
+    },
+    {
+      "date": "2022-06-15",
+      "instTotalYi": -133.4
+    },
+    {
+      "date": "2022-06-16",
+      "instTotalYi": -31.6302
+    },
+    {
+      "date": "2022-06-17",
+      "instTotalYi": -240.7804
+    },
+    {
+      "date": "2022-06-20",
+      "instTotalYi": -101.8792
+    },
+    {
+      "date": "2022-06-21",
+      "instTotalYi": 262.5906
+    },
+    {
+      "date": "2022-06-22",
+      "instTotalYi": -214.8262
+    },
+    {
+      "date": "2022-06-23",
+      "instTotalYi": -22.5691
+    },
+    {
+      "date": "2022-06-24",
+      "instTotalYi": 147.199
+    },
+    {
+      "date": "2022-06-27",
+      "instTotalYi": 139.9902
+    },
+    {
+      "date": "2022-06-28",
+      "instTotalYi": -32.8566
+    },
+    {
+      "date": "2022-06-29",
+      "instTotalYi": -133.8808
+    },
+    {
+      "date": "2022-06-30",
+      "instTotalYi": -216.1243
+    },
+    {
+      "date": "2022-07-01",
+      "instTotalYi": -62.3408
+    },
+    {
+      "date": "2022-07-04",
+      "instTotalYi": 18.4254
+    },
+    {
+      "date": "2022-07-05",
+      "instTotalYi": 63.6156
+    },
+    {
+      "date": "2022-07-06",
+      "instTotalYi": -108.7085
+    },
+    {
+      "date": "2022-07-07",
+      "instTotalYi": 219.8217
+    },
+    {
+      "date": "2022-07-08",
+      "instTotalYi": -30.1304
+    },
+    {
+      "date": "2022-07-11",
+      "instTotalYi": -46.1025
+    },
+    {
+      "date": "2022-07-12",
+      "instTotalYi": -139.6077
+    },
+    {
+      "date": "2022-07-13",
+      "instTotalYi": 112.5667
+    },
+    {
+      "date": "2022-07-14",
+      "instTotalYi": 39.8263
+    },
+    {
+      "date": "2022-07-15",
+      "instTotalYi": -84.4143
+    },
+    {
+      "date": "2022-07-18",
+      "instTotalYi": 27.4626
+    },
+    {
+      "date": "2022-07-19",
+      "instTotalYi": -18.5996
+    },
+    {
+      "date": "2022-07-20",
+      "instTotalYi": -21.4296
+    },
+    {
+      "date": "2022-07-21",
+      "instTotalYi": 136.3144
+    },
+    {
+      "date": "2022-07-22",
+      "instTotalYi": -54.3138
+    },
+    {
+      "date": "2022-07-25",
+      "instTotalYi": -6.3383
+    },
+    {
+      "date": "2022-07-26",
+      "instTotalYi": -42.9287
+    },
+    {
+      "date": "2022-07-27",
+      "instTotalYi": 64.2252
+    },
+    {
+      "date": "2022-07-28",
+      "instTotalYi": -25.0235
+    },
+    {
+      "date": "2022-07-29",
+      "instTotalYi": 146.2147
+    },
+    {
+      "date": "2022-08-01",
+      "instTotalYi": -37.8948
+    },
+    {
+      "date": "2022-08-02",
+      "instTotalYi": -204.6392
+    },
+    {
+      "date": "2022-08-03",
+      "instTotalYi": -62.7147
+    },
+    {
+      "date": "2022-08-04",
+      "instTotalYi": -47.7232
+    },
+    {
+      "date": "2022-08-05",
+      "instTotalYi": 294.9501
+    },
+    {
+      "date": "2022-08-08",
+      "instTotalYi": -2.7847
+    },
+    {
+      "date": "2022-08-09",
+      "instTotalYi": -12.1085
+    },
+    {
+      "date": "2022-08-10",
+      "instTotalYi": -188.1508
+    },
+    {
+      "date": "2022-08-11",
+      "instTotalYi": 167.1627
+    },
+    {
+      "date": "2022-08-12",
+      "instTotalYi": 96.7069
+    },
+    {
+      "date": "2022-08-15",
+      "instTotalYi": 0.8275
+    },
+    {
+      "date": "2022-08-16",
+      "instTotalYi": -33.117
+    },
+    {
+      "date": "2022-08-17",
+      "instTotalYi": -11.6746
+    },
+    {
+      "date": "2022-08-18",
+      "instTotalYi": -77.109
+    },
+    {
+      "date": "2022-08-19",
+      "instTotalYi": -47.6473
+    },
+    {
+      "date": "2022-08-22",
+      "instTotalYi": -150.0518
+    },
+    {
+      "date": "2022-08-23",
+      "instTotalYi": -189.426
+    },
+    {
+      "date": "2022-08-24",
+      "instTotalYi": -97.2319
+    },
+    {
+      "date": "2022-08-25",
+      "instTotalYi": 53.4038
+    },
+    {
+      "date": "2022-08-26",
+      "instTotalYi": 69.3225
+    },
+    {
+      "date": "2022-08-29",
+      "instTotalYi": -315.4825
+    },
+    {
+      "date": "2022-08-30",
+      "instTotalYi": -179.8719
+    },
+    {
+      "date": "2022-08-31",
+      "instTotalYi": 51.1277
+    },
+    {
+      "date": "2022-09-01",
+      "instTotalYi": -475.4459
+    },
+    {
+      "date": "2022-09-02",
+      "instTotalYi": -173.2275
+    },
+    {
+      "date": "2022-09-05",
+      "instTotalYi": -42.274
+    },
+    {
+      "date": "2022-09-06",
+      "instTotalYi": -3.813
+    },
+    {
+      "date": "2022-09-07",
+      "instTotalYi": -228.0635
+    },
+    {
+      "date": "2022-09-08",
+      "instTotalYi": 0.0353
+    },
+    {
+      "date": "2022-09-12",
+      "instTotalYi": 147.276
+    },
+    {
+      "date": "2022-09-13",
+      "instTotalYi": 113.1352
+    },
+    {
+      "date": "2022-09-14",
+      "instTotalYi": -180.5118
+    },
+    {
+      "date": "2022-09-15",
+      "instTotalYi": -56.6959
+    },
+    {
+      "date": "2022-09-16",
+      "instTotalYi": -192.3106
+    },
+    {
+      "date": "2022-09-19",
+      "instTotalYi": -71.0898
+    },
+    {
+      "date": "2022-09-20",
+      "instTotalYi": 52.09
+    },
+    {
+      "date": "2022-09-21",
+      "instTotalYi": -107.5718
+    },
+    {
+      "date": "2022-09-22",
+      "instTotalYi": -199.562
+    },
+    {
+      "date": "2022-09-23",
+      "instTotalYi": -168.4055
+    },
+    {
+      "date": "2022-09-26",
+      "instTotalYi": -87.4598
+    },
+    {
+      "date": "2022-09-27",
+      "instTotalYi": -47.7401
+    },
+    {
+      "date": "2022-09-28",
+      "instTotalYi": -140.1777
+    },
+    {
+      "date": "2022-09-29",
+      "instTotalYi": 7.0489
+    },
+    {
+      "date": "2022-09-30",
+      "instTotalYi": -44.5887
+    },
+    {
+      "date": "2022-10-03",
+      "instTotalYi": -102.1614
+    },
+    {
+      "date": "2022-10-04",
+      "instTotalYi": 109.4312
+    },
+    {
+      "date": "2022-10-05",
+      "instTotalYi": 93.1412
+    },
+    {
+      "date": "2022-10-06",
+      "instTotalYi": 126.6044
+    },
+    {
+      "date": "2022-10-07",
+      "instTotalYi": -119.2565
+    },
+    {
+      "date": "2022-10-11",
+      "instTotalYi": -385.6628
+    },
+    {
+      "date": "2022-10-12",
+      "instTotalYi": -166.8672
+    },
+    {
+      "date": "2022-10-13",
+      "instTotalYi": -106.7141
+    },
+    {
+      "date": "2022-10-14",
+      "instTotalYi": 156.5702
+    },
+    {
+      "date": "2022-10-17",
+      "instTotalYi": -100.9494
+    },
+    {
+      "date": "2022-10-18",
+      "instTotalYi": -24.1003
+    },
+    {
+      "date": "2022-10-19",
+      "instTotalYi": -97.3333
+    },
+    {
+      "date": "2022-10-20",
+      "instTotalYi": -140.793
+    },
+    {
+      "date": "2022-10-21",
+      "instTotalYi": -66.006
+    },
+    {
+      "date": "2022-10-24",
+      "instTotalYi": 40.1422
+    },
+    {
+      "date": "2022-10-25",
+      "instTotalYi": -41.1753
+    },
+    {
+      "date": "2022-10-26",
+      "instTotalYi": 60.402
+    },
+    {
+      "date": "2022-10-27",
+      "instTotalYi": 113.8607
+    },
+    {
+      "date": "2022-10-28",
+      "instTotalYi": -123.5321
+    },
+    {
+      "date": "2022-10-31",
+      "instTotalYi": 75.0356
+    },
+    {
+      "date": "2022-11-01",
+      "instTotalYi": 16.8298
+    },
+    {
+      "date": "2022-11-02",
+      "instTotalYi": 13.1413
+    },
+    {
+      "date": "2022-11-03",
+      "instTotalYi": -120.1732
+    },
+    {
+      "date": "2022-11-04",
+      "instTotalYi": -78.2967
+    },
+    {
+      "date": "2022-11-07",
+      "instTotalYi": 106.6116
+    },
+    {
+      "date": "2022-11-08",
+      "instTotalYi": 95.8373
+    },
+    {
+      "date": "2022-11-09",
+      "instTotalYi": 232.4766
+    },
+    {
+      "date": "2022-11-10",
+      "instTotalYi": -60.0947
+    },
+    {
+      "date": "2022-11-11",
+      "instTotalYi": 487.3221
+    },
+    {
+      "date": "2022-11-14",
+      "instTotalYi": 327.1931
+    },
+    {
+      "date": "2022-11-15",
+      "instTotalYi": 296.664
+    },
+    {
+      "date": "2022-11-16",
+      "instTotalYi": 58.8179
+    },
+    {
+      "date": "2022-11-17",
+      "instTotalYi": -3.9722
+    },
+    {
+      "date": "2022-11-18",
+      "instTotalYi": -43.9033
+    },
+    {
+      "date": "2022-11-21",
+      "instTotalYi": -41.2608
+    },
+    {
+      "date": "2022-11-22",
+      "instTotalYi": -14.2737
+    },
+    {
+      "date": "2022-11-23",
+      "instTotalYi": 21.773
+    },
+    {
+      "date": "2022-11-24",
+      "instTotalYi": 244.0121
+    },
+    {
+      "date": "2022-11-25",
+      "instTotalYi": -44.8486
+    },
+    {
+      "date": "2022-11-28",
+      "instTotalYi": -158.6919
+    },
+    {
+      "date": "2022-11-29",
+      "instTotalYi": 90.3415
+    },
+    {
+      "date": "2022-11-30",
+      "instTotalYi": 171.2717
+    },
+    {
+      "date": "2022-12-01",
+      "instTotalYi": 130.4638
+    },
+    {
+      "date": "2022-12-02",
+      "instTotalYi": -30.7218
+    },
+    {
+      "date": "2022-12-05",
+      "instTotalYi": 11.7402
+    },
+    {
+      "date": "2022-12-06",
+      "instTotalYi": -172.1452
+    },
+    {
+      "date": "2022-12-07",
+      "instTotalYi": -83.608
+    },
+    {
+      "date": "2022-12-08",
+      "instTotalYi": -102.2624
+    },
+    {
+      "date": "2022-12-09",
+      "instTotalYi": 51.0791
+    },
+    {
+      "date": "2022-12-12",
+      "instTotalYi": -81.2369
+    },
+    {
+      "date": "2022-12-13",
+      "instTotalYi": -122.2678
+    },
+    {
+      "date": "2022-12-14",
+      "instTotalYi": 160.6014
+    },
+    {
+      "date": "2022-12-15",
+      "instTotalYi": -25.2608
+    },
+    {
+      "date": "2022-12-16",
+      "instTotalYi": -220.5849
+    },
+    {
+      "date": "2022-12-19",
+      "instTotalYi": -183.7562
+    },
+    {
+      "date": "2022-12-20",
+      "instTotalYi": -178.8704
+    },
+    {
+      "date": "2022-12-21",
+      "instTotalYi": -60.3874
+    },
+    {
+      "date": "2022-12-22",
+      "instTotalYi": 95.0534
+    },
+    {
+      "date": "2022-12-23",
+      "instTotalYi": -125.8468
+    },
+    {
+      "date": "2022-12-26",
+      "instTotalYi": -50.5002
+    },
+    {
+      "date": "2022-12-27",
+      "instTotalYi": 43.8392
+    },
+    {
+      "date": "2022-12-28",
+      "instTotalYi": -156.8488
+    },
+    {
+      "date": "2022-12-29",
+      "instTotalYi": -112.1993
+    },
+    {
+      "date": "2022-12-30",
+      "instTotalYi": 18.9298
+    },
+    {
+      "date": "2023-01-03",
+      "instTotalYi": 27.0044
+    },
+    {
+      "date": "2023-01-04",
+      "instTotalYi": -42.7065
+    },
+    {
+      "date": "2023-01-05",
+      "instTotalYi": 12.7357
+    },
+    {
+      "date": "2023-01-06",
+      "instTotalYi": 126.807
+    },
+    {
+      "date": "2023-01-09",
+      "instTotalYi": 433.3305
+    },
+    {
+      "date": "2023-01-10",
+      "instTotalYi": 201.5785
+    },
+    {
+      "date": "2023-01-11",
+      "instTotalYi": 61.3447
+    },
+    {
+      "date": "2023-01-12",
+      "instTotalYi": 24.6701
+    },
+    {
+      "date": "2023-01-13",
+      "instTotalYi": 349.7123
+    },
+    {
+      "date": "2023-01-16",
+      "instTotalYi": 213.2732
+    },
+    {
+      "date": "2023-01-17",
+      "instTotalYi": 73.1556
+    },
+    {
+      "date": "2023-01-30",
+      "instTotalYi": 830.9687
+    },
+    {
+      "date": "2023-01-31",
+      "instTotalYi": 54.1639
+    },
+    {
+      "date": "2023-02-01",
+      "instTotalYi": 121.542
+    },
+    {
+      "date": "2023-02-02",
+      "instTotalYi": 237.7833
+    },
+    {
+      "date": "2023-02-03",
+      "instTotalYi": 101.224
+    },
+    {
+      "date": "2023-02-06",
+      "instTotalYi": -164.4415
+    },
+    {
+      "date": "2023-02-07",
+      "instTotalYi": -27.7112
+    },
+    {
+      "date": "2023-02-08",
+      "instTotalYi": 198.7144
+    },
+    {
+      "date": "2023-02-09",
+      "instTotalYi": -20.9269
+    },
+    {
+      "date": "2023-02-10",
+      "instTotalYi": -35.3365
+    },
+    {
+      "date": "2023-02-13",
+      "instTotalYi": -78.0136
+    },
+    {
+      "date": "2023-02-14",
+      "instTotalYi": 94.5927
+    },
+    {
+      "date": "2023-02-15",
+      "instTotalYi": -107.8335
+    },
+    {
+      "date": "2023-02-16",
+      "instTotalYi": 109.2926
+    },
+    {
+      "date": "2023-02-17",
+      "instTotalYi": -122.2264
+    },
+    {
+      "date": "2023-02-20",
+      "instTotalYi": -19.7682
+    },
+    {
+      "date": "2023-02-21",
+      "instTotalYi": 8.9201
+    },
+    {
+      "date": "2023-02-22",
+      "instTotalYi": -171.2501
+    },
+    {
+      "date": "2023-02-23",
+      "instTotalYi": 146.6635
+    },
+    {
+      "date": "2023-02-24",
+      "instTotalYi": -88.6856
+    },
+    {
+      "date": "2023-03-01",
+      "instTotalYi": -48.7631
+    },
+    {
+      "date": "2023-03-02",
+      "instTotalYi": -25.1595
+    },
+    {
+      "date": "2023-03-03",
+      "instTotalYi": 7.7515
+    },
+    {
+      "date": "2023-03-06",
+      "instTotalYi": 156.4348
+    },
+    {
+      "date": "2023-03-07",
+      "instTotalYi": 91.831
+    },
+    {
+      "date": "2023-03-08",
+      "instTotalYi": -138.5499
+    },
+    {
+      "date": "2023-03-09",
+      "instTotalYi": -125.3038
+    },
+    {
+      "date": "2023-03-10",
+      "instTotalYi": -291.3618
+    },
+    {
+      "date": "2023-03-13",
+      "instTotalYi": 18.1073
+    },
+    {
+      "date": "2023-03-14",
+      "instTotalYi": -317.4985
+    },
+    {
+      "date": "2023-03-15",
+      "instTotalYi": -90.5561
+    },
+    {
+      "date": "2023-03-16",
+      "instTotalYi": -156.0238
+    },
+    {
+      "date": "2023-03-17",
+      "instTotalYi": 125.5184
+    },
+    {
+      "date": "2023-03-20",
+      "instTotalYi": -30.7876
+    },
+    {
+      "date": "2023-03-21",
+      "instTotalYi": -6.4164
+    },
+    {
+      "date": "2023-03-22",
+      "instTotalYi": 276.0736
+    },
+    {
+      "date": "2023-03-23",
+      "instTotalYi": 188.9559
+    },
+    {
+      "date": "2023-03-24",
+      "instTotalYi": 158.8084
+    },
+    {
+      "date": "2023-03-27",
+      "instTotalYi": -17.7908
+    },
+    {
+      "date": "2023-03-28",
+      "instTotalYi": -41.609
+    },
+    {
+      "date": "2023-03-29",
+      "instTotalYi": 87.8929
+    },
+    {
+      "date": "2023-03-30",
+      "instTotalYi": 131.8383
+    },
+    {
+      "date": "2023-03-31",
+      "instTotalYi": 161.4073
+    },
+    {
+      "date": "2023-04-06",
+      "instTotalYi": -56.5635
+    },
+    {
+      "date": "2023-04-07",
+      "instTotalYi": 24.8219
+    },
+    {
+      "date": "2023-04-10",
+      "instTotalYi": 16.046
+    },
+    {
+      "date": "2023-04-11",
+      "instTotalYi": 94.1119
+    },
+    {
+      "date": "2023-04-12",
+      "instTotalYi": 59.8574
+    },
+    {
+      "date": "2023-04-13",
+      "instTotalYi": -126.6255
+    },
+    {
+      "date": "2023-04-14",
+      "instTotalYi": 146.6353
+    },
+    {
+      "date": "2023-04-17",
+      "instTotalYi": -0.5805
+    },
+    {
+      "date": "2023-04-18",
+      "instTotalYi": -109.0883
+    },
+    {
+      "date": "2023-04-19",
+      "instTotalYi": -117.0143
+    },
+    {
+      "date": "2023-04-20",
+      "instTotalYi": -128.5477
+    },
+    {
+      "date": "2023-04-21",
+      "instTotalYi": -50.5443
+    },
+    {
+      "date": "2023-04-24",
+      "instTotalYi": -22.982
+    },
+    {
+      "date": "2023-04-25",
+      "instTotalYi": -258.4373
+    },
+    {
+      "date": "2023-04-26",
+      "instTotalYi": 2.5991
+    },
+    {
+      "date": "2023-04-27",
+      "instTotalYi": -121.2702
+    },
+    {
+      "date": "2023-04-28",
+      "instTotalYi": 41.2154
+    },
+    {
+      "date": "2023-05-02",
+      "instTotalYi": 68.825
+    },
+    {
+      "date": "2023-05-03",
+      "instTotalYi": -113.1559
+    },
+    {
+      "date": "2023-05-04",
+      "instTotalYi": -13.0675
+    },
+    {
+      "date": "2023-05-05",
+      "instTotalYi": -7.0513
+    },
+    {
+      "date": "2023-05-08",
+      "instTotalYi": 82.5672
+    },
+    {
+      "date": "2023-05-09",
+      "instTotalYi": 59.1438
+    },
+    {
+      "date": "2023-05-10",
+      "instTotalYi": -74.5151
+    },
+    {
+      "date": "2023-05-11",
+      "instTotalYi": -81.4505
+    },
+    {
+      "date": "2023-05-12",
+      "instTotalYi": -39.6005
+    },
+    {
+      "date": "2023-05-15",
+      "instTotalYi": -89.2806
+    },
+    {
+      "date": "2023-05-16",
+      "instTotalYi": 180.325
+    },
+    {
+      "date": "2023-05-17",
+      "instTotalYi": 398.1618
+    },
+    {
+      "date": "2023-05-18",
+      "instTotalYi": 420.2158
+    },
+    {
+      "date": "2023-05-19",
+      "instTotalYi": 382.1249
+    },
+    {
+      "date": "2023-05-22",
+      "instTotalYi": 72.442
+    },
+    {
+      "date": "2023-05-23",
+      "instTotalYi": 76.8704
+    },
+    {
+      "date": "2023-05-24",
+      "instTotalYi": -19.4326
+    },
+    {
+      "date": "2023-05-25",
+      "instTotalYi": 269.0316
+    },
+    {
+      "date": "2023-05-26",
+      "instTotalYi": 459.2314
+    },
+    {
+      "date": "2023-05-29",
+      "instTotalYi": 321.132
+    },
+    {
+      "date": "2023-05-30",
+      "instTotalYi": 78.3643
+    },
+    {
+      "date": "2023-05-31",
+      "instTotalYi": 78.0479
+    },
+    {
+      "date": "2023-06-01",
+      "instTotalYi": -27.1515
+    },
+    {
+      "date": "2023-06-02",
+      "instTotalYi": 230.564
+    },
+    {
+      "date": "2023-06-05",
+      "instTotalYi": 40.3105
+    },
+    {
+      "date": "2023-06-06",
+      "instTotalYi": 27.239
+    },
+    {
+      "date": "2023-06-07",
+      "instTotalYi": 157.2371
+    },
+    {
+      "date": "2023-06-08",
+      "instTotalYi": -149.6582
+    },
+    {
+      "date": "2023-06-09",
+      "instTotalYi": 114.1682
+    },
+    {
+      "date": "2023-06-12",
+      "instTotalYi": 94.2871
+    },
+    {
+      "date": "2023-06-13",
+      "instTotalYi": 439.0248
+    },
+    {
+      "date": "2023-06-14",
+      "instTotalYi": 109.768
+    },
+    {
+      "date": "2023-06-15",
+      "instTotalYi": 131.78
+    },
+    {
+      "date": "2023-06-16",
+      "instTotalYi": 46.3368
+    },
+    {
+      "date": "2023-06-19",
+      "instTotalYi": -25.4101
+    },
+    {
+      "date": "2023-06-20",
+      "instTotalYi": -50.9489
+    },
+    {
+      "date": "2023-06-21",
+      "instTotalYi": -9.9322
+    },
+    {
+      "date": "2023-06-26",
+      "instTotalYi": -216.4049
+    },
+    {
+      "date": "2023-06-27",
+      "instTotalYi": -136.3141
+    },
+    {
+      "date": "2023-06-28",
+      "instTotalYi": -52.8641
+    },
+    {
+      "date": "2023-06-29",
+      "instTotalYi": 58.1648
+    },
+    {
+      "date": "2023-06-30",
+      "instTotalYi": -99.3492
+    },
+    {
+      "date": "2023-07-03",
+      "instTotalYi": 180.6077
+    },
+    {
+      "date": "2023-07-04",
+      "instTotalYi": -76.2452
+    },
+    {
+      "date": "2023-07-05",
+      "instTotalYi": -179.9071
+    },
+    {
+      "date": "2023-07-06",
+      "instTotalYi": -458.7733
+    },
+    {
+      "date": "2023-07-07",
+      "instTotalYi": -255.7836
+    },
+    {
+      "date": "2023-07-10",
+      "instTotalYi": -144.5603
+    },
+    {
+      "date": "2023-07-11",
+      "instTotalYi": 190.3777
+    },
+    {
+      "date": "2023-07-12",
+      "instTotalYi": -17.8728
+    },
+    {
+      "date": "2023-07-13",
+      "instTotalYi": 200.9111
+    },
+    {
+      "date": "2023-07-14",
+      "instTotalYi": 137.8994
+    },
+    {
+      "date": "2023-07-17",
+      "instTotalYi": 3.5135
+    },
+    {
+      "date": "2023-07-18",
+      "instTotalYi": -137.4401
+    },
+    {
+      "date": "2023-07-19",
+      "instTotalYi": -94.6817
+    },
+    {
+      "date": "2023-07-20",
+      "instTotalYi": -54.3692
+    },
+    {
+      "date": "2023-07-21",
+      "instTotalYi": -285.7799
+    },
+    {
+      "date": "2023-07-24",
+      "instTotalYi": -176.7113
+    },
+    {
+      "date": "2023-07-25",
+      "instTotalYi": 96.7068
+    },
+    {
+      "date": "2023-07-26",
+      "instTotalYi": -25.8112
+    },
+    {
+      "date": "2023-07-27",
+      "instTotalYi": 98.0229
+    },
+    {
+      "date": "2023-07-28",
+      "instTotalYi": 65.2679
+    },
+    {
+      "date": "2023-07-31",
+      "instTotalYi": -97.6257
+    },
+    {
+      "date": "2023-08-01",
+      "instTotalYi": 77.3222
+    },
+    {
+      "date": "2023-08-02",
+      "instTotalYi": -353.3229
+    },
+    {
+      "date": "2023-08-04",
+      "instTotalYi": -153.8024
+    },
+    {
+      "date": "2023-08-07",
+      "instTotalYi": -39.4863
+    },
+    {
+      "date": "2023-08-08",
+      "instTotalYi": -233.2435
+    },
+    {
+      "date": "2023-08-09",
+      "instTotalYi": 14.4044
+    },
+    {
+      "date": "2023-08-10",
+      "instTotalYi": -224.988
+    },
+    {
+      "date": "2023-08-11",
+      "instTotalYi": -73.8301
+    },
+    {
+      "date": "2023-08-14",
+      "instTotalYi": -213.9663
+    },
+    {
+      "date": "2023-08-15",
+      "instTotalYi": -6.766
+    },
+    {
+      "date": "2023-08-16",
+      "instTotalYi": -122.3318
+    },
+    {
+      "date": "2023-08-17",
+      "instTotalYi": -86.7113
+    },
+    {
+      "date": "2023-08-18",
+      "instTotalYi": -241.3262
+    },
+    {
+      "date": "2023-08-21",
+      "instTotalYi": 77.4549
+    },
+    {
+      "date": "2023-08-22",
+      "instTotalYi": 55.9637
+    },
+    {
+      "date": "2023-08-23",
+      "instTotalYi": 89.0052
+    },
+    {
+      "date": "2023-08-24",
+      "instTotalYi": 156.2998
+    },
+    {
+      "date": "2023-08-25",
+      "instTotalYi": -413.0464
+    },
+    {
+      "date": "2023-08-28",
+      "instTotalYi": -62.7859
+    },
+    {
+      "date": "2023-08-29",
+      "instTotalYi": 71.9835
+    },
+    {
+      "date": "2023-08-30",
+      "instTotalYi": 125.4176
+    },
+    {
+      "date": "2023-08-31",
+      "instTotalYi": -34.7358
+    },
+    {
+      "date": "2023-09-01",
+      "instTotalYi": -87.6103
+    },
+    {
+      "date": "2023-09-04",
+      "instTotalYi": 27.1826
+    },
+    {
+      "date": "2023-09-05",
+      "instTotalYi": 21.0885
+    },
+    {
+      "date": "2023-09-06",
+      "instTotalYi": -83.4884
+    },
+    {
+      "date": "2023-09-07",
+      "instTotalYi": -218.7905
+    },
+    {
+      "date": "2023-09-08",
+      "instTotalYi": -156.3622
+    },
+    {
+      "date": "2023-09-11",
+      "instTotalYi": -202.2974
+    },
+    {
+      "date": "2023-09-12",
+      "instTotalYi": 83.3488
+    },
+    {
+      "date": "2023-09-13",
+      "instTotalYi": -22.7521
+    },
+    {
+      "date": "2023-09-14",
+      "instTotalYi": 243.2281
+    },
+    {
+      "date": "2023-09-15",
+      "instTotalYi": 120.3484
+    },
+    {
+      "date": "2023-09-18",
+      "instTotalYi": -337.0009
+    },
+    {
+      "date": "2023-09-19",
+      "instTotalYi": -155.3957
+    },
+    {
+      "date": "2023-09-20",
+      "instTotalYi": -251.9514
+    },
+    {
+      "date": "2023-09-21",
+      "instTotalYi": -398.1469
+    },
+    {
+      "date": "2023-09-22",
+      "instTotalYi": -142.6393
+    },
+    {
+      "date": "2023-09-25",
+      "instTotalYi": -9.2503
+    },
+    {
+      "date": "2023-09-26",
+      "instTotalYi": -269.1898
+    },
+    {
+      "date": "2023-09-27",
+      "instTotalYi": -47.3756
+    },
+    {
+      "date": "2023-09-28",
+      "instTotalYi": -61.7347
+    },
+    {
+      "date": "2023-10-02",
+      "instTotalYi": 152.1811
+    },
+    {
+      "date": "2023-10-03",
+      "instTotalYi": -183.9991
+    },
+    {
+      "date": "2023-10-04",
+      "instTotalYi": -314.4386
+    },
+    {
+      "date": "2023-10-05",
+      "instTotalYi": 0.0378
+    },
+    {
+      "date": "2023-10-06",
+      "instTotalYi": -19.9362
+    },
+    {
+      "date": "2023-10-11",
+      "instTotalYi": 254.7631
+    },
+    {
+      "date": "2023-10-12",
+      "instTotalYi": 285.0769
+    },
+    {
+      "date": "2023-10-13",
+      "instTotalYi": -85.4709
+    },
+    {
+      "date": "2023-10-16",
+      "instTotalYi": -178.9893
+    },
+    {
+      "date": "2023-10-17",
+      "instTotalYi": -76.6849
+    },
+    {
+      "date": "2023-10-18",
+      "instTotalYi": -192.2441
+    },
+    {
+      "date": "2023-10-19",
+      "instTotalYi": -108.307
+    },
+    {
+      "date": "2023-10-20",
+      "instTotalYi": -102.7203
+    },
+    {
+      "date": "2023-10-23",
+      "instTotalYi": -190.6874
+    },
+    {
+      "date": "2023-10-24",
+      "instTotalYi": -110.5655
+    },
+    {
+      "date": "2023-10-25",
+      "instTotalYi": -20.1204
+    },
+    {
+      "date": "2023-10-26",
+      "instTotalYi": -386.5578
+    },
+    {
+      "date": "2023-10-27",
+      "instTotalYi": -83.0002
+    },
+    {
+      "date": "2023-10-30",
+      "instTotalYi": -41.4939
+    },
+    {
+      "date": "2023-10-31",
+      "instTotalYi": -183.8814
+    },
+    {
+      "date": "2023-11-01",
+      "instTotalYi": -48.9062
+    },
+    {
+      "date": "2023-11-02",
+      "instTotalYi": 211.1317
+    },
+    {
+      "date": "2023-11-03",
+      "instTotalYi": 131.9481
+    },
+    {
+      "date": "2023-11-06",
+      "instTotalYi": 214.0619
+    },
+    {
+      "date": "2023-11-07",
+      "instTotalYi": 29.4033
+    },
+    {
+      "date": "2023-11-08",
+      "instTotalYi": 57.9383
+    },
+    {
+      "date": "2023-11-09",
+      "instTotalYi": -23.4959
+    },
+    {
+      "date": "2023-11-10",
+      "instTotalYi": -96.1322
+    },
+    {
+      "date": "2023-11-13",
+      "instTotalYi": 226.5142
+    },
+    {
+      "date": "2023-11-14",
+      "instTotalYi": 163.3506
+    },
+    {
+      "date": "2023-11-15",
+      "instTotalYi": 435.1718
+    },
+    {
+      "date": "2023-11-16",
+      "instTotalYi": 179.643
+    },
+    {
+      "date": "2023-11-17",
+      "instTotalYi": 209.4897
+    },
+    {
+      "date": "2023-11-20",
+      "instTotalYi": 91.9698
+    },
+    {
+      "date": "2023-11-21",
+      "instTotalYi": 405.6756
+    },
+    {
+      "date": "2023-11-22",
+      "instTotalYi": -94.7223
+    },
+    {
+      "date": "2023-11-23",
+      "instTotalYi": -36.2525
+    },
+    {
+      "date": "2023-11-24",
+      "instTotalYi": 17.197
+    },
+    {
+      "date": "2023-11-27",
+      "instTotalYi": -90.5087
+    },
+    {
+      "date": "2023-11-28",
+      "instTotalYi": 213.5734
+    },
+    {
+      "date": "2023-11-29",
+      "instTotalYi": 90.4311
+    },
+    {
+      "date": "2023-11-30",
+      "instTotalYi": 34.1627
+    },
+    {
+      "date": "2023-12-01",
+      "instTotalYi": -12.9785
+    },
+    {
+      "date": "2023-12-04",
+      "instTotalYi": -91.3311
+    },
+    {
+      "date": "2023-12-05",
+      "instTotalYi": -165.0277
+    },
+    {
+      "date": "2023-12-06",
+      "instTotalYi": 36.5247
+    },
+    {
+      "date": "2023-12-07",
+      "instTotalYi": -98.9908
+    },
+    {
+      "date": "2023-12-08",
+      "instTotalYi": 123.4095
+    },
+    {
+      "date": "2023-12-11",
+      "instTotalYi": -27.7578
+    },
+    {
+      "date": "2023-12-12",
+      "instTotalYi": 104.6979
+    },
+    {
+      "date": "2023-12-13",
+      "instTotalYi": 38.884
+    },
+    {
+      "date": "2023-12-14",
+      "instTotalYi": 341.1677
+    },
+    {
+      "date": "2023-12-15",
+      "instTotalYi": 151.6326
+    },
+    {
+      "date": "2023-12-18",
+      "instTotalYi": -75.5424
+    },
+    {
+      "date": "2023-12-19",
+      "instTotalYi": -73.4734
+    },
+    {
+      "date": "2023-12-20",
+      "instTotalYi": 106.1479
+    },
+    {
+      "date": "2023-12-21",
+      "instTotalYi": -78.7487
+    },
+    {
+      "date": "2023-12-22",
+      "instTotalYi": 71.5834
+    },
+    {
+      "date": "2023-12-25",
+      "instTotalYi": -12.6849
+    },
+    {
+      "date": "2023-12-26",
+      "instTotalYi": 189.2531
+    },
+    {
+      "date": "2023-12-27",
+      "instTotalYi": 345.0371
+    },
+    {
+      "date": "2023-12-28",
+      "instTotalYi": 116.5059
+    },
+    {
+      "date": "2023-12-29",
+      "instTotalYi": 111.8549
+    },
+    {
+      "date": "2024-01-02",
+      "instTotalYi": -32.1072
+    },
+    {
+      "date": "2024-01-03",
+      "instTotalYi": -286.158
+    },
+    {
+      "date": "2024-01-04",
+      "instTotalYi": -54.4777
+    },
+    {
+      "date": "2024-01-05",
+      "instTotalYi": -31.0482
+    },
+    {
+      "date": "2024-01-08",
+      "instTotalYi": -8.8945
+    },
+    {
+      "date": "2024-01-09",
+      "instTotalYi": -44.1528
+    },
+    {
+      "date": "2024-01-10",
+      "instTotalYi": -38.8509
+    },
+    {
+      "date": "2024-01-11",
+      "instTotalYi": 35.8515
+    },
+    {
+      "date": "2024-01-12",
+      "instTotalYi": -6.1223
+    },
+    {
+      "date": "2024-01-15",
+      "instTotalYi": -87.4563
+    },
+    {
+      "date": "2024-01-16",
+      "instTotalYi": -485.4517
+    },
+    {
+      "date": "2024-01-17",
+      "instTotalYi": -695.6389
+    },
+    {
+      "date": "2024-01-18",
+      "instTotalYi": -76.3934
+    },
+    {
+      "date": "2024-01-19",
+      "instTotalYi": 854.8898
+    },
+    {
+      "date": "2024-01-22",
+      "instTotalYi": 398.2061
+    },
+    {
+      "date": "2024-01-23",
+      "instTotalYi": 104.5287
+    },
+    {
+      "date": "2024-01-24",
+      "instTotalYi": -8.9233
+    },
+    {
+      "date": "2024-01-25",
+      "instTotalYi": 279.5387
+    },
+    {
+      "date": "2024-01-26",
+      "instTotalYi": 1.0111
+    },
+    {
+      "date": "2024-01-29",
+      "instTotalYi": 169.1544
+    },
+    {
+      "date": "2024-01-30",
+      "instTotalYi": 2.7879
+    },
+    {
+      "date": "2024-01-31",
+      "instTotalYi": -163.7819
+    },
+    {
+      "date": "2024-02-01",
+      "instTotalYi": 222.1791
+    },
+    {
+      "date": "2024-02-02",
+      "instTotalYi": 146.5886
+    },
+    {
+      "date": "2024-02-05",
+      "instTotalYi": -130.6946
+    },
+    {
+      "date": "2024-02-15",
+      "instTotalYi": 615.9616
+    },
+    {
+      "date": "2024-02-16",
+      "instTotalYi": 67.7429
+    },
+    {
+      "date": "2024-02-19",
+      "instTotalYi": -94.3983
+    },
+    {
+      "date": "2024-02-20",
+      "instTotalYi": 53.2019
+    },
+    {
+      "date": "2024-02-21",
+      "instTotalYi": -99.355
+    },
+    {
+      "date": "2024-02-22",
+      "instTotalYi": 240.1641
+    },
+    {
+      "date": "2024-02-23",
+      "instTotalYi": 302.3631
+    },
+    {
+      "date": "2024-02-26",
+      "instTotalYi": 35.5034
+    },
+    {
+      "date": "2024-02-27",
+      "instTotalYi": -199.6957
+    },
+    {
+      "date": "2024-02-29",
+      "instTotalYi": 78.8695
+    },
+    {
+      "date": "2024-03-01",
+      "instTotalYi": 52.1331
+    },
+    {
+      "date": "2024-03-04",
+      "instTotalYi": 445.149
+    },
+    {
+      "date": "2024-03-05",
+      "instTotalYi": 69.4609
+    },
+    {
+      "date": "2024-03-06",
+      "instTotalYi": -1.3918
+    },
+    {
+      "date": "2024-03-07",
+      "instTotalYi": 91.1721
+    },
+    {
+      "date": "2024-03-08",
+      "instTotalYi": 405.7014
+    },
+    {
+      "date": "2024-03-11",
+      "instTotalYi": 7.1577
+    },
+    {
+      "date": "2024-03-12",
+      "instTotalYi": 162.459
+    },
+    {
+      "date": "2024-03-13",
+      "instTotalYi": 47.9285
+    },
+    {
+      "date": "2024-03-14",
+      "instTotalYi": -51.2676
+    },
+    {
+      "date": "2024-03-15",
+      "instTotalYi": -136.201
+    },
+    {
+      "date": "2024-03-18",
+      "instTotalYi": 49.6521
+    },
+    {
+      "date": "2024-03-19",
+      "instTotalYi": 49.5592
+    },
+    {
+      "date": "2024-03-20",
+      "instTotalYi": -209.4742
+    },
+    {
+      "date": "2024-03-21",
+      "instTotalYi": 357.3063
+    },
+    {
+      "date": "2024-03-22",
+      "instTotalYi": 73.4851
+    },
+    {
+      "date": "2024-03-25",
+      "instTotalYi": -56.2044
+    },
+    {
+      "date": "2024-03-26",
+      "instTotalYi": -58.6421
+    },
+    {
+      "date": "2024-03-27",
+      "instTotalYi": 34.9247
+    },
+    {
+      "date": "2024-03-28",
+      "instTotalYi": -1.7204
+    },
+    {
+      "date": "2024-03-29",
+      "instTotalYi": 542.1826
+    },
+    {
+      "date": "2024-04-01",
+      "instTotalYi": -28.1785
+    },
+    {
+      "date": "2024-04-02",
+      "instTotalYi": 104.8402
+    },
+    {
+      "date": "2024-04-03",
+      "instTotalYi": -177.2687
+    },
+    {
+      "date": "2024-04-08",
+      "instTotalYi": -109.5758
+    },
+    {
+      "date": "2024-04-09",
+      "instTotalYi": 231.3701
+    },
+    {
+      "date": "2024-04-10",
+      "instTotalYi": -5.2473
+    },
+    {
+      "date": "2024-04-11",
+      "instTotalYi": -70.3788
+    },
+    {
+      "date": "2024-04-12",
+      "instTotalYi": -90.1993
+    },
+    {
+      "date": "2024-04-15",
+      "instTotalYi": -349.2346
+    },
+    {
+      "date": "2024-04-16",
+      "instTotalYi": -579.5871
+    },
+    {
+      "date": "2024-04-17",
+      "instTotalYi": -264.2618
+    },
+    {
+      "date": "2024-04-18",
+      "instTotalYi": -59.6709
+    },
+    {
+      "date": "2024-04-19",
+      "instTotalYi": -998.3799
+    },
+    {
+      "date": "2024-04-22",
+      "instTotalYi": -113.924
+    },
+    {
+      "date": "2024-04-23",
+      "instTotalYi": 35.1483
+    },
+    {
+      "date": "2024-04-24",
+      "instTotalYi": 400.1988
+    },
+    {
+      "date": "2024-04-25",
+      "instTotalYi": -240.6941
+    },
+    {
+      "date": "2024-04-26",
+      "instTotalYi": 270.2187
+    },
+    {
+      "date": "2024-04-29",
+      "instTotalYi": 423.5509
+    },
+    {
+      "date": "2024-04-30",
+      "instTotalYi": 33.3524
+    },
+    {
+      "date": "2024-05-02",
+      "instTotalYi": -151.6704
+    },
+    {
+      "date": "2024-05-03",
+      "instTotalYi": 173.8806
+    },
+    {
+      "date": "2024-05-06",
+      "instTotalYi": 276.5658
+    },
+    {
+      "date": "2024-05-07",
+      "instTotalYi": 121.2521
+    },
+    {
+      "date": "2024-05-08",
+      "instTotalYi": 48.2073
+    },
+    {
+      "date": "2024-05-09",
+      "instTotalYi": -201.9879
+    },
+    {
+      "date": "2024-05-10",
+      "instTotalYi": 237.5071
+    },
+    {
+      "date": "2024-05-13",
+      "instTotalYi": 144.6732
+    },
+    {
+      "date": "2024-05-14",
+      "instTotalYi": 288.0099
+    },
+    {
+      "date": "2024-05-15",
+      "instTotalYi": 285.8334
+    },
+    {
+      "date": "2024-05-16",
+      "instTotalYi": 520.8972
+    },
+    {
+      "date": "2024-05-17",
+      "instTotalYi": 93.898
+    },
+    {
+      "date": "2024-05-20",
+      "instTotalYi": 14.3226
+    },
+    {
+      "date": "2024-05-21",
+      "instTotalYi": -48.1818
+    },
+    {
+      "date": "2024-05-22",
+      "instTotalYi": 358.5235
+    },
+    {
+      "date": "2024-05-23",
+      "instTotalYi": 193.8908
+    },
+    {
+      "date": "2024-05-24",
+      "instTotalYi": 73.6229
+    },
+    {
+      "date": "2024-05-27",
+      "instTotalYi": 124.1893
+    },
+    {
+      "date": "2024-05-28",
+      "instTotalYi": -22.671
+    },
+    {
+      "date": "2024-05-29",
+      "instTotalYi": -289.7474
+    },
+    {
+      "date": "2024-05-30",
+      "instTotalYi": -525.6413
+    },
+    {
+      "date": "2024-05-31",
+      "instTotalYi": -405.4132
+    },
+    {
+      "date": "2024-06-03",
+      "instTotalYi": 48.6888
+    },
+    {
+      "date": "2024-06-04",
+      "instTotalYi": -257.3715
+    },
+    {
+      "date": "2024-06-05",
+      "instTotalYi": -180.3679
+    },
+    {
+      "date": "2024-06-06",
+      "instTotalYi": 244.9083
+    },
+    {
+      "date": "2024-06-07",
+      "instTotalYi": -101.2234
+    },
+    {
+      "date": "2024-06-11",
+      "instTotalYi": -405.0855
+    },
+    {
+      "date": "2024-06-12",
+      "instTotalYi": 156.1916
+    },
+    {
+      "date": "2024-06-13",
+      "instTotalYi": 337.4354
+    },
+    {
+      "date": "2024-06-14",
+      "instTotalYi": 227.0539
+    },
+    {
+      "date": "2024-06-17",
+      "instTotalYi": -141.2745
+    },
+    {
+      "date": "2024-06-18",
+      "instTotalYi": 195.9704
+    },
+    {
+      "date": "2024-06-19",
+      "instTotalYi": 494.3524
+    },
+    {
+      "date": "2024-06-20",
+      "instTotalYi": 312.5908
+    },
+    {
+      "date": "2024-06-21",
+      "instTotalYi": -153.4205
+    },
+    {
+      "date": "2024-06-24",
+      "instTotalYi": -451.064
+    },
+    {
+      "date": "2024-06-25",
+      "instTotalYi": -89.8852
+    },
+    {
+      "date": "2024-06-26",
+      "instTotalYi": -7.4734
+    },
+    {
+      "date": "2024-06-27",
+      "instTotalYi": -169.8525
+    },
+    {
+      "date": "2024-06-28",
+      "instTotalYi": 90.2353
+    },
+    {
+      "date": "2024-07-01",
+      "instTotalYi": -42.5731
+    },
+    {
+      "date": "2024-07-02",
+      "instTotalYi": -294.7314
+    },
+    {
+      "date": "2024-07-03",
+      "instTotalYi": 198.2596
+    },
+    {
+      "date": "2024-07-04",
+      "instTotalYi": 413.958
+    },
+    {
+      "date": "2024-07-05",
+      "instTotalYi": -88.4554
+    },
+    {
+      "date": "2024-07-08",
+      "instTotalYi": -140.7226
+    },
+    {
+      "date": "2024-07-09",
+      "instTotalYi": -194.0902
+    },
+    {
+      "date": "2024-07-10",
+      "instTotalYi": -80.8366
+    },
+    {
+      "date": "2024-07-11",
+      "instTotalYi": 23.5012
+    },
+    {
+      "date": "2024-07-12",
+      "instTotalYi": -499.369
+    },
+    {
+      "date": "2024-07-15",
+      "instTotalYi": -187.7565
+    },
+    {
+      "date": "2024-07-16",
+      "instTotalYi": -73.8921
+    },
+    {
+      "date": "2024-07-17",
+      "instTotalYi": -414.793
+    },
+    {
+      "date": "2024-07-18",
+      "instTotalYi": -527.2867
+    },
+    {
+      "date": "2024-07-19",
+      "instTotalYi": -733.408
+    },
+    {
+      "date": "2024-07-22",
+      "instTotalYi": -52.3317
+    },
+    {
+      "date": "2024-07-23",
+      "instTotalYi": 147.3058
+    },
+    {
+      "date": "2024-07-26",
+      "instTotalYi": -963.2472
+    },
+    {
+      "date": "2024-07-29",
+      "instTotalYi": -81.5775
+    },
+    {
+      "date": "2024-07-30",
+      "instTotalYi": -217.2602
+    },
+    {
+      "date": "2024-07-31",
+      "instTotalYi": -158.044
+    },
+    {
+      "date": "2024-08-01",
+      "instTotalYi": 204.9129
+    },
+    {
+      "date": "2024-08-02",
+      "instTotalYi": -1211.749
+    },
+    {
+      "date": "2024-08-05",
+      "instTotalYi": -1034.7975
+    },
+    {
+      "date": "2024-08-06",
+      "instTotalYi": 269.9618
+    },
+    {
+      "date": "2024-08-07",
+      "instTotalYi": 6.49
+    },
+    {
+      "date": "2024-08-08",
+      "instTotalYi": -491.6712
+    },
+    {
+      "date": "2024-08-09",
+      "instTotalYi": 192.012
+    },
+    {
+      "date": "2024-08-12",
+      "instTotalYi": 185.0876
+    },
+    {
+      "date": "2024-08-13",
+      "instTotalYi": -31.1973
+    },
+    {
+      "date": "2024-08-14",
+      "instTotalYi": 223.7728
+    },
+    {
+      "date": "2024-08-15",
+      "instTotalYi": -102.4853
+    },
+    {
+      "date": "2024-08-16",
+      "instTotalYi": 537.0941
+    },
+    {
+      "date": "2024-08-19",
+      "instTotalYi": -95.1979
+    },
+    {
+      "date": "2024-08-20",
+      "instTotalYi": -14.0236
+    },
+    {
+      "date": "2024-08-21",
+      "instTotalYi": -210.8181
+    },
+    {
+      "date": "2024-08-22",
+      "instTotalYi": -83.2829
+    },
+    {
+      "date": "2024-08-23",
+      "instTotalYi": 15.2466
+    },
+    {
+      "date": "2024-08-26",
+      "instTotalYi": -50.722
+    },
+    {
+      "date": "2024-08-27",
+      "instTotalYi": -93.4877
+    },
+    {
+      "date": "2024-08-28",
+      "instTotalYi": -89.9636
+    },
+    {
+      "date": "2024-08-29",
+      "instTotalYi": -244.2989
+    },
+    {
+      "date": "2024-08-30",
+      "instTotalYi": 4.5846
+    },
+    {
+      "date": "2024-09-02",
+      "instTotalYi": -145.6807
+    },
+    {
+      "date": "2024-09-03",
+      "instTotalYi": -60.9995
+    },
+    {
+      "date": "2024-09-04",
+      "instTotalYi": -1232.4205
+    },
+    {
+      "date": "2024-09-05",
+      "instTotalYi": -339.56
+    },
+    {
+      "date": "2024-09-06",
+      "instTotalYi": -3.7337
+    },
+    {
+      "date": "2024-09-09",
+      "instTotalYi": -531.7333
+    },
+    {
+      "date": "2024-09-10",
+      "instTotalYi": -321.5
+    },
+    {
+      "date": "2024-09-11",
+      "instTotalYi": -63.6659
+    },
+    {
+      "date": "2024-09-12",
+      "instTotalYi": 481.558
+    },
+    {
+      "date": "2024-09-13",
+      "instTotalYi": 34.6869
+    },
+    {
+      "date": "2024-09-16",
+      "instTotalYi": -47.5499
+    },
+    {
+      "date": "2024-09-18",
+      "instTotalYi": -269.1447
+    },
+    {
+      "date": "2024-09-19",
+      "instTotalYi": 358.5014
+    },
+    {
+      "date": "2024-09-20",
+      "instTotalYi": 271.3928
+    },
+    {
+      "date": "2024-09-23",
+      "instTotalYi": 187.8945
+    },
+    {
+      "date": "2024-09-24",
+      "instTotalYi": 136.8902
+    },
+    {
+      "date": "2024-09-25",
+      "instTotalYi": 497.0575
+    },
+    {
+      "date": "2024-09-26",
+      "instTotalYi": 266.1846
+    },
+    {
+      "date": "2024-09-27",
+      "instTotalYi": 301.4526
+    },
+    {
+      "date": "2024-09-30",
+      "instTotalYi": -506.9252
+    },
+    {
+      "date": "2024-10-01",
+      "instTotalYi": -134.7982
+    },
+    {
+      "date": "2024-10-04",
+      "instTotalYi": -230.5741
+    },
+    {
+      "date": "2024-10-07",
+      "instTotalYi": 99.7545
+    },
+    {
+      "date": "2024-10-08",
+      "instTotalYi": -307.1319
+    },
+    {
+      "date": "2024-10-09",
+      "instTotalYi": 96.0185
+    },
+    {
+      "date": "2024-10-11",
+      "instTotalYi": 221.3307
+    },
+    {
+      "date": "2024-10-14",
+      "instTotalYi": 39.385
+    },
+    {
+      "date": "2024-10-15",
+      "instTotalYi": 370.8782
+    },
+    {
+      "date": "2024-10-16",
+      "instTotalYi": -366.1355
+    },
+    {
+      "date": "2024-10-17",
+      "instTotalYi": 37.9714
+    },
+    {
+      "date": "2024-10-18",
+      "instTotalYi": 656.267
+    },
+    {
+      "date": "2024-10-21",
+      "instTotalYi": 227.8298
+    },
+    {
+      "date": "2024-10-22",
+      "instTotalYi": 96.6045
+    },
+    {
+      "date": "2024-10-23",
+      "instTotalYi": -148.6339
+    },
+    {
+      "date": "2024-10-24",
+      "instTotalYi": -147.5964
+    },
+    {
+      "date": "2024-10-25",
+      "instTotalYi": 172.2906
+    },
+    {
+      "date": "2024-10-28",
+      "instTotalYi": 59.287
+    },
+    {
+      "date": "2024-10-29",
+      "instTotalYi": -396.0353
+    },
+    {
+      "date": "2024-10-30",
+      "instTotalYi": -34.9069
+    },
+    {
+      "date": "2024-11-01",
+      "instTotalYi": -222.4887
+    },
+    {
+      "date": "2024-11-04",
+      "instTotalYi": -36.4268
+    },
+    {
+      "date": "2024-11-05",
+      "instTotalYi": 95.4243
+    },
+    {
+      "date": "2024-11-06",
+      "instTotalYi": -32.0763
+    },
+    {
+      "date": "2024-11-07",
+      "instTotalYi": 126.7912
+    },
+    {
+      "date": "2024-11-08",
+      "instTotalYi": 38.8168
+    },
+    {
+      "date": "2024-11-11",
+      "instTotalYi": -59.9643
+    },
+    {
+      "date": "2024-11-12",
+      "instTotalYi": -613.9282
+    },
+    {
+      "date": "2024-11-13",
+      "instTotalYi": -459.7673
+    },
+    {
+      "date": "2024-11-14",
+      "instTotalYi": -360.488
+    },
+    {
+      "date": "2024-11-15",
+      "instTotalYi": -87.2099
+    },
+    {
+      "date": "2024-11-18",
+      "instTotalYi": -196.7579
+    },
+    {
+      "date": "2024-11-19",
+      "instTotalYi": 177.8086
+    },
+    {
+      "date": "2024-11-20",
+      "instTotalYi": -290.2317
+    },
+    {
+      "date": "2024-11-21",
+      "instTotalYi": -196.7079
+    },
+    {
+      "date": "2024-11-22",
+      "instTotalYi": 161.7771
+    },
+    {
+      "date": "2024-11-25",
+      "instTotalYi": 151.9769
+    },
+    {
+      "date": "2024-11-26",
+      "instTotalYi": -337.3692
+    },
+    {
+      "date": "2024-11-27",
+      "instTotalYi": -524.0076
+    },
+    {
+      "date": "2024-11-28",
+      "instTotalYi": -143.2835
+    },
+    {
+      "date": "2024-11-29",
+      "instTotalYi": -238.9338
+    },
+    {
+      "date": "2024-12-02",
+      "instTotalYi": 200.4357
+    },
+    {
+      "date": "2024-12-03",
+      "instTotalYi": 334.3945
+    },
+    {
+      "date": "2024-12-04",
+      "instTotalYi": 271.9632
+    },
+    {
+      "date": "2024-12-05",
+      "instTotalYi": 28.4898
+    },
+    {
+      "date": "2024-12-06",
+      "instTotalYi": -23.4305
+    },
+    {
+      "date": "2024-12-09",
+      "instTotalYi": 26.1142
+    },
+    {
+      "date": "2024-12-10",
+      "instTotalYi": -141.8204
+    },
+    {
+      "date": "2024-12-11",
+      "instTotalYi": -213.8722
+    },
+    {
+      "date": "2024-12-12",
+      "instTotalYi": 2.1216
+    },
+    {
+      "date": "2024-12-13",
+      "instTotalYi": -102.8927
+    },
+    {
+      "date": "2024-12-16",
+      "instTotalYi": 70.3658
+    },
+    {
+      "date": "2024-12-17",
+      "instTotalYi": 23.2951
+    },
+    {
+      "date": "2024-12-18",
+      "instTotalYi": 64.3106
+    },
+    {
+      "date": "2024-12-19",
+      "instTotalYi": -413.5468
+    },
+    {
+      "date": "2024-12-20",
+      "instTotalYi": -550.1377
+    },
+    {
+      "date": "2024-12-23",
+      "instTotalYi": 452.837
+    },
+    {
+      "date": "2024-12-24",
+      "instTotalYi": 171.5905
+    },
+    {
+      "date": "2024-12-25",
+      "instTotalYi": 155.7628
+    },
+    {
+      "date": "2024-12-26",
+      "instTotalYi": 55.1372
+    },
+    {
+      "date": "2024-12-27",
+      "instTotalYi": 49.5016
+    },
+    {
+      "date": "2024-12-30",
+      "instTotalYi": -105.67
+    },
+    {
+      "date": "2024-12-31",
+      "instTotalYi": -229.8535
+    },
+    {
+      "date": "2025-01-02",
+      "instTotalYi": -375.0128
+    },
+    {
+      "date": "2025-01-03",
+      "instTotalYi": 112.8169
+    },
+    {
+      "date": "2025-01-06",
+      "instTotalYi": 643.6963
+    },
+    {
+      "date": "2025-01-07",
+      "instTotalYi": 174.8102
+    },
+    {
+      "date": "2025-01-08",
+      "instTotalYi": -187.4832
+    },
+    {
+      "date": "2025-01-09",
+      "instTotalYi": -431.5067
+    },
+    {
+      "date": "2025-01-10",
+      "instTotalYi": -248.0532
+    },
+    {
+      "date": "2025-01-13",
+      "instTotalYi": -678.6461
+    },
+    {
+      "date": "2025-01-14",
+      "instTotalYi": -115.6581
+    },
+    {
+      "date": "2025-01-15",
+      "instTotalYi": -358.628
+    },
+    {
+      "date": "2025-01-16",
+      "instTotalYi": 301.6693
+    },
+    {
+      "date": "2025-01-17",
+      "instTotalYi": 108.7362
+    },
+    {
+      "date": "2025-01-20",
+      "instTotalYi": 139.1532
+    },
+    {
+      "date": "2025-01-21",
+      "instTotalYi": -6.1675
+    },
+    {
+      "date": "2025-01-22",
+      "instTotalYi": 203.7699
+    },
+    {
+      "date": "2025-02-03",
+      "instTotalYi": -848.8821
+    },
+    {
+      "date": "2025-02-04",
+      "instTotalYi": -209.7064
+    },
+    {
+      "date": "2025-02-05",
+      "instTotalYi": 329.538
+    },
+    {
+      "date": "2025-02-06",
+      "instTotalYi": 72.9689
+    },
+    {
+      "date": "2025-02-07",
+      "instTotalYi": 221.1061
+    },
+    {
+      "date": "2025-02-10",
+      "instTotalYi": -239.85
+    },
+    {
+      "date": "2025-02-11",
+      "instTotalYi": 119.367
+    },
+    {
+      "date": "2025-02-12",
+      "instTotalYi": -9.3604
+    },
+    {
+      "date": "2025-02-13",
+      "instTotalYi": 76.8464
+    },
+    {
+      "date": "2025-02-14",
+      "instTotalYi": -304.1588
+    },
+    {
+      "date": "2025-02-17",
+      "instTotalYi": 328.8416
+    },
+    {
+      "date": "2025-02-18",
+      "instTotalYi": 78.509
+    },
+    {
+      "date": "2025-02-19",
+      "instTotalYi": -115.4082
+    },
+    {
+      "date": "2025-02-20",
+      "instTotalYi": -238.8747
+    },
+    {
+      "date": "2025-02-21",
+      "instTotalYi": 172.8221
+    },
+    {
+      "date": "2025-02-24",
+      "instTotalYi": -206.5135
+    },
+    {
+      "date": "2025-02-25",
+      "instTotalYi": -596.1054
+    },
+    {
+      "date": "2025-02-26",
+      "instTotalYi": -99.8404
+    },
+    {
+      "date": "2025-02-27",
+      "instTotalYi": -598.7529
+    },
+    {
+      "date": "2025-03-03",
+      "instTotalYi": -631.1107
+    },
+    {
+      "date": "2025-03-04",
+      "instTotalYi": -563.5908
+    },
+    {
+      "date": "2025-03-05",
+      "instTotalYi": -158.1545
+    },
+    {
+      "date": "2025-03-06",
+      "instTotalYi": -285.2283
+    },
+    {
+      "date": "2025-03-07",
+      "instTotalYi": -380.4133
+    },
+    {
+      "date": "2025-03-10",
+      "instTotalYi": -344.5418
+    },
+    {
+      "date": "2025-03-11",
+      "instTotalYi": -612.7509
+    },
+    {
+      "date": "2025-03-12",
+      "instTotalYi": -178.3314
+    },
+    {
+      "date": "2025-03-13",
+      "instTotalYi": -285.4022
+    },
+    {
+      "date": "2025-03-14",
+      "instTotalYi": -74.7392
+    },
+    {
+      "date": "2025-03-17",
+      "instTotalYi": -71.6707
+    },
+    {
+      "date": "2025-03-18",
+      "instTotalYi": 24.5332
+    },
+    {
+      "date": "2025-03-19",
+      "instTotalYi": -388.3486
+    },
+    {
+      "date": "2025-03-20",
+      "instTotalYi": 248.131
+    },
+    {
+      "date": "2025-03-21",
+      "instTotalYi": -183.0144
+    },
+    {
+      "date": "2025-03-24",
+      "instTotalYi": -119.0492
+    },
+    {
+      "date": "2025-03-25",
+      "instTotalYi": 101.8465
+    },
+    {
+      "date": "2025-03-26",
+      "instTotalYi": 41.4813
+    },
+    {
+      "date": "2025-03-27",
+      "instTotalYi": -395.1469
+    },
+    {
+      "date": "2025-03-28",
+      "instTotalYi": -465.9824
+    },
+    {
+      "date": "2025-03-31",
+      "instTotalYi": -517.2609
+    },
+    {
+      "date": "2025-04-01",
+      "instTotalYi": -29.5442
+    },
+    {
+      "date": "2025-04-02",
+      "instTotalYi": -30.8368
+    },
+    {
+      "date": "2025-04-07",
+      "instTotalYi": 156.8091
+    },
+    {
+      "date": "2025-04-08",
+      "instTotalYi": -485.6394
+    },
+    {
+      "date": "2025-04-09",
+      "instTotalYi": -469.4102
+    },
+    {
+      "date": "2025-04-10",
+      "instTotalYi": -71.9648
+    },
+    {
+      "date": "2025-04-11",
+      "instTotalYi": 317.9653
+    },
+    {
+      "date": "2025-04-14",
+      "instTotalYi": -270.405
+    },
+    {
+      "date": "2025-04-15",
+      "instTotalYi": -49.4618
+    },
+    {
+      "date": "2025-04-16",
+      "instTotalYi": -344.9663
+    },
+    {
+      "date": "2025-04-17",
+      "instTotalYi": -181.8719
+    },
+    {
+      "date": "2025-04-18",
+      "instTotalYi": -159.5516
+    },
+    {
+      "date": "2025-04-21",
+      "instTotalYi": -61.4677
+    },
+    {
+      "date": "2025-04-22",
+      "instTotalYi": -113.9229
+    },
+    {
+      "date": "2025-04-23",
+      "instTotalYi": 294.873
+    },
+    {
+      "date": "2025-04-24",
+      "instTotalYi": -78.1285
+    },
+    {
+      "date": "2025-04-25",
+      "instTotalYi": 214.5686
+    },
+    {
+      "date": "2025-04-28",
+      "instTotalYi": 78.4518
+    },
+    {
+      "date": "2025-04-29",
+      "instTotalYi": 92.2302
+    },
+    {
+      "date": "2025-04-30",
+      "instTotalYi": -99.3731
+    },
+    {
+      "date": "2025-05-02",
+      "instTotalYi": 385.8422
+    },
+    {
+      "date": "2025-05-05",
+      "instTotalYi": 120.5436
+    },
+    {
+      "date": "2025-05-06",
+      "instTotalYi": 48.4234
+    },
+    {
+      "date": "2025-05-07",
+      "instTotalYi": 7.5046
+    },
+    {
+      "date": "2025-05-08",
+      "instTotalYi": 7.4812
+    },
+    {
+      "date": "2025-05-09",
+      "instTotalYi": 237.4091
+    },
+    {
+      "date": "2025-05-12",
+      "instTotalYi": 171.469
+    },
+    {
+      "date": "2025-05-13",
+      "instTotalYi": 187.8195
+    },
+    {
+      "date": "2025-05-14",
+      "instTotalYi": 620.9391
+    },
+    {
+      "date": "2025-05-15",
+      "instTotalYi": 90.1057
+    },
+    {
+      "date": "2025-05-16",
+      "instTotalYi": 118.8757
+    },
+    {
+      "date": "2025-05-19",
+      "instTotalYi": -167.1327
+    },
+    {
+      "date": "2025-05-20",
+      "instTotalYi": 71.5287
+    },
+    {
+      "date": "2025-05-21",
+      "instTotalYi": 388.7327
+    },
+    {
+      "date": "2025-05-22",
+      "instTotalYi": 25.0043
+    },
+    {
+      "date": "2025-05-23",
+      "instTotalYi": -34.5566
+    },
+    {
+      "date": "2025-05-26",
+      "instTotalYi": 39.6715
+    },
+    {
+      "date": "2025-05-27",
+      "instTotalYi": -187.1859
+    },
+    {
+      "date": "2025-05-28",
+      "instTotalYi": -16.5791
+    },
+    {
+      "date": "2025-05-29",
+      "instTotalYi": -67.6806
+    },
+    {
+      "date": "2025-06-02",
+      "instTotalYi": -546.9924
+    },
+    {
+      "date": "2025-06-03",
+      "instTotalYi": -10.7378
+    },
+    {
+      "date": "2025-06-04",
+      "instTotalYi": 288.4065
+    },
+    {
+      "date": "2025-06-05",
+      "instTotalYi": -63.1242
+    },
+    {
+      "date": "2025-06-06",
+      "instTotalYi": -124.0101
+    },
+    {
+      "date": "2025-06-09",
+      "instTotalYi": 34.7596
+    },
+    {
+      "date": "2025-06-10",
+      "instTotalYi": 521.0122
+    },
+    {
+      "date": "2025-06-11",
+      "instTotalYi": 147.2125
+    },
+    {
+      "date": "2025-06-12",
+      "instTotalYi": -23.0699
+    },
+    {
+      "date": "2025-06-13",
+      "instTotalYi": -93.4046
+    },
+    {
+      "date": "2025-06-16",
+      "instTotalYi": -29.9706
+    },
+    {
+      "date": "2025-06-17",
+      "instTotalYi": 43.5744
+    },
+    {
+      "date": "2025-06-18",
+      "instTotalYi": 122.8892
+    },
+    {
+      "date": "2025-06-19",
+      "instTotalYi": -286.6836
+    },
+    {
+      "date": "2025-06-20",
+      "instTotalYi": -94.9087
+    },
+    {
+      "date": "2025-06-23",
+      "instTotalYi": -132.4649
+    },
+    {
+      "date": "2025-06-24",
+      "instTotalYi": 340.3274
+    },
+    {
+      "date": "2025-06-25",
+      "instTotalYi": 427.662
+    },
+    {
+      "date": "2025-06-26",
+      "instTotalYi": 189.7982
+    },
+    {
+      "date": "2025-06-27",
+      "instTotalYi": 207.281
+    },
+    {
+      "date": "2025-06-30",
+      "instTotalYi": -39.5293
+    },
+    {
+      "date": "2025-07-01",
+      "instTotalYi": 525.5303
+    },
+    {
+      "date": "2025-07-02",
+      "instTotalYi": 59.2697
+    },
+    {
+      "date": "2025-07-03",
+      "instTotalYi": 297.6027
+    },
+    {
+      "date": "2025-07-04",
+      "instTotalYi": -38.6208
+    },
+    {
+      "date": "2025-07-07",
+      "instTotalYi": -57.4152
+    },
+    {
+      "date": "2025-07-08",
+      "instTotalYi": 49.843
+    },
+    {
+      "date": "2025-07-09",
+      "instTotalYi": 107.5443
+    },
+    {
+      "date": "2025-07-10",
+      "instTotalYi": 103.047
+    },
+    {
+      "date": "2025-07-11",
+      "instTotalYi": 176.5318
+    },
+    {
+      "date": "2025-07-14",
+      "instTotalYi": -114.7141
+    },
+    {
+      "date": "2025-07-15",
+      "instTotalYi": 214.7303
+    },
+    {
+      "date": "2025-07-16",
+      "instTotalYi": 242.9665
+    },
+    {
+      "date": "2025-07-17",
+      "instTotalYi": 99.2824
+    },
+    {
+      "date": "2025-07-18",
+      "instTotalYi": 419.0043
+    },
+    {
+      "date": "2025-07-21",
+      "instTotalYi": 33.2858
+    },
+    {
+      "date": "2025-07-22",
+      "instTotalYi": 117.9976
+    },
+    {
+      "date": "2025-07-23",
+      "instTotalYi": 179.5576
+    },
+    {
+      "date": "2025-07-24",
+      "instTotalYi": 127.1002
+    },
+    {
+      "date": "2025-07-25",
+      "instTotalYi": 104.7948
+    },
+    {
+      "date": "2025-07-28",
+      "instTotalYi": 134.4883
+    },
+    {
+      "date": "2025-07-29",
+      "instTotalYi": -61.2654
+    },
+    {
+      "date": "2025-07-30",
+      "instTotalYi": 209.2318
+    },
+    {
+      "date": "2025-07-31",
+      "instTotalYi": 178.0553
+    },
+    {
+      "date": "2025-08-01",
+      "instTotalYi": -58.6064
+    },
+    {
+      "date": "2025-08-04",
+      "instTotalYi": 37.5626
+    },
+    {
+      "date": "2025-08-05",
+      "instTotalYi": 196.8005
+    },
+    {
+      "date": "2025-08-06",
+      "instTotalYi": -114.9768
+    },
+    {
+      "date": "2025-08-07",
+      "instTotalYi": 498.7474
+    },
+    {
+      "date": "2025-08-08",
+      "instTotalYi": -38.2555
+    },
+    {
+      "date": "2025-08-11",
+      "instTotalYi": 0.1789
+    },
+    {
+      "date": "2025-08-12",
+      "instTotalYi": -53.1408
+    },
+    {
+      "date": "2025-08-13",
+      "instTotalYi": 84.1123
+    },
+    {
+      "date": "2025-08-14",
+      "instTotalYi": -26.2101
+    },
+    {
+      "date": "2025-08-15",
+      "instTotalYi": 45.9205
+    },
+    {
+      "date": "2025-08-18",
+      "instTotalYi": 63.7849
+    },
+    {
+      "date": "2025-08-19",
+      "instTotalYi": -187.5912
+    },
+    {
+      "date": "2025-08-20",
+      "instTotalYi": -690.2814
+    },
+    {
+      "date": "2025-08-21",
+      "instTotalYi": -60.6833
+    },
+    {
+      "date": "2025-08-22",
+      "instTotalYi": -185.8852
+    },
+    {
+      "date": "2025-08-25",
+      "instTotalYi": 330.804
+    },
+    {
+      "date": "2025-08-26",
+      "instTotalYi": -136.095
+    },
+    {
+      "date": "2025-08-27",
+      "instTotalYi": 74.6954
+    },
+    {
+      "date": "2025-08-28",
+      "instTotalYi": -136.2945
+    },
+    {
+      "date": "2025-08-29",
+      "instTotalYi": -86.3637
+    },
+    {
+      "date": "2025-09-01",
+      "instTotalYi": -215.9386
+    },
+    {
+      "date": "2025-09-02",
+      "instTotalYi": 10.969
+    },
+    {
+      "date": "2025-09-03",
+      "instTotalYi": 99.8287
+    },
+    {
+      "date": "2025-09-04",
+      "instTotalYi": 116.3383
+    },
+    {
+      "date": "2025-09-05",
+      "instTotalYi": 330.2481
+    },
+    {
+      "date": "2025-09-08",
+      "instTotalYi": 159.9661
+    },
+    {
+      "date": "2025-09-09",
+      "instTotalYi": 385.2689
+    },
+    {
+      "date": "2025-09-10",
+      "instTotalYi": 576.7404
+    },
+    {
+      "date": "2025-09-11",
+      "instTotalYi": 285.0129
+    },
+    {
+      "date": "2025-09-12",
+      "instTotalYi": 256.7042
+    },
+    {
+      "date": "2025-09-15",
+      "instTotalYi": -47.0384
+    },
+    {
+      "date": "2025-09-16",
+      "instTotalYi": 235.9129
+    },
+    {
+      "date": "2025-09-17",
+      "instTotalYi": -116.3466
+    },
+    {
+      "date": "2025-09-18",
+      "instTotalYi": 172.2841
+    },
+    {
+      "date": "2025-09-19",
+      "instTotalYi": -122.6766
+    },
+    {
+      "date": "2025-09-22",
+      "instTotalYi": -41.5116
+    },
+    {
+      "date": "2025-09-23",
+      "instTotalYi": 122.746
+    },
+    {
+      "date": "2025-09-24",
+      "instTotalYi": -145.6596
+    },
+    {
+      "date": "2025-09-25",
+      "instTotalYi": 53.8283
+    },
+    {
+      "date": "2025-09-26",
+      "instTotalYi": -353.3556
+    },
+    {
+      "date": "2025-09-30",
+      "instTotalYi": 132.4243
+    },
+    {
+      "date": "2025-10-01",
+      "instTotalYi": 165.951
+    },
+    {
+      "date": "2025-10-02",
+      "instTotalYi": 324.6999
+    },
+    {
+      "date": "2025-10-03",
+      "instTotalYi": 213.2076
+    },
+    {
+      "date": "2025-10-07",
+      "instTotalYi": 53.3213
+    },
+    {
+      "date": "2025-10-08",
+      "instTotalYi": -153.1472
+    },
+    {
+      "date": "2025-10-09",
+      "instTotalYi": 81.1304
+    },
+    {
+      "date": "2025-10-13",
+      "instTotalYi": -678.4741
+    },
+    {
+      "date": "2025-10-14",
+      "instTotalYi": -244.7311
+    },
+    {
+      "date": "2025-10-15",
+      "instTotalYi": -129.6014
+    },
+    {
+      "date": "2025-10-16",
+      "instTotalYi": 237.7071
+    },
+    {
+      "date": "2025-10-17",
+      "instTotalYi": -316.1694
+    },
+    {
+      "date": "2025-10-20",
+      "instTotalYi": 171.0371
+    },
+    {
+      "date": "2025-10-21",
+      "instTotalYi": 44.249
+    },
+    {
+      "date": "2025-10-22",
+      "instTotalYi": -219.6319
+    },
+    {
+      "date": "2025-10-23",
+      "instTotalYi": -247.934
+    },
+    {
+      "date": "2025-10-27",
+      "instTotalYi": 511.6183
+    },
+    {
+      "date": "2025-10-28",
+      "instTotalYi": -239.6086
+    },
+    {
+      "date": "2025-10-29",
+      "instTotalYi": 109.8735
+    },
+    {
+      "date": "2025-10-30",
+      "instTotalYi": -33.043
+    },
+    {
+      "date": "2025-10-31",
+      "instTotalYi": -243.9402
+    },
+    {
+      "date": "2025-11-03",
+      "instTotalYi": -84.7509
+    },
+    {
+      "date": "2025-11-04",
+      "instTotalYi": -108.2751
+    },
+    {
+      "date": "2025-11-05",
+      "instTotalYi": -650.911
+    },
+    {
+      "date": "2025-11-06",
+      "instTotalYi": 19.4226
+    },
+    {
+      "date": "2025-11-07",
+      "instTotalYi": -473.2997
+    },
+    {
+      "date": "2025-11-10",
+      "instTotalYi": 14.5237
+    },
+    {
+      "date": "2025-11-11",
+      "instTotalYi": -198.1671
+    },
+    {
+      "date": "2025-11-12",
+      "instTotalYi": -74.9495
+    },
+    {
+      "date": "2025-11-13",
+      "instTotalYi": -60.1845
+    },
+    {
+      "date": "2025-11-14",
+      "instTotalYi": -839.7987
+    },
+    {
+      "date": "2025-11-17",
+      "instTotalYi": -160.5957
+    },
+    {
+      "date": "2025-11-18",
+      "instTotalYi": -708.702
+    },
+    {
+      "date": "2025-11-19",
+      "instTotalYi": -326.818
+    },
+    {
+      "date": "2025-11-20",
+      "instTotalYi": 199.7568
+    },
+    {
+      "date": "2025-11-21",
+      "instTotalYi": -1078.9679
+    },
+    {
+      "date": "2025-11-24",
+      "instTotalYi": -291.2922
+    },
+    {
+      "date": "2025-11-25",
+      "instTotalYi": 72.1454
+    },
+    {
+      "date": "2025-11-26",
+      "instTotalYi": 227.4183
+    },
+    {
+      "date": "2025-11-27",
+      "instTotalYi": 240.3004
+    },
+    {
+      "date": "2025-11-28",
+      "instTotalYi": -29.2372
+    },
+    {
+      "date": "2025-12-01",
+      "instTotalYi": -188.6976
+    },
+    {
+      "date": "2025-12-02",
+      "instTotalYi": 183.4314
+    },
+    {
+      "date": "2025-12-03",
+      "instTotalYi": 214.8343
+    },
+    {
+      "date": "2025-12-04",
+      "instTotalYi": 109.9963
+    },
+    {
+      "date": "2025-12-05",
+      "instTotalYi": 420.2152
+    },
+    {
+      "date": "2025-12-08",
+      "instTotalYi": 192.0187
+    },
+    {
+      "date": "2025-12-09",
+      "instTotalYi": -43.736
+    },
+    {
+      "date": "2025-12-10",
+      "instTotalYi": 267.0855
+    },
+    {
+      "date": "2025-12-11",
+      "instTotalYi": -193.6401
+    },
+    {
+      "date": "2025-12-12",
+      "instTotalYi": 253.9275
+    },
+    {
+      "date": "2025-12-15",
+      "instTotalYi": -547.738
+    },
+    {
+      "date": "2025-12-16",
+      "instTotalYi": -707.9376
+    },
+    {
+      "date": "2025-12-17",
+      "instTotalYi": -236.448
+    },
+    {
+      "date": "2025-12-18",
+      "instTotalYi": -159.6008
+    },
+    {
+      "date": "2025-12-19",
+      "instTotalYi": 117.6366
+    },
+    {
+      "date": "2025-12-22",
+      "instTotalYi": 395.7151
+    },
+    {
+      "date": "2025-12-23",
+      "instTotalYi": 17.5653
+    },
+    {
+      "date": "2025-12-24",
+      "instTotalYi": 12.8999
+    },
+    {
+      "date": "2025-12-26",
+      "instTotalYi": 96.9161
+    },
+    {
+      "date": "2025-12-29",
+      "instTotalYi": 150.2159
+    },
+    {
+      "date": "2025-12-30",
+      "instTotalYi": 26.0136
+    },
+    {
+      "date": "2025-12-31",
+      "instTotalYi": -67.5529
+    },
+    {
+      "date": "2026-01-02",
+      "instTotalYi": 190.6313
+    },
+    {
+      "date": "2026-01-05",
+      "instTotalYi": 27.9485
+    },
+    {
+      "date": "2026-01-06",
+      "instTotalYi": 92.6001
+    },
+    {
+      "date": "2026-01-07",
+      "instTotalYi": -354.4468
+    },
+    {
+      "date": "2026-01-08",
+      "instTotalYi": -114.8782
+    },
+    {
+      "date": "2026-01-09",
+      "instTotalYi": -112.2253
+    },
+    {
+      "date": "2026-01-12",
+      "instTotalYi": -144.951
+    },
+    {
+      "date": "2026-01-13",
+      "instTotalYi": 128.3895
+    },
+    {
+      "date": "2026-01-14",
+      "instTotalYi": 138.8393
+    },
+    {
+      "date": "2026-01-15",
+      "instTotalYi": -88.326
+    },
+    {
+      "date": "2026-01-16",
+      "instTotalYi": 372.5139
+    },
+    {
+      "date": "2026-01-19",
+      "instTotalYi": -462.1797
+    },
+    {
+      "date": "2026-01-20",
+      "instTotalYi": -157.1475
+    },
+    {
+      "date": "2026-01-21",
+      "instTotalYi": -776.3725
+    },
+    {
+      "date": "2026-01-22",
+      "instTotalYi": 244.0235
+    },
+    {
+      "date": "2026-01-23",
+      "instTotalYi": 270.5834
+    },
+    {
+      "date": "2026-01-26",
+      "instTotalYi": -89.4104
+    },
+    {
+      "date": "2026-01-27",
+      "instTotalYi": 225.7615
+    },
+    {
+      "date": "2026-01-28",
+      "instTotalYi": 300.4134
+    },
+    {
+      "date": "2026-01-29",
+      "instTotalYi": -17.1589
+    },
+    {
+      "date": "2026-01-30",
+      "instTotalYi": -639.342
+    },
+    {
+      "date": "2026-02-02",
+      "instTotalYi": -535.948
+    },
+    {
+      "date": "2026-02-03",
+      "instTotalYi": 109.9317
+    },
+    {
+      "date": "2026-02-04",
+      "instTotalYi": 162.1718
+    },
+    {
+      "date": "2026-02-05",
+      "instTotalYi": -904.1163
+    },
+    {
+      "date": "2026-02-06",
+      "instTotalYi": -192.7528
+    },
+    {
+      "date": "2026-02-09",
+      "instTotalYi": 363.4216
+    },
+    {
+      "date": "2026-02-10",
+      "instTotalYi": 632.0412
+    },
+    {
+      "date": "2026-02-11",
+      "instTotalYi": 578.2588
+    },
+    {
+      "date": "2026-02-23",
+      "instTotalYi": -51.1712
+    },
+    {
+      "date": "2026-02-24",
+      "instTotalYi": 842.413
+    },
+    {
+      "date": "2026-02-25",
+      "instTotalYi": 424.3797
+    },
+    {
+      "date": "2026-02-26",
+      "instTotalYi": -134.2079
+    },
+    {
+      "date": "2026-03-02",
+      "instTotalYi": -432.1425
+    },
+    {
+      "date": "2026-03-03",
+      "instTotalYi": -1155.0245
+    },
+    {
+      "date": "2026-03-04",
+      "instTotalYi": -1298.536
+    },
+    {
+      "date": "2026-03-05",
+      "instTotalYi": -458.0217
+    },
+    {
+      "date": "2026-03-06",
+      "instTotalYi": -288.6131
+    },
+    {
+      "date": "2026-03-09",
+      "instTotalYi": -1658.8469
+    },
+    {
+      "date": "2026-03-10",
+      "instTotalYi": -154.9317
+    },
+    {
+      "date": "2026-03-11",
+      "instTotalYi": 520.0946
+    },
+    {
+      "date": "2026-03-12",
+      "instTotalYi": -810.766
+    },
+    {
+      "date": "2026-03-13",
+      "instTotalYi": -673.4223
+    },
+    {
+      "date": "2026-03-16",
+      "instTotalYi": -469.3025
+    },
+    {
+      "date": "2026-03-17",
+      "instTotalYi": 97.7345
+    },
+    {
+      "date": "2026-03-18",
+      "instTotalYi": 186.9582
+    },
+    {
+      "date": "2026-03-19",
+      "instTotalYi": -1024.2735
+    },
+    {
+      "date": "2026-03-20",
+      "instTotalYi": -493.5825
+    },
+    {
+      "date": "2026-03-23",
+      "instTotalYi": -1044.9945
+    },
+    {
+      "date": "2026-03-24",
+      "instTotalYi": -204.1071
+    },
+    {
+      "date": "2026-03-25",
+      "instTotalYi": 517.7562
+    },
+    {
+      "date": "2026-03-26",
+      "instTotalYi": 1.1762
+    },
+    {
+      "date": "2026-03-27",
+      "instTotalYi": -383.3893
+    },
+    {
+      "date": "2026-03-30",
+      "instTotalYi": -741.2888
+    },
+    {
+      "date": "2026-03-31",
+      "instTotalYi": -985.5862
+    },
+    {
+      "date": "2026-04-01",
+      "instTotalYi": 550.0949
+    },
+    {
+      "date": "2026-04-02",
+      "instTotalYi": -372.5972
+    },
+    {
+      "date": "2026-04-07",
+      "instTotalYi": 214.8604
+    },
+    {
+      "date": "2026-04-08",
+      "instTotalYi": 1583.6075
+    },
+    {
+      "date": "2026-04-09",
+      "instTotalYi": 393.3257
+    },
+    {
+      "date": "2026-04-10",
+      "instTotalYi": 367.6532
+    },
+    {
+      "date": "2026-04-13",
+      "instTotalYi": -61.4061
+    },
+    {
+      "date": "2026-04-14",
+      "instTotalYi": 684.3071
+    },
+    {
+      "date": "2026-04-15",
+      "instTotalYi": 414.2513
+    },
+    {
+      "date": "2026-04-16",
+      "instTotalYi": 531.1108
+    },
+    {
+      "date": "2026-04-17",
+      "instTotalYi": -140.0736
+    },
+    {
+      "date": "2026-04-20",
+      "instTotalYi": -25.2719
+    },
+    {
+      "date": "2026-04-21",
+      "instTotalYi": 674.996
+    },
+    {
+      "date": "2026-04-22",
+      "instTotalYi": 160.6073
+    },
+    {
+      "date": "2026-04-23",
+      "instTotalYi": -205.8927
+    },
+    {
+      "date": "2026-04-24",
+      "instTotalYi": 550.0332
+    },
+    {
+      "date": "2026-04-27",
+      "instTotalYi": -472.3755
+    },
+    {
+      "date": "2026-04-28",
+      "instTotalYi": -333.0472
+    },
+    {
+      "date": "2026-04-29",
+      "instTotalYi": -476.1824
+    },
+    {
+      "date": "2026-04-30",
+      "instTotalYi": -532.6738
+    },
+    {
+      "date": "2026-05-04",
+      "instTotalYi": 779.4476
+    },
+    {
+      "date": "2026-05-05",
+      "instTotalYi": -23.7005
+    },
+    {
+      "date": "2026-05-06",
+      "instTotalYi": 670.1553
+    },
+    {
+      "date": "2026-05-07",
+      "instTotalYi": 573.2159
+    },
+    {
+      "date": "2026-05-08",
+      "instTotalYi": -201.6397
+    },
+    {
+      "date": "2026-05-11",
+      "instTotalYi": 52.3509
+    },
+    {
+      "date": "2026-05-12",
+      "instTotalYi": -128.403
+    },
+    {
+      "date": "2026-05-13",
+      "instTotalYi": -476.3409
+    },
+    {
+      "date": "2026-05-14",
+      "instTotalYi": 175.7601
+    },
+    {
+      "date": "2026-05-15",
+      "instTotalYi": -367.3731
+    },
+    {
+      "date": "2026-05-18",
+      "instTotalYi": -425.026
+    },
+    {
+      "date": "2026-05-19",
+      "instTotalYi": -774.1991
+    },
+    {
+      "date": "2026-05-20",
+      "instTotalYi": -559.8179
+    },
+    {
+      "date": "2026-05-21",
+      "instTotalYi": 853.1708
+    },
+    {
+      "date": "2026-05-22",
+      "instTotalYi": 1068.3865
+    },
+    {
+      "date": "2026-05-25",
+      "instTotalYi": 647.6089
+    },
+    {
+      "date": "2026-05-26",
+      "instTotalYi": 457.2852
+    },
+    {
+      "date": "2026-05-27",
+      "instTotalYi": 307.782
+    },
+    {
+      "date": "2026-05-28",
+      "instTotalYi": -593.8107
+    },
+    {
+      "date": "2026-05-29",
+      "instTotalYi": 1027.7074
+    },
+    {
+      "date": "2026-06-01",
+      "instTotalYi": 380.674
+    },
+    {
+      "date": "2026-06-02",
+      "instTotalYi": -21.0492
+    },
+    {
+      "date": "2026-06-03",
+      "instTotalYi": 515.4467
+    },
+    {
+      "date": "2026-06-04",
+      "instTotalYi": -928.8274
+    },
+    {
+      "date": "2026-06-05",
+      "instTotalYi": -1094.4169
+    },
+    {
+      "date": "2026-06-08",
+      "instTotalYi": -1342.2266
+    },
+    {
+      "date": "2026-06-09",
+      "instTotalYi": -751.4155
+    },
+    {
+      "date": "2026-06-10",
+      "instTotalYi": -1174.2899
+    },
+    {
+      "date": "2026-06-11",
+      "instTotalYi": -349.3467
+    },
+    {
+      "date": "2026-06-12",
+      "instTotalYi": 518.6605
+    },
+    {
+      "date": "2026-06-15",
+      "instTotalYi": 654.996
+    },
+    {
+      "date": "2026-06-16",
+      "instTotalYi": 587.1063
+    },
+    {
+      "date": "2026-06-17",
+      "instTotalYi": -251.5866
+    },
+    {
+      "date": "2026-06-18",
+      "instTotalYi": 312.782
+    },
+    {
+      "date": "2026-06-22",
+      "instTotalYi": 700.4344
+    },
+    {
+      "date": "2026-06-23",
+      "instTotalYi": -483.4055
+    },
+    {
+      "date": "2026-06-24",
+      "instTotalYi": -2105.8972
+    },
+    {
+      "date": "2026-06-25",
+      "instTotalYi": -300.9446
+    },
+    {
+      "date": "2026-06-26",
+      "instTotalYi": -2038.1973
+    },
+    {
+      "date": "2026-06-29",
+      "instTotalYi": 55.8998
+    },
+    {
+      "date": "2026-06-30",
+      "instTotalYi": 144.4147
+    },
+    {
+      "date": "2026-07-01",
+      "instTotalYi": 539.1681
+    },
+    {
+      "date": "2026-07-02",
+      "instTotalYi": -834.1912
+    },
+    {
+      "date": "2026-07-03",
+      "instTotalYi": -735.4003
+    },
+    {
+      "date": "2026-07-06",
+      "instTotalYi": -280.6205
+    },
+    {
+      "date": "2026-07-07",
+      "instTotalYi": -937.8179
+    },
+    {
+      "date": "2026-07-08",
+      "instTotalYi": -422.1144
+    },
+    {
+      "date": "2026-07-09",
+      "instTotalYi": -350.2338
+    },
+    {
+      "date": "2026-07-13",
+      "instTotalYi": -180.7951
+    },
+    {
+      "date": "2026-07-14",
+      "instTotalYi": -791.824
+    },
+    {
+      "date": "2026-07-15",
+      "instTotalYi": 212.47
+    },
+    {
+      "date": "2026-07-16",
+      "instTotalYi": -430.4744
+    },
+    {
+      "date": "2026-07-17",
+      "instTotalYi": -2631.4668
+    },
+    {
+      "date": "2026-07-20",
+      "instTotalYi": 21.7368
+    },
+    {
+      "date": "2026-07-21",
+      "instTotalYi": 162.8946
+    },
+    {
+      "date": "2026-07-22",
+      "instTotalYi": 338.4889
+    },
+    {
+      "date": "2026-07-23",
+      "instTotalYi": 185.2185
+    },
+    {
+      "date": "2026-07-24",
+      "instTotalYi": -673.3849
+    },
+    {
+      "date": "2026-07-27",
+      "instTotalYi": 6.6453
+    },
+    {
+      "date": "2026-07-28",
+      "instTotalYi": -1176.0254
+    },
+    {
+      "date": "2026-07-29",
+      "instTotalYi": -351.4522
+    },
+    {
+      "date": "2026-07-30",
+      "instTotalYi": -495.4094
+    },
+    {
+      "date": "2026-07-31",
+      "instTotalYi": 873.1441
+    },
+    {
+      "date": "2026-08-03",
+      "instTotalYi": -165.1961
+    },
+    {
+      "date": "2026-08-04",
+      "instTotalYi": 20.0489
+    },
+    {
+      "date": "2026-08-05",
+      "instTotalYi": 1030.3114
+    },
+    {
+      "date": "2026-08-06",
+      "instTotalYi": 51.1539
+    },
+    {
+      "date": "2026-08-07",
+      "instTotalYi": -428.8554
+    },
+    {
+      "date": "2026-08-10",
+      "instTotalYi": 736.0974
+    },
+    {
+      "date": "2026-08-11",
+      "instTotalYi": 280.1289
+    },
+    {
+      "date": "2026-08-12",
+      "instTotalYi": 219.9775
+    },
+    {
+      "date": "2026-08-13",
+      "instTotalYi": 892.5353
+    },
+    {
+      "date": "2026-08-14",
+      "instTotalYi": 516.6274
+    },
+    {
+      "date": "2026-08-17",
+      "instTotalYi": 290.7574
+    },
+    {
+      "date": "2026-08-18",
+      "instTotalYi": -257.6582
+    },
+    {
+      "date": "2026-08-19",
+      "instTotalYi": -753.5868
+    },
+    {
+      "date": "2026-08-20",
+      "instTotalYi": -8.3825
+    },
+    {
+      "date": "2026-08-21",
+      "instTotalYi": 333.2945
+    },
+    {
+      "date": "2026-08-24",
+      "instTotalYi": -170.1391
+    },
+    {
+      "date": "2026-08-25",
+      "instTotalYi": -47.1053
+    },
+    {
+      "date": "2026-08-26",
+      "instTotalYi": 579.1272
+    },
+    {
+      "date": "2026-08-27",
+      "instTotalYi": 626.7898
+    },
+    {
+      "date": "2026-08-28",
+      "instTotalYi": 458.2826
+    },
+    {
+      "date": "2026-08-31",
+      "instTotalYi": -258.4573
+    },
+    {
+      "date": "2026-09-01",
+      "instTotalYi": 566.3739
+    },
+    {
+      "date": "2026-09-02",
+      "instTotalYi": -1152.4386
+    },
+    {
+      "date": "2026-09-03",
+      "instTotalYi": -641.5988
+    },
+    {
+      "date": "2026-09-04",
+      "instTotalYi": 616.7215
+    },
+    {
+      "date": "2026-09-07",
+      "instTotalYi": 1127.1886
+    },
+    {
+      "date": "2026-09-08",
+      "instTotalYi": -125.1465
+    },
+    {
+      "date": "2026-09-09",
+      "instTotalYi": 211.2504
+    },
+    {
+      "date": "2026-09-10",
+      "instTotalYi": -487.4692
+    },
+    {
+      "date": "2026-09-11",
+      "instTotalYi": -1112.5852
+    },
+    {
+      "date": "2026-09-14",
+      "instTotalYi": -483.6078
+    },
+    {
+      "date": "2026-09-15",
+      "instTotalYi": -788.9622
+    },
+    {
+      "date": "2026-09-16",
+      "instTotalYi": -203.0878
+    },
+    {
+      "date": "2026-09-17",
+      "instTotalYi": 254.661
+    },
+    {
+      "date": "2026-09-18",
+      "instTotalYi": 1194.5127
+    },
+    {
+      "date": "2026-09-21",
+      "instTotalYi": 478.0457
+    },
+    {
+      "date": "2026-09-22",
+      "instTotalYi": 608.0865
+    },
+    {
+      "date": "2026-09-23",
+      "instTotalYi": 383.7859
+    },
+    {
+      "date": "2026-09-24",
+      "instTotalYi": -444.4945
+    },
+    {
+      "date": "2026-09-29",
+      "instTotalYi": -784.0568
+    },
+    {
+      "date": "2026-09-30",
+      "instTotalYi": 403.8769
+    },
+    {
+      "date": "2026-10-01",
+      "instTotalYi": 294.618
+    },
+    {
+      "date": "2026-10-02",
+      "instTotalYi": 104.1703
+    },
+    {
+      "date": "2026-10-05",
+      "instTotalYi": 775.5195
+    },
+    {
+      "date": "2026-10-06",
+      "instTotalYi": -192.0105
+    },
+    {
+      "date": "2026-10-07",
+      "instTotalYi": -241.6373
+    },
+    {
+      "date": "2026-10-08",
+      "instTotalYi": -915.7463
+    },
+    {
+      "date": "2026-10-12",
+      "instTotalYi": -593.5133
+    },
+    {
+      "date": "2026-10-13",
+      "instTotalYi": -1976.413
+    },
+    {
+      "date": "2026-10-14",
+      "instTotalYi": -154.8061
+    },
+    {
+      "date": "2026-10-15",
+      "instTotalYi": -3690.9559
+    },
+    {
+      "date": "2026-10-16",
+      "instTotalYi": -685.1366
+    },
+    {
+      "date": "2026-10-19",
+      "instTotalYi": -888.6419
+    },
+    {
+      "date": "2026-10-20",
+      "instTotalYi": -963.6049
+    },
+    {
+      "date": "2026-10-21",
+      "instTotalYi": 14.6574
+    },
+    {
+      "date": "2026-10-22",
+      "instTotalYi": -994.6727
+    },
+    {
+      "date": "2026-10-27",
+      "instTotalYi": 31.6686
+    },
+    {
+      "date": "2026-10-28",
+      "instTotalYi": 324.4156
+    },
+    {
+      "date": "2026-10-29",
+      "instTotalYi": -832.7099
+    },
+    {
+      "date": "2026-10-30",
+      "instTotalYi": -1402.1755
+    },
+    {
+      "date": "2026-11-02",
+      "instTotalYi": -549.9312
+    },
+    {
+      "date": "2026-11-03",
+      "instTotalYi": -1479.009
+    },
+    {
+      "date": "2026-11-04",
+      "instTotalYi": -1601.6035
+    },
+    {
+      "date": "2026-11-05",
+      "instTotalYi": -1233.9367
+    },
+    {
+      "date": "2026-11-06",
+      "instTotalYi": -1139.7298
+    },
+    {
+      "date": "2026-11-09",
+      "instTotalYi": -899.631
+    },
+    {
+      "date": "2026-11-10",
+      "instTotalYi": -117.6162
+    },
+    {
+      "date": "2026-11-11",
+      "instTotalYi": 240.7589
+    },
+    {
+      "date": "2026-11-12",
+      "instTotalYi": 53.4209
+    },
+    {
+      "date": "2026-11-13",
+      "instTotalYi": 452.6833
+    },
+    {
+      "date": "2026-11-16",
+      "instTotalYi": -1143.9405
+    },
+    {
+      "date": "2026-11-17",
+      "instTotalYi": -576.1059
+    },
+    {
+      "date": "2026-11-18",
+      "instTotalYi": -641.5336
+    },
+    {
+      "date": "2026-11-19",
+      "instTotalYi": -432.2541
+    },
+    {
+      "date": "2026-11-20",
+      "instTotalYi": -509.4078
+    },
+    {
+      "date": "2026-11-23",
+      "instTotalYi": -521.0395
+    },
+    {
+      "date": "2026-11-24",
+      "instTotalYi": -1216.5164
+    },
+    {
+      "date": "2026-11-25",
+      "instTotalYi": -814.5329
+    },
+    {
+      "date": "2026-11-26",
+      "instTotalYi": -151.0291
+    },
+    {
+      "date": "2026-11-27",
+      "instTotalYi": -213.0253
+    },
+    {
+      "date": "2026-11-30",
+      "instTotalYi": 536.8473
+    },
+    {
+      "date": "2026-12-01",
+      "instTotalYi": 265.4424
+    },
+    {
+      "date": "2026-12-02",
+      "instTotalYi": -10.4759
+    },
+    {
+      "date": "2026-12-03",
+      "instTotalYi": 508.3928
+    },
+    {
+      "date": "2026-12-04",
+      "instTotalYi": -387.3439
+    },
+    {
+      "date": "2026-12-07",
+      "instTotalYi": -206.7747
+    },
+    {
+      "date": "2026-12-08",
+      "instTotalYi": -282.13
+    },
+    {
+      "date": "2026-12-09",
+      "instTotalYi": -353.3691
+    },
+    {
+      "date": "2026-12-10",
+      "instTotalYi": -69.1375
+    },
+    {
+      "date": "2026-12-11",
+      "instTotalYi": -707.5365
+    },
+    {
+      "date": "2026-12-14",
+      "instTotalYi": 229.7888
+    },
+    {
+      "date": "2026-12-15",
+      "instTotalYi": -283.1384
+    },
+    {
+      "date": "2026-12-16",
+      "instTotalYi": 46.1261
+    },
+    {
+      "date": "2026-12-17",
+      "instTotalYi": 155.8448
+    },
+    {
+      "date": "2026-12-18",
+      "instTotalYi": 214.6974
+    }
+  ],
+  "source": "FinMind TaiwanStockTotalInstitutionalInvestors (轉載證交所 BFI82U 上市三大法人)",
+  "timezone": "Asia/Taipei"
+}
