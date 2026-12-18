@@ -1,6 +1,8 @@
 name: Build & Deploy Taiwan Stock Dashboard
 
 on:
+  pull_request:
+    branches: [main]
   schedule:
     # 台北時間週一至週五 19:30（日盤盤後法人與 ETF 淨值定稿）與 21:30（夜盤與美股開盤）
     - cron: '30 11 * * 1-5'
@@ -11,12 +13,10 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || (github.ref == 'refs/heads/main' && 'pages' || format('ci-ref-{0}', github.ref)) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -39,7 +39,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install pytest playwright
-          playwright install chromium
+          playwright install --with-deps chromium
 
       - name: Run Python unit & privacy tests
         run: |
@@ -51,7 +51,15 @@ jobs:
           node --check frontend/finance_core.js
           node --check frontend/app.js
           node --check worker/worker.js
+          node --check worker/dev_server.mjs
           node --test tests/test_finance_core.mjs tests/test_p1_finance.mjs tests/test_p2a_sources.mjs tests/test_p2b_worker_sources.mjs tests/test_p2b_cache_architecture.mjs tests/test_p3c_model_integration.mjs
+
+      - name: Verify offline dual-target build (private & public)
+        run: |
+          python scripts/build.py --target both --offline
+          test -s dist/private/index.html
+          test -s dist/public/index.html
+          ls -lh dist/private/index.html dist/public/index.html
 
       - name: Run deterministic Playwright E2E suite
         run: |
@@ -67,6 +75,7 @@ jobs:
 
   build:
     needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -89,11 +98,16 @@ jobs:
           path: _site
 
   deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    needs: build
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
