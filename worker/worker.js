@@ -44,8 +44,11 @@ function addDaysYmd(ymdStr, delta) {
   return dt.toISOString().slice(0, 10);
 }
 
-// Official TWSE holiday schedule (2026-2027) for TAIFEX expiry deferral
+// Official TWSE holiday schedule (2025-2027, 71 dates synced with data/tw_calendar.json) for TAIFEX expiry deferral
 const TW_HOLIDAYS = new Set([
+  '2025-01-01','2025-01-23','2025-01-24','2025-01-27','2025-01-28','2025-01-29','2025-01-30','2025-01-31',
+  '2025-02-28','2025-04-03','2025-04-04','2025-05-01','2025-05-30','2025-05-31','2025-09-28','2025-09-29',
+  '2025-10-06','2025-10-10','2025-10-24','2025-10-25','2025-12-25',
   '2026-01-01','2026-02-12','2026-02-13','2026-02-15','2026-02-16','2026-02-17','2026-02-18','2026-02-19','2026-02-20',
   '2026-02-27','2026-02-28','2026-04-03','2026-04-04','2026-04-05','2026-04-06','2026-05-01','2026-06-19','2026-09-25',
   '2026-09-28','2026-10-09','2026-10-10','2026-10-25','2026-10-26','2026-12-25',
@@ -54,14 +57,26 @@ const TW_HOLIDAYS = new Set([
   '2027-09-15','2027-09-28','2027-10-10','2027-10-11','2027-10-25','2027-12-24','2027-12-25','2027-12-31',
 ]);
 
-function isTwTradingDay(ymd) {
+const TW_CALENDAR = {
+  coveredYears: [2025, 2026, 2027],
+  holidays: Object.fromEntries([...TW_HOLIDAYS].map(d => [d, 'TWSE休市'])),
+  adHocClosures: {},
+  specialTradingDays: {},
+};
+
+function isTwTradingDay(ymd, cal = TW_CALENDAR) {
+  const yr = Number(String(ymd || '').slice(0, 4));
+  const covered = Array.isArray(cal?.coveredYears) ? cal.coveredYears.map(Number) : [];
+  if (!cal || !covered.includes(yr)) return null;
+  if (cal.adHocClosures && Object.prototype.hasOwnProperty.call(cal.adHocClosures, ymd)) return false;
+  if (cal.specialTradingDays && Object.prototype.hasOwnProperty.call(cal.specialTradingDays, ymd)) return true;
+  if (cal.holidays && Object.prototype.hasOwnProperty.call(cal.holidays, ymd)) return false;
   const dow = new Date(`${ymd}T00:00:00Z`).getUTCDay();
-  if (dow === 0 || dow === 6) return false;
-  return !TW_HOLIDAYS.has(ymd);
+  return dow !== 0 && dow !== 6;
 }
 
-function nearContract() {
-  const tp = tpNowParts();
+function nearContract(ms = Date.now(), cal = TW_CALENDAR) {
+  const tp = tpNowParts(ms);
   let y = tp.year;
   let m = tp.month;
   const expiryYmd = (yy, mm) => {
@@ -72,7 +87,10 @@ function nearContract() {
       dt = new Date(dt.getTime() + 864e5);
     }
     let ymd = dt.toISOString().slice(0, 10);
-    for (let i = 0; i < 30 && !isTwTradingDay(ymd); i++) {
+    for (let i = 0; i < 45; i++) {
+      const st = isTwTradingDay(ymd, cal);
+      const dow = new Date(`${ymd}T00:00:00Z`).getUTCDay();
+      if (st === true || (st === null && dow !== 0 && dow !== 6)) break;
       ymd = addDaysYmd(ymd, 1);
     }
     return ymd;
@@ -89,13 +107,22 @@ function nearContract() {
     expYmd = expiryYmd(y, m);
   }
   const taifexCode = 'ABCDEFGHIJKL'[m - 1];
+  const tvMonth = ['F', 'G', 'H', 'J', 'K', 'M', 'N', 'Q', 'U', 'V', 'X', 'Z'][m - 1];
+  const covered = Array.isArray(cal?.coveredYears) ? cal.coveredYears.map(Number) : [];
+  const expYear = Number(expYmd.slice(0, 4));
+  const calendarConfirmed = covered.includes(y) && covered.includes(expYear);
   return {
     y,
     m,
     ym: `${y}${String(m).padStart(2, '0')}`,
     expiry: expYmd,
+    lastTradingDate: expYmd,
     taifexCode,
     taifexSym: `TXF${taifexCode}${String(y).slice(-1)}`,
+    tvMonth,
+    calendarConfirmed,
+    expiryStatus: calendarConfirmed ? 'confirmed' : 'unconfirmed',
+    expiryNote: calendarConfirmed ? null : '該年份未涵蓋於官方休市行事曆，到期日待確認',
   };
 }
 
@@ -927,6 +954,8 @@ async function handleWatchNews(url) {
   }));
   return { fetchedAt: new Date().toISOString(), map };
 }
+
+export { nearContract, isTwTradingDay, TW_CALENDAR };
 
 export default {
   async fetch(request, env, ctx) {

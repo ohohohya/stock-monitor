@@ -4,6 +4,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from unittest import mock
@@ -78,6 +79,63 @@ def test_near_contract_rollover_and_holiday_deferral():
 
     c_feb = sf.near_contract(dt.datetime(2026, 2, 22, 10, 0, tzinfo=sf.TZ_TP), cal)
     assert c_feb["ym"] == "202602" and c_feb["expiry"] == "2026-02-23"
+
+
+def test_official_2027_calendar_dates_and_start_last_day_guard():
+    cal = json.loads((ROOT / "data" / "tw_calendar.json").read_text(encoding="utf-8"))
+    assert 2027 in cal["coveredYears"]
+    assert sf.is_trading_day("2027-01-04", cal) is True
+    assert sf.is_trading_day("2027-02-01", cal) is True
+    assert sf.is_trading_day("2027-02-02", cal) is False
+    assert sf.is_trading_day("2027-02-03", cal) is False
+    assert sf.is_trading_day("2027-02-11", cal) is True
+    parsed = sf.parse_twse_holiday_schedule([
+        ["2027-02-01", "農曆春節前最後交易日", "農曆春節前最後交易。2月2日及2月3日市場無交易，僅辦理結算交割作業。"],
+        ["2027-02-02", "市場無交易，僅辦理結算交割作業。", ""],
+        ["2027-02-03", "市場無交易，僅辦理結算交割作業。", ""],
+        ["2027-02-11", "農曆春節後開始交易日", "農曆春節後開始交易。"],
+    ])
+    assert "2027-02-01" not in parsed
+    assert "2027-02-11" not in parsed
+    assert "2027-02-02" in parsed and "2027-02-03" in parsed
+
+
+def test_three_way_near_contract_consistency():
+    cal = json.loads((ROOT / "data" / "tw_calendar.json").read_text(encoding="utf-8"))
+    typhoon_cal = {**cal, "adHocClosures": {"2026-07-15": "颱風臨時休市"}}
+    cases = [
+        ("2026-02-18T10:00:00+08:00", cal, "202602", "2026-02-23", "B", True),
+        ("2027-09-15T10:00:00+08:00", cal, "202709", "2027-09-16", "I", True),
+        ("2026-07-15T10:00:00+08:00", typhoon_cal, "202607", "2026-07-16", "G", True),
+        ("2026-12-16T13:31:00+08:00", cal, "202701", "2027-01-20", "A", True),
+        ("2029-05-10T10:00:00+08:00", cal, "202905", "2029-05-16", "E", False),
+    ]
+    js_script = """
+import { createRequire } from 'node:module';
+import { nearContract as wkNear } from './worker/worker.js';
+const require = createRequire(import.meta.url);
+const FC = require('./frontend/finance_core.js');
+const payload = JSON.parse(process.argv[1]);
+const out = payload.map(({ ms, cal }) => ({ fc: FC.nearContract(ms, cal), wk: wkNear(ms, cal) }));
+console.log(JSON.stringify(out));
+"""
+    js_payload = json.dumps([
+        {"ms": int(dt.datetime.fromisoformat(iso).timestamp() * 1000), "cal": c}
+        for iso, c, *_ in cases
+    ])
+    proc = subprocess.run(
+        ["node", "--input-type=module", "-e", js_script, js_payload],
+        cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", check=True,
+    )
+    js_results = json.loads(proc.stdout)
+    for (iso, c, exp_ym, exp_date, exp_code, exp_conf), js_res in zip(cases, js_results):
+        py_res = sf.near_contract(dt.datetime.fromisoformat(iso), c)
+        for name, res in [("snapshot_fetcher.py", py_res), ("finance_core.js", js_res["fc"]), ("worker.js", js_res["wk"])]:
+            assert res["ym"] == exp_ym, f"{name} {iso} ym={res['ym']}"
+            assert res["expiry"] == exp_date, f"{name} {iso} expiry={res['expiry']}"
+            assert res["taifexCode"] == exp_code, f"{name} {iso} code={res['taifexCode']}"
+            assert res["calendarConfirmed"] is exp_conf, f"{name} {iso} conf={res['calendarConfirmed']}"
+            assert res["expiryStatus"] == ("confirmed" if exp_conf else "unconfirmed")
 
 
 def test_tpex_5m_fallback_never_fabricates_ohlc():

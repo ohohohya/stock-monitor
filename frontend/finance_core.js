@@ -234,6 +234,7 @@
       }
       expYmd = contractExpiryYmd(y, m, cal);
     }
+    const calendarConfirmed = calendarCoversYear(y, cal) && calendarCoversYear(Number(expYmd.slice(0, 4)), cal);
     return {
       y,
       m,
@@ -243,6 +244,9 @@
       today,
       taifexCode: 'ABCDEFGHIJKL'[m - 1],
       tvMonth: ['F', 'G', 'H', 'J', 'K', 'M', 'N', 'Q', 'U', 'V', 'X', 'Z'][m - 1],
+      calendarConfirmed,
+      expiryStatus: calendarConfirmed ? 'confirmed' : 'unconfirmed',
+      expiryNote: calendarConfirmed ? null : '該年份未涵蓋於官方休市行事曆，到期日待確認',
     };
   }
 

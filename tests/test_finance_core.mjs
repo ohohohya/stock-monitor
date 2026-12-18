@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
+import { nearContract as workerNearContract, isTwTradingDay as workerIsTradingDay } from '../worker/worker.js';
 
 const require = createRequire(import.meta.url);
 const FC = require('../frontend/finance_core.js');
+const REAL_CAL = JSON.parse(fs.readFileSync(new URL('../data/tw_calendar.json', import.meta.url), 'utf8'));
 
 const SAMPLE_CAL = {
   source: 'TWSE 官方休市行事曆',
@@ -107,6 +110,39 @@ test('B. Near contract honors 13:30 rollover and defers 3rd Wednesday expiry ove
   const febAfterDeferred = FC.nearContract(tpMs('2026-02-23T13:31:00'), calNoSpecial);
   assert.equal(febAfterDeferred.ym, '202603');
   assert.equal(febAfterDeferred.expiry, '2026-03-18');
+});
+
+test('A2. Official 2027 TWSE calendar checks (start/last trading days vs non-trading days)', () => {
+  for (const [fnName, fn] of [['finance_core.isTradingDay', FC.isTradingDay], ['worker.isTwTradingDay', workerIsTradingDay]]) {
+    assert.equal(fn('2027-01-01', REAL_CAL), false, `${fnName} 2027-01-01`);
+    assert.equal(fn('2027-01-04', REAL_CAL), true, `${fnName} 2027-01-04`);
+    assert.equal(fn('2027-02-01', REAL_CAL), true, `${fnName} 2027-02-01`);
+    assert.equal(fn('2027-02-02', REAL_CAL), false, `${fnName} 2027-02-02`);
+    assert.equal(fn('2027-02-03', REAL_CAL), false, `${fnName} 2027-02-03`);
+    assert.equal(fn('2027-02-11', REAL_CAL), true, `${fnName} 2027-02-11`);
+  }
+});
+
+test('B2. finance_core vs worker.js nearContract consistency and uncovered year flag', () => {
+  const cases = [
+    { at: '2026-02-18T10:00:00', cal: REAL_CAL, ym: '202602', expiry: '2026-02-23', confirmed: true },
+    { at: '2027-09-15T10:00:00', cal: REAL_CAL, ym: '202709', expiry: '2027-09-16', confirmed: true },
+    { at: '2026-07-15T10:00:00', cal: { ...REAL_CAL, adHocClosures: { '2026-07-15': '颱風休市' } }, ym: '202607', expiry: '2026-07-16', confirmed: true },
+    { at: '2026-12-16T13:31:00', cal: REAL_CAL, ym: '202701', expiry: '2027-01-20', confirmed: true },
+    { at: '2029-05-10T10:00:00', cal: REAL_CAL, ym: '202905', expiry: '2029-05-16', confirmed: false },
+  ];
+  for (const tc of cases) {
+    const ms = tpMs(tc.at);
+    const a = FC.nearContract(ms, tc.cal);
+    const b = workerNearContract(ms, tc.cal);
+    for (const [label, res] of [['finance_core', a], ['worker', b]]) {
+      assert.equal(res.ym, tc.ym, `${label} ${tc.at} ym`);
+      assert.equal(res.expiry, tc.expiry, `${label} ${tc.at} expiry`);
+      assert.equal(res.calendarConfirmed, tc.confirmed, `${label} ${tc.at} calendarConfirmed`);
+      assert.equal(res.expiryStatus, tc.confirmed ? 'confirmed' : 'unconfirmed', `${label} ${tc.at} status`);
+    }
+    assert.equal(a.taifexCode, b.taifexCode);
+  }
 });
 
 /* ---------- C. MA5/MA10/MA20/MA60 Boundary & No SMA50 Substitution ---------- */

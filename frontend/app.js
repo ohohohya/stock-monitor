@@ -688,7 +688,7 @@ function cardFront(c){
   const extra=[];
   if(w.kind==='index'&&w.code==='TAIEX'&&SNAP.marketStats)extra.push('成交/漲跌家數見查核區大盤統計');
   if(w.kind==='fx')extra.push(c.change>0?'美元升值（台幣貶）':c.change<0?'美元貶值（台幣升）':'匯率持平');
-  if(w.kind==='futures'&&c.futQuote)extra.push(`合約 ${c.futQuote.contract||''}・到期 ${c.futQuote.expiry||''}・基準結算價 ${fmt(c.prevClose,0)}`);
+  if(w.kind==='futures'&&c.futQuote){const unconf=c.futQuote.calendarConfirmed===false?'（待確認）':'';extra.push(`合約 ${c.futQuote.contract||''}・到期 ${c.futQuote.expiry||''}${unconf}・基準結算價 ${fmt(c.prevClose,0)}`);}
   return `<div class="card stockcard">
     ${state.editMode?`<button class="delbtn" data-del="${w.code}" aria-label="刪除 ${w.code} ${esc(w.name)}">✕</button>`:''}
     <h2><span class="drag-grip" title="拖曳可調整卡片順序">⠿</span><span class="dim num">${esc(w.code==='TAIEX'||w.code==='TPEX'||w.code==='USDTWD'?'':w.code)}</span> ${esc(w.name)}
@@ -773,7 +773,7 @@ function cardBack(c){
   const reconOk=nd.ref!=null&&nd.ref>0&&q.change!=null?Math.abs(((q.close-nd.ref)/nd.ref*100)-q.change)<=0.12:(nd.ref!=null);
   return `<div class="flip-face flip-back">
     <h2>${esc(w.name)}・${futLabel}夜盤</h2>
-    <div class="tiny js-night-meta" style="color:#98a4b8">${inNight?'夜盤時段':'非夜盤時段（最後成交）'}・合約 ${q.contract||nc.ym}（${nc.taifexCode}碼）・到期 ${q.expiry||nc.expiry}
+    <div class="tiny js-night-meta" style="color:#98a4b8">${inNight?'夜盤時段':'非夜盤時段（最後成交）'}・合約 ${q.contract||nc.ym}（${nc.taifexCode}碼）・到期 ${q.expiry||nc.expiry}${(q.calendarConfirmed===false||(!q.expiry&&nc.calendarConfirmed===false))?'（待確認）':''}
       ・成交 ${qDate||'時間暫缺'}・檢查 ${checkStr}${staleMin!=null&&staleMin>10?`・最後成交已過時 ${Math.round(staleMin)} 分`:''}・TradingView 特定合約</div>
     <div class="price num js-night-price ${dirClass(q.change_abs)}" data-tick-sig="${esc(`${q.close??''}|${q.update_time??''}|${state.lastQuoteCheckAt??''}`)}">${fmt(q.close,w.dec)}
       <span style="font-size:16px">${signed(q.change_abs,w.dec)}（${signed(q.change,2)}%）</span></div>
@@ -2536,7 +2536,7 @@ async function refreshQuotes(force=false){
             const futIn={price:q.close,marketTimestamp:incomingTs,tradingDate:incomingTs?stampOf(incomingTs).slice(0,10):null};
             const curFut=c.futQuote?{price:c.futQuote.close,marketTimestamp:c.futQuote.update_time?c.futQuote.update_time*1000:null,tradingDate:null}:null;
             if(FC.shouldAcceptQuote(curFut,futIn)){
-              c.futQuote={...q,symbol:`TXF${nc.tvMonth}${nc.y}`,contract:nc.ym,expiry:nc.expiry};
+              c.futQuote={...q,symbol:`TXF${nc.tvMonth}${nc.y}`,contract:nc.ym,expiry:nc.expiry,calendarConfirmed:nc.calendarConfirmed};
             }
             const nowMs=Date.now();
             if(!isNightStamp(q,'futures')){
@@ -2567,7 +2567,7 @@ async function refreshQuotes(force=false){
       const night=NIGHT_MAP[w.code];
       if(night){
         entries.push({sym:`TAIFEX:${night.fut}${nc.tvMonth}${nc.y}`,
-          apply:q=>{c.futQuote={...q,symbol:`${night.fut}${nc.tvMonth}${nc.y}`,contract:nc.ym,expiry:nc.expiry};},
+          apply:q=>{c.futQuote={...q,symbol:`${night.fut}${nc.tvMonth}${nc.y}`,contract:nc.ym,expiry:nc.expiry,calendarConfirmed:nc.calendarConfirmed};},
           onFail:()=>{/* keep snapshot night quote, labelled by time */}});
       }
     }
@@ -2828,7 +2828,7 @@ async function refreshFull(){
   jobs.push((async()=>{
     try{
       const [hRes,vRes]=await Promise.allSettled([
-        fetchJson('https://www.twse.com.tw/rwd/zh/indicesReport/MI_5MINS_HIST?response=json',10000),
+        fetchJson('https://www.twse.com.tw/indicesReport/MI_5MINS_HIST?response=json',10000),
         fetchJson('https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?response=json',10000),
       ]);
       const hJ=hRes.status==='fulfilled'?hRes.value:null,vJ=vRes.status==='fulfilled'?vRes.value:null;

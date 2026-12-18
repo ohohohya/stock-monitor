@@ -171,8 +171,13 @@ def near_contract(now: dt.datetime | None = None, cal: dict | None = None) -> di
         exp = expiry_date(y, m)
     taifex_codes = "ABCDEFGHIJKL"
     tv_codes = ["F", "G", "H", "J", "K", "M", "N", "Q", "U", "V", "X", "Z"]
+    covered = {int(yr) for yr in ((cal or {}).get("coveredYears") or [])}
+    cal_confirmed = (y in covered) and (exp.year in covered)
     return {"y": y, "m": m, "ym": f"{y}{m:02d}", "expiry": exp.isoformat(),
-            "lastTradingDate": exp.isoformat(), "taifexCode": taifex_codes[m - 1], "tvMonth": tv_codes[m - 1]}
+            "lastTradingDate": exp.isoformat(), "taifexCode": taifex_codes[m - 1], "tvMonth": tv_codes[m - 1],
+            "calendarConfirmed": cal_confirmed,
+            "expiryStatus": "confirmed" if cal_confirmed else "unconfirmed",
+            "expiryNote": None if cal_confirmed else "該年份未涵蓋於官方休市行事曆，到期日待確認"}
 
 
 def fetch_tv_batch(tickers: list[str]) -> dict[str, dict]:
