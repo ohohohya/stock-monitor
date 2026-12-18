@@ -11,12 +11,6 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type',
 };
 
-const memCache = new Map();
-const inFlight = new Map();
-let finmindCooldownUntil = 0;
-let translateCooldownUntil = 0;
-let translateBackoffMs = 60000;
-
 const FINMIND_DATASETS = new Set([
   'TaiwanStockPrice',
   'USStockPrice',
@@ -28,12 +22,28 @@ const FINMIND_DATASETS = new Set([
   'TaiwanStockDividend',
 ]);
 
-function resetWorkerState() {
-  memCache.clear();
-  inFlight.clear();
-  finmindCooldownUntil = 0;
-  translateCooldownUntil = 0;
-  translateBackoffMs = 60000;
+function isWorkersDevHost(urlOrHost) {
+  try {
+    const host = typeof urlOrHost === 'string'
+      ? (urlOrHost.includes('://') ? new URL(urlOrHost).hostname : urlOrHost)
+      : (urlOrHost?.hostname || '');
+    return String(host).toLowerCase().endsWith('.workers.dev');
+  } catch (e) {
+    return false;
+  }
+}
+
+function stableKvKey(prefix, raw) {
+  const s = String(raw || '');
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b) >>> 0;
+  }
+  const slug = s.replace(/[^A-Za-z0-9._:-]/g, '_').slice(0, 64);
+  return `${prefix}${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}:${slug}`;
 }
 
 function dateStrInTimeZone(ms = Date.now(), timeZone = 'Asia/Taipei') {
@@ -52,16 +62,21 @@ function dateStrInTimeZone(ms = Date.now(), timeZone = 'Asia/Taipei') {
   }
 }
 
-function pruneMemCache(maxEntries = 500) {
-  const now = Date.now();
-  for (const [k, v] of memCache.entries()) {
-    if (!v || v.exp <= now) memCache.delete(k);
-  }
-  while (memCache.size > maxEntries) {
-    const firstKey = memCache.keys().next().value;
-    if (firstKey == null) break;
-    memCache.delete(firstKey);
-  }
+function jsonResp(data, status = 200, maxAge = 0, extraHeaders = {}) {
+  const headers = {
+    ...CORS_HEADERS,
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': maxAge > 0 ? `public, max-age=${maxAge}` : 'no-store',
+    ...extraHeaders,
+  };
+  return new Response(JSON.stringify(data), { status, headers });
+}
+
+function isCacheablePayload(payload) {
+  if (!payload || typeof payload !== 'object') return false;
+  if (payload.ok === false || payload.error) return false;
+  if (payload.status === 'error' || payload.status === 'unavailable') return false;
+  return true;
 }
 
 function tpNowParts(ms = Date.now()) {
@@ -240,82 +255,7 @@ async function fetchWithTimeout(url, opts = {}, timeoutMs = 10000, retryOpts = {
   }
 }
 
-function jsonResp(data, status = 200, maxAge = 0) {
-  const headers = {
-    ...CORS_HEADERS,
-    'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': maxAge > 0 ? `public, max-age=${maxAge}` : 'no-store',
-  };
-  return new Response(JSON.stringify(data), { status, headers });
-}
 
-function isCacheablePayload(payload) {
-  if (!payload || typeof payload !== 'object') return false;
-  if (payload.ok === false || payload.error) return false;
-  if (payload.status === 'error' || payload.status === 'unavailable') return false;
-  return true;
-}
-
-async function cachedHandler(request, ctx, ttlSec, loader, opts = {}) {
-  const useEdgeCache = typeof caches !== 'undefined' && caches && caches.default;
-  const cacheKeyUrl = opts.cacheKey || request.url;
-  const cacheKey = new Request(cacheKeyUrl, { method: 'GET' });
-  if (ttlSec > 0 && useEdgeCache) {
-    const hit = await caches.default.match(cacheKey);
-    if (hit) {
-      const h = new Headers(hit.headers);
-      for (const [k, v] of Object.entries(CORS_HEADERS)) h.set(k, v);
-      return new Response(hit.body, { status: hit.status, headers: h });
-    }
-  } else if (ttlSec > 0) {
-    const hit = memCache.get(cacheKeyUrl);
-    if (hit && hit.exp > Date.now()) {
-      return new Response(hit.body, { status: hit.status, headers: hit.headers });
-    }
-    if (hit) memCache.delete(cacheKeyUrl);
-  }
-
-  let job = inFlight.get(cacheKeyUrl);
-  let isLeader = false;
-  if (!job) {
-    isLeader = true;
-    job = (async () => {
-      const rawPayload = await loader();
-      const cacheable = ttlSec > 0 && isCacheablePayload(rawPayload);
-      const payload = {
-        ...rawPayload,
-        cacheTtlSec: cacheable ? ttlSec : 0,
-      };
-      return { payload, cacheable };
-    })();
-    inFlight.set(cacheKeyUrl, job);
-  }
-
-  let result;
-  try {
-    result = await job;
-  } finally {
-    if (isLeader) inFlight.delete(cacheKeyUrl);
-  }
-
-  const { payload, cacheable } = result;
-  const res = jsonResp(payload, 200, cacheable ? ttlSec : 0);
-  if (isLeader && cacheable) {
-    if (useEdgeCache && ctx && typeof ctx.waitUntil === 'function') {
-      ctx.waitUntil(caches.default.put(cacheKey, res.clone()));
-    } else if (!useEdgeCache) {
-      const cloned = await res.clone().text();
-      memCache.set(cacheKeyUrl, {
-        exp: Date.now() + ttlSec * 1000,
-        body: cloned,
-        status: 200,
-        headers: Object.fromEntries(res.headers.entries()),
-      });
-      pruneMemCache(500);
-    }
-  }
-  return res;
-}
 
 async function fetchFjTextWithFallback() {
   try {
@@ -1472,207 +1412,427 @@ async function handleWatchNews(url) {
   };
 }
 
-async function handleFinMind({ dataset, dataId, startDate, endDate }) {
-  const fetchedAt = new Date().toISOString();
-  const marketTimeZone = dataset === 'USStockPrice' ? 'America/New_York' : 'Asia/Taipei';
-  if (Date.now() < finmindCooldownUntil) {
-    return {
-      ok: false,
-      status: 'error',
-      sourceTier: 'unavailable',
-      httpStatus: 429,
-      source: 'FinMind API v4',
-      fallbackSource: null,
-      marketTimeZone,
-      marketTimestamp: null,
-      dataDate: null,
-      fetchedAt,
-      cooldownUntil: new Date(finmindCooldownUntil).toISOString(),
-      error: 'FinMind 冷卻中（先前 HTTP 402/429 限流）',
-      data: [],
-    };
-  }
-  const sp = new URLSearchParams({ dataset, start_date: startDate });
-  if (dataId) sp.set('data_id', dataId);
-  if (endDate) sp.set('end_date', endDate);
-  try {
-    const res = await fetchWithTimeout(
-      `https://api.finmindtrade.com/api/v4/data?${sp.toString()}`,
-      {},
-      12000,
-      { retries: 1 },
-    );
-    const j = await res.json();
-    const jStatus = Number(j?.status ?? 200);
-    if (jStatus === 402 || jStatus === 429) {
-      finmindCooldownUntil = Date.now() + 600000;
-      return {
-        ok: false,
-        status: 'error',
-        sourceTier: 'unavailable',
-        httpStatus: jStatus,
-        source: 'FinMind API v4',
-        fallbackSource: null,
-        marketTimeZone,
-        marketTimestamp: null,
-        dataDate: null,
-        fetchedAt,
-        cooldownUntil: new Date(finmindCooldownUntil).toISOString(),
-        error: j?.msg || `FinMind HTTP ${jStatus}`,
-        data: [],
-      };
-    }
-    if (jStatus !== 200 || !Array.isArray(j?.data)) {
-      return {
-        ok: false,
-        status: 'error',
-        sourceTier: 'unavailable',
-        httpStatus: jStatus || 502,
-        source: 'FinMind API v4',
-        fallbackSource: null,
-        marketTimeZone,
-        marketTimestamp: null,
-        dataDate: null,
-        fetchedAt,
-        error: j?.msg || 'FinMind 回應格式異常',
-        data: [],
-      };
-    }
-    let dataDate = null;
-    for (const row of j.data) {
-      const d = fmtDateYmd(row?.date);
-      if (d && (!dataDate || d > dataDate)) dataDate = d;
-    }
-    return {
-      ok: true,
-      status: 'ok',
-      sourceTier: 'primary',
-      httpStatus: 200,
-      source: 'FinMind API v4',
-      fallbackSource: null,
-      marketTimeZone,
-      marketTimestamp: null,
-      dataDate,
-      fetchedAt,
-      error: null,
-      data: j.data,
-    };
-  } catch (err) {
-    const httpStatus = err?.httpStatus || (err?.code === 'TIMEOUT' ? 504 : 502);
-    if (httpStatus === 402 || httpStatus === 429) {
-      finmindCooldownUntil = Date.now() + 600000;
-    }
-    return {
-      ok: false,
-      status: 'error',
-      sourceTier: 'unavailable',
-      httpStatus,
-      source: 'FinMind API v4',
-      fallbackSource: null,
-      marketTimeZone,
-      marketTimestamp: null,
-      dataDate: null,
-      fetchedAt,
-      ...(httpStatus === 402 || httpStatus === 429 ? { cooldownUntil: new Date(finmindCooldownUntil).toISOString() } : {}),
-      error: err?.message || 'FinMind 連線失敗',
-      data: [],
-    };
-  }
-}
+function createWorkerApp() {
+  const memCache = new Map();
+  const inFlight = new Map();
+  let finmindCooldownUntil = 0;
+  let translateCooldownUntil = 0;
+  let translateBackoffMs = 60000;
 
-async function handleTranslate(q) {
-  const fetchedAt = new Date().toISOString();
-  if (Date.now() < translateCooldownUntil) {
-    return {
-      ok: false,
-      status: 'error',
-      sourceTier: 'unavailable',
-      httpStatus: 429,
-      source: 'MyMemory Translate',
-      fallbackSource: null,
-      marketTimeZone: 'Asia/Taipei',
-      marketTimestamp: null,
-      dataDate: null,
-      fetchedAt,
-      cooldownUntil: new Date(translateCooldownUntil).toISOString(),
-      error: 'MyMemory 翻譯退避冷卻中',
-      translatedText: null,
-    };
+  function pruneMemCache(maxEntries = 500) {
+    const now = Date.now();
+    for (const [k, v] of memCache.entries()) {
+      if (!v || v.exp <= now) memCache.delete(k);
+    }
+    while (memCache.size > maxEntries) {
+      const firstKey = memCache.keys().next().value;
+      if (firstKey == null) break;
+      memCache.delete(firstKey);
+    }
   }
-  const setBackoff = () => {
-    translateCooldownUntil = Date.now() + translateBackoffMs;
-    translateBackoffMs = Math.min(300000, translateBackoffMs * 2);
-  };
-  try {
-    const res = await fetchWithTimeout(
-      `https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=en%7Czh-TW`,
-      {},
-      10000,
-      { retries: 0 },
-    );
-    const j = await res.json();
-    const t = String(j?.responseData?.translatedText || '').trim();
-    if (!t || /MYMEMORY WARNING/i.test(t) || !/[\u4e00-\u9fff]/.test(t)) {
-      const isQuota = /MYMEMORY WARNING/i.test(t) || Number(j?.responseStatus) === 429;
-      if (isQuota) setBackoff();
+
+  function resetState() {
+    memCache.clear();
+    inFlight.clear();
+    finmindCooldownUntil = 0;
+    translateCooldownUntil = 0;
+    translateBackoffMs = 60000;
+  }
+
+  async function readCooldown(type, env) {
+    const now = Date.now();
+    const memUntil = type === 'finmind' ? finmindCooldownUntil : translateCooldownUntil;
+    if (now < memUntil) {
+      return { active: true, until: memUntil, backoffMs: type === 'translate' ? translateBackoffMs : 600000 };
+    }
+    const kv = env && env.CACHE_KV ? env.CACHE_KV : null;
+    if (kv && typeof kv.get === 'function') {
+      try {
+        const kvCd = await kv.get(`cd:${type}`, 'json');
+        if (kvCd && Number(kvCd.until) > now) {
+          if (type === 'finmind') {
+            finmindCooldownUntil = Number(kvCd.until);
+          } else {
+            translateCooldownUntil = Number(kvCd.until);
+            if (Number(kvCd.backoffMs) > 0) translateBackoffMs = Number(kvCd.backoffMs);
+          }
+          return {
+            active: true,
+            until: Number(kvCd.until),
+            backoffMs: Number(kvCd.backoffMs) || 60000,
+            fromKv: true,
+          };
+        }
+      } catch (e) {}
+    }
+    return { active: false, until: 0, backoffMs: type === 'translate' ? translateBackoffMs : 600000 };
+  }
+
+  function writeCooldown(type, until, backoffMs, env, ctx) {
+    if (type === 'finmind') {
+      finmindCooldownUntil = until;
+    } else {
+      translateCooldownUntil = until;
+      translateBackoffMs = backoffMs;
+    }
+    const kv = env && env.CACHE_KV ? env.CACHE_KV : null;
+    if (kv && typeof kv.put === 'function') {
+      const ttl = Math.max(60, Math.ceil((until - Date.now()) / 1000));
+      const p = Promise.resolve(kv.put(`cd:${type}`, JSON.stringify({ until, backoffMs }), { expirationTtl: ttl })).catch(() => {});
+      if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(p);
+    }
+  }
+
+  async function cachedHandler(request, env, ctx, ttlSec, loader, opts = {}) {
+    const reqUrl = new URL(request.url);
+    const edgeCache = env?.__EDGE_CACHE || (typeof caches !== 'undefined' && caches?.default ? caches.default : null);
+    const canUseEdgeCache = Boolean(edgeCache) && !isWorkersDevHost(reqUrl);
+    const cacheKeyUrl = opts.cacheKey || request.url;
+    const cacheKey = new Request(cacheKeyUrl, { method: 'GET' });
+    const kv = env && env.CACHE_KV ? env.CACHE_KV : null;
+    const kvKey = kv && typeof kv.get === 'function' && opts.kvKey && ttlSec >= 60 ? opts.kvKey : null;
+
+    if (ttlSec > 0) {
+      // L1: Isolate in-memory cache (fast, isolate-local only)
+      const memHit = memCache.get(cacheKeyUrl);
+      if (memHit && memHit.exp > Date.now()) {
+        const h = new Headers(memHit.headers);
+        h.set('X-Cache', 'HIT');
+        h.set('X-Cache-Layer', 'isolate-mem');
+        h.set('X-Cache-Scope', 'isolate-local');
+        return new Response(memHit.body, { status: memHit.status, headers: h });
+      }
+      if (memHit) memCache.delete(cacheKeyUrl);
+
+      // L2: Cloudflare Cache API (PoP-local, Custom Domain / Route only; no-op on *.workers.dev)
+      if (canUseEdgeCache) {
+        try {
+          const edgeHit = await edgeCache.match(cacheKey);
+          if (edgeHit) {
+            const body = await edgeHit.text();
+            const h = new Headers(edgeHit.headers);
+            for (const [k, v] of Object.entries(CORS_HEADERS)) h.set(k, v);
+            const ageSec = Number(edgeHit.headers.get('Age') || 0);
+            const remSec = Math.max(1, ttlSec - (Number.isFinite(ageSec) && ageSec > 0 ? ageSec : 0));
+            const storeHdrs = Object.fromEntries(h.entries());
+            memCache.set(cacheKeyUrl, {
+              exp: Date.now() + remSec * 1000,
+              body,
+              status: edgeHit.status || 200,
+              headers: storeHdrs,
+            });
+            pruneMemCache(500);
+            h.set('X-Cache', 'HIT');
+            h.set('X-Cache-Layer', 'edge-cache');
+            h.set('X-Cache-Scope', 'pop-local');
+            return new Response(body, {
+              status: edgeHit.status || 200,
+              headers: h,
+            });
+          }
+        } catch (e) {}
+      }
+
+      // L3: Workers KV (global eventual consistency for low-write long-TTL items)
+      if (kvKey) {
+        try {
+          const kvHit = await kv.get(kvKey, 'json');
+          if (kvHit && Number(kvHit.exp) > Date.now() && kvHit.payload) {
+            const body = JSON.stringify(kvHit.payload);
+            const remSec = Math.max(1, Math.ceil((Number(kvHit.exp) - Date.now()) / 1000));
+            const hdrs = {
+              ...CORS_HEADERS,
+              'Content-Type': 'application/json; charset=utf-8',
+              'Cache-Control': `public, max-age=${remSec}`,
+            };
+            memCache.set(cacheKeyUrl, {
+              exp: Number(kvHit.exp),
+              body,
+              status: 200,
+              headers: hdrs,
+            });
+            pruneMemCache(500);
+            const res = new Response(body, {
+              status: 200,
+              headers: {
+                ...hdrs,
+                'X-Cache': 'HIT',
+                'X-Cache-Layer': 'kv',
+                'X-Cache-Scope': 'global-eventual',
+              },
+            });
+            if (canUseEdgeCache && ctx && typeof ctx.waitUntil === 'function') {
+              ctx.waitUntil(Promise.resolve(edgeCache.put(cacheKey, res.clone())).catch(() => {}));
+            }
+            return res;
+          }
+        } catch (e) {}
+      }
+    }
+
+    let job = inFlight.get(cacheKeyUrl);
+    let isLeader = false;
+    if (!job) {
+      isLeader = true;
+      job = (async () => {
+        const rawPayload = await loader();
+        const cacheable = ttlSec > 0 && isCacheablePayload(rawPayload);
+        const cacheScope = !cacheable
+          ? 'none'
+          : (kvKey ? 'global-eventual' : (canUseEdgeCache ? 'pop-local' : 'isolate-local'));
+        const payload = {
+          ...rawPayload,
+          cacheTtlSec: cacheable ? ttlSec : 0,
+          cachePersistent: Boolean(cacheable && kvKey),
+          cacheScope,
+        };
+        return { payload, cacheable, cacheScope };
+      })();
+      inFlight.set(cacheKeyUrl, job);
+    }
+
+    let result;
+    try {
+      result = await job;
+    } finally {
+      if (isLeader) inFlight.delete(cacheKeyUrl);
+    }
+
+    const { payload, cacheable, cacheScope } = result;
+    const res = jsonResp(payload, 200, cacheable ? ttlSec : 0, {
+      'X-Cache': 'MISS',
+      'X-Cache-Layer': 'upstream',
+      'X-Cache-Scope': cacheScope,
+    });
+    if (isLeader && cacheable) {
+      const expMs = Date.now() + ttlSec * 1000;
+      const bodyStr = await res.clone().text();
+      memCache.set(cacheKeyUrl, {
+        exp: expMs,
+        body: bodyStr,
+        status: 200,
+        headers: Object.fromEntries(res.headers.entries()),
+      });
+      pruneMemCache(500);
+      if (canUseEdgeCache && ctx && typeof ctx.waitUntil === 'function') {
+        ctx.waitUntil(Promise.resolve(edgeCache.put(cacheKey, res.clone())).catch(() => {}));
+      }
+      if (kvKey && typeof kv.put === 'function') {
+        const kvPromise = Promise.resolve(
+          kv.put(kvKey, JSON.stringify({ exp: expMs, payload }), { expirationTtl: Math.max(60, ttlSec) }),
+        ).catch(() => {});
+        if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(kvPromise);
+      }
+    }
+    return res;
+  }
+
+  async function handleFinMind({ dataset, dataId, startDate, endDate }, env, ctx) {
+    const fetchedAt = new Date().toISOString();
+    const marketTimeZone = dataset === 'USStockPrice' ? 'America/New_York' : 'Asia/Taipei';
+    const cd = await readCooldown('finmind', env);
+    if (cd.active) {
       return {
         ok: false,
         status: 'error',
         sourceTier: 'unavailable',
-        httpStatus: isQuota ? 429 : 502,
+        httpStatus: 429,
+        source: 'FinMind API v4',
+        fallbackSource: null,
+        marketTimeZone,
+        marketTimestamp: null,
+        dataDate: null,
+        fetchedAt,
+        cooldownUntil: new Date(cd.until).toISOString(),
+        cooldownScope: cd.fromKv ? 'global-kv' : 'isolate-local',
+        error: 'FinMind 冷卻中（先前 HTTP 402/429 限流）',
+        data: [],
+      };
+    }
+    const sp = new URLSearchParams({ dataset, start_date: startDate });
+    if (dataId) sp.set('data_id', dataId);
+    if (endDate) sp.set('end_date', endDate);
+    try {
+      const res = await fetchWithTimeout(
+        `https://api.finmindtrade.com/api/v4/data?${sp.toString()}`,
+        {},
+        12000,
+        { retries: 1 },
+      );
+      const j = await res.json();
+      const jStatus = Number(j?.status ?? 200);
+      if (jStatus === 402 || jStatus === 429) {
+        const until = Date.now() + 600000;
+        writeCooldown('finmind', until, 600000, env, ctx);
+        return {
+          ok: false,
+          status: 'error',
+          sourceTier: 'unavailable',
+          httpStatus: jStatus,
+          source: 'FinMind API v4',
+          fallbackSource: null,
+          marketTimeZone,
+          marketTimestamp: null,
+          dataDate: null,
+          fetchedAt,
+          cooldownUntil: new Date(until).toISOString(),
+          error: j?.msg || `FinMind HTTP ${jStatus}`,
+          data: [],
+        };
+      }
+      if (jStatus !== 200 || !Array.isArray(j?.data)) {
+        return {
+          ok: false,
+          status: 'error',
+          sourceTier: 'unavailable',
+          httpStatus: jStatus || 502,
+          source: 'FinMind API v4',
+          fallbackSource: null,
+          marketTimeZone,
+          marketTimestamp: null,
+          dataDate: null,
+          fetchedAt,
+          error: j?.msg || 'FinMind 回應格式異常',
+          data: [],
+        };
+      }
+      let dataDate = null;
+      for (const row of j.data) {
+        const d = fmtDateYmd(row?.date);
+        if (d && (!dataDate || d > dataDate)) dataDate = d;
+      }
+      return {
+        ok: true,
+        status: 'ok',
+        sourceTier: 'primary',
+        httpStatus: 200,
+        source: 'FinMind API v4',
+        fallbackSource: null,
+        marketTimeZone,
+        marketTimestamp: null,
+        dataDate,
+        fetchedAt,
+        error: null,
+        data: j.data,
+      };
+    } catch (err) {
+      const httpStatus = err?.httpStatus || (err?.code === 'TIMEOUT' ? 504 : 502);
+      let cdUntilIso = null;
+      if (httpStatus === 402 || httpStatus === 429) {
+        const until = Date.now() + 600000;
+        writeCooldown('finmind', until, 600000, env, ctx);
+        cdUntilIso = new Date(until).toISOString();
+      }
+      return {
+        ok: false,
+        status: 'error',
+        sourceTier: 'unavailable',
+        httpStatus,
+        source: 'FinMind API v4',
+        fallbackSource: null,
+        marketTimeZone,
+        marketTimestamp: null,
+        dataDate: null,
+        fetchedAt,
+        ...(cdUntilIso ? { cooldownUntil: cdUntilIso } : {}),
+        error: err?.message || 'FinMind 連線失敗',
+        data: [],
+      };
+    }
+  }
+
+  async function handleTranslate(q, env, ctx) {
+    const fetchedAt = new Date().toISOString();
+    const cd = await readCooldown('translate', env);
+    if (cd.active) {
+      return {
+        ok: false,
+        status: 'error',
+        sourceTier: 'unavailable',
+        httpStatus: 429,
         source: 'MyMemory Translate',
         fallbackSource: null,
         marketTimeZone: 'Asia/Taipei',
         marketTimestamp: null,
         dataDate: null,
         fetchedAt,
-        ...(isQuota ? { cooldownUntil: new Date(translateCooldownUntil).toISOString() } : {}),
-        error: isQuota ? 'MyMemory 限流警示' : 'MyMemory 未回傳有效繁中翻譯',
+        cooldownUntil: new Date(cd.until).toISOString(),
+        cooldownScope: cd.fromKv ? 'global-kv' : 'isolate-local',
+        error: 'MyMemory 翻譯退避冷卻中',
         translatedText: null,
       };
     }
-    translateBackoffMs = 60000;
-    return {
-      ok: true,
-      status: 'ok',
-      sourceTier: 'primary',
-      httpStatus: 200,
-      source: 'MyMemory Translate',
-      fallbackSource: null,
-      marketTimeZone: 'Asia/Taipei',
-      marketTimestamp: null,
-      dataDate: tpNowParts().date,
-      fetchedAt,
-      error: null,
-      translatedText: t,
+    const setBackoff = () => {
+      const until = Date.now() + translateBackoffMs;
+      const nextBackoff = Math.min(300000, translateBackoffMs * 2);
+      writeCooldown('translate', until, nextBackoff, env, ctx);
+      return until;
     };
-  } catch (err) {
-    const httpStatus = err?.httpStatus || (err?.code === 'TIMEOUT' ? 504 : 502);
-    if (httpStatus === 429 || err?.code === 'TIMEOUT') {
-      setBackoff();
+    try {
+      const res = await fetchWithTimeout(
+        `https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=en%7Czh-TW`,
+        {},
+        10000,
+        { retries: 0 },
+      );
+      const j = await res.json();
+      const t = String(j?.responseData?.translatedText || '').trim();
+      if (!t || /MYMEMORY WARNING/i.test(t) || !/[\u4e00-\u9fff]/.test(t)) {
+        const isQuota = /MYMEMORY WARNING/i.test(t) || Number(j?.responseStatus) === 429;
+        const until = isQuota ? setBackoff() : null;
+        return {
+          ok: false,
+          status: 'error',
+          sourceTier: 'unavailable',
+          httpStatus: isQuota ? 429 : 502,
+          source: 'MyMemory Translate',
+          fallbackSource: null,
+          marketTimeZone: 'Asia/Taipei',
+          marketTimestamp: null,
+          dataDate: null,
+          fetchedAt,
+          ...(until ? { cooldownUntil: new Date(until).toISOString() } : {}),
+          error: isQuota ? 'MyMemory 限流警示' : 'MyMemory 未回傳有效繁中翻譯',
+          translatedText: null,
+        };
+      }
+      translateBackoffMs = 60000;
+      return {
+        ok: true,
+        status: 'ok',
+        sourceTier: 'primary',
+        httpStatus: 200,
+        source: 'MyMemory Translate',
+        fallbackSource: null,
+        marketTimeZone: 'Asia/Taipei',
+        marketTimestamp: null,
+        dataDate: tpNowParts().date,
+        fetchedAt,
+        error: null,
+        translatedText: t,
+      };
+    } catch (err) {
+      const httpStatus = err?.httpStatus || (err?.code === 'TIMEOUT' ? 504 : 502);
+      const until = (httpStatus === 429 || err?.code === 'TIMEOUT') ? setBackoff() : null;
+      return {
+        ok: false,
+        status: 'error',
+        sourceTier: 'unavailable',
+        httpStatus,
+        source: 'MyMemory Translate',
+        fallbackSource: null,
+        marketTimeZone: 'Asia/Taipei',
+        marketTimestamp: null,
+        dataDate: null,
+        fetchedAt,
+        ...(until ? { cooldownUntil: new Date(until).toISOString() } : {}),
+        error: err?.message || 'MyMemory 連線失敗',
+        translatedText: null,
+      };
     }
-    return {
-      ok: false,
-      status: 'error',
-      sourceTier: 'unavailable',
-      httpStatus,
-      source: 'MyMemory Translate',
-      fallbackSource: null,
-      marketTimeZone: 'Asia/Taipei',
-      marketTimestamp: null,
-      dataDate: null,
-      fetchedAt,
-      ...(translateCooldownUntil > Date.now() ? { cooldownUntil: new Date(translateCooldownUntil).toISOString() } : {}),
-      error: err?.message || 'MyMemory 連線失敗',
-      translatedText: null,
-    };
   }
-}
 
-export { nearContract, isTwTradingDay, TW_CALENDAR, resetWorkerState, dateStrInTimeZone };
-
-export default {
-  async fetch(request, env, ctx) {
+  async function fetch(request, env, ctx) {
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
@@ -1685,7 +1845,7 @@ export default {
         case '/health':
           return jsonResp({ ok: true, time: new Date().toISOString() }, 200, 0);
         case '/api/flash':
-          return await cachedHandler(request, ctx, 30, () => handleFlash());
+          return await cachedHandler(request, env, ctx, 30, () => handleFlash());
         case '/api/kline5m': {
           const code = (url.searchParams.get('code') || '').trim();
           const tv = (url.searchParams.get('tv') || '').trim();
@@ -1696,7 +1856,7 @@ export default {
           if (contractParam && !/^[A-Z0-9]{4,8}$/.test(contractParam)) {
             return jsonResp({ error: 'Invalid contract parameter', bars: [] }, 400);
           }
-          return await cachedHandler(request, ctx, 15, () => handleKline5m(code, tv, contractParam));
+          return await cachedHandler(request, env, ctx, 15, () => handleKline5m(code, tv, contractParam));
         }
         case '/api/daily-bars': {
           const code = (url.searchParams.get('code') || '').trim().toUpperCase();
@@ -1704,36 +1864,36 @@ export default {
           if (!/^[A-Z0-9._^-]{1,12}$/.test(code)) {
             return jsonResp({ error: 'Invalid code parameter', bars: [] }, 400);
           }
-          return await cachedHandler(request, ctx, 600, () => handleDailyBars(code, tv));
+          return await cachedHandler(request, env, ctx, 600, () => handleDailyBars(code, tv));
         }
         case '/api/etf-nav':
-          return await cachedHandler(request, ctx, 20, () => handleEtfNav());
+          return await cachedHandler(request, env, ctx, 20, () => handleEtfNav());
         case '/api/tx-day': {
           const contractParam = (url.searchParams.get('contract') || '').trim().toUpperCase();
-          return await cachedHandler(request, ctx, 15, () => handleTxDay(contractParam));
+          return await cachedHandler(request, env, ctx, 15, () => handleTxDay(contractParam));
         }
         case '/api/foreign-oi':
-          return await cachedHandler(request, ctx, 120, () => handleForeignOi());
+          return await cachedHandler(request, env, ctx, 120, () => handleForeignOi());
         case '/api/tpex-sector': {
           const ds = (url.searchParams.get('date') || '').trim();
           if (!/^\d{4}-\d{2}-\d{2}$/.test(ds)) {
             return jsonResp({ error: 'Invalid date parameter (expected YYYY-MM-DD)' }, 400);
           }
-          return await cachedHandler(request, ctx, 120, () => handleTpexSector(ds));
+          return await cachedHandler(request, env, ctx, 120, () => handleTpexSector(ds));
         }
         case '/api/yahoo-quote': {
           const sym = (url.searchParams.get('sym') || '').trim();
           if (!/^[A-Za-z0-9.^=-]{1,16}$/.test(sym)) {
             return jsonResp({ error: 'Invalid sym parameter' }, 400);
           }
-          return await cachedHandler(request, ctx, 15, () => handleYahooQuote(sym));
+          return await cachedHandler(request, env, ctx, 15, () => handleYahooQuote(sym));
         }
         case '/api/cnn':
-          return await cachedHandler(request, ctx, 120, () => handleCnn());
+          return await cachedHandler(request, env, ctx, 120, () => handleCnn());
         case '/api/etf-detail':
-          return await cachedHandler(request, ctx, 300, () => handleEtfDetail(url));
+          return await cachedHandler(request, env, ctx, 300, () => handleEtfDetail(url));
         case '/api/watch-news':
-          return await cachedHandler(request, ctx, 180, () => handleWatchNews(url));
+          return await cachedHandler(request, env, ctx, 180, () => handleWatchNews(url));
         case '/api/finmind': {
           const dataset = (url.searchParams.get('dataset') || '').trim();
           const dataId = (url.searchParams.get('data_id') || '').trim();
@@ -1754,13 +1914,16 @@ export default {
           const canon = new URLSearchParams({ dataset, start_date: startDate });
           if (dataId) canon.set('data_id', dataId);
           if (endDate) canon.set('end_date', endDate);
-          const cacheKey = `${url.origin}/api/finmind?${canon.toString()}`;
+          const canonStr = canon.toString();
+          const cacheKey = `${url.origin}/api/finmind?${canonStr}`;
+          const kvKey = stableKvKey('fm:', canonStr);
           return await cachedHandler(
             request,
+            env,
             ctx,
             1800,
-            () => handleFinMind({ dataset, dataId, startDate, endDate }),
-            { cacheKey },
+            () => handleFinMind({ dataset, dataId, startDate, endDate }, env, ctx),
+            { cacheKey, kvKey },
           );
         }
         case '/api/translate': {
@@ -1769,7 +1932,15 @@ export default {
             return jsonResp({ error: 'Invalid q parameter (1..450 chars required)' }, 400);
           }
           const cacheKey = `${url.origin}/api/translate?q=${encodeURIComponent(q)}`;
-          return await cachedHandler(request, ctx, 86400, () => handleTranslate(q), { cacheKey });
+          const kvKey = stableKvKey('tr:', q);
+          return await cachedHandler(
+            request,
+            env,
+            ctx,
+            86400,
+            () => handleTranslate(q, env, ctx),
+            { cacheKey, kvKey },
+          );
         }
         default:
           return jsonResp({ error: 'Not Found', path: url.pathname }, 404);
@@ -1777,5 +1948,28 @@ export default {
     } catch (err) {
       return jsonResp({ error: err?.message || 'Upstream error' }, 502);
     }
+  }
+
+  return { fetch, resetState };
+}
+
+const defaultApp = createWorkerApp();
+function resetWorkerState() {
+  defaultApp.resetState();
+}
+
+export {
+  nearContract,
+  isTwTradingDay,
+  TW_CALENDAR,
+  resetWorkerState,
+  dateStrInTimeZone,
+  isWorkersDevHost,
+  createWorkerApp,
+};
+
+export default {
+  fetch(request, env, ctx) {
+    return defaultApp.fetch(request, env, ctx);
   },
 };

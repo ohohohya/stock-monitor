@@ -3,3 +3,12 @@ main = "worker.js"
 compatibility_date = "2026-12-18"
 workers_dev = true
 preview_urls = false
+
+# Optional L3 persistent cache for FinMind (1800s), MyMemory (86400s), and 402/429 cooldowns.
+# Free Plan: 100k reads/day, 1k writes/day (high-frequency 15s quotes intentionally stay in L1/L2 only).
+# [[kv_namespaces]]
+# binding = "CACHE_KV"
+# id = "<your-kv-namespace-id>"
+#
+# Note: Cloudflare Cache API (L2 caches.default) is a silent no-op on *.workers.dev;
+# attach a Custom Domain / Zone Route to enable PoP-local edge caching.
