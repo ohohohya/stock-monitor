@@ -277,3 +277,13 @@ def test_cached_manifest_and_backtest_report_integrity():
                     iso_str = part.split(":", 1)[1] if ":" in part and part.split(":", 1)[0].isalpha() or part.startswith("2330:") else part
                     ts = dt.datetime.fromisoformat(iso_str).timestamp()
                     assert ts < cutoff_ts, f"Timestamp leak on {row['targetDate']} {fk}: {iso_str} >= {row['predictionCutoffAt']}"
+
+    # Zero-leakage volatility-regime calibration (fit strictly on 2022-2025 OOF, evaluated once on 2026 Holdout)
+    cal_meta = report.get("calibrationMetadata", {})
+    assert "2022-2025" in str(cal_meta.get("fitScope", ""))
+    ho_raw = report["aggregates"]["finalHoldout_2026"]["CANDIDATE_18F"]
+    ho_cal = report["aggregates"]["finalHoldout_2026"]["CANDIDATE_18F_CALIBRATED"]
+    assert ho_cal["maxProbSumDeviation"] < 1e-12
+    assert ho_cal["brierScore"] <= ho_raw["brierScore"]
+    assert ho_cal["logLoss"] <= ho_raw["logLoss"]
+    assert ho_cal["eceAllClasses"] <= ho_raw["eceAllClasses"]

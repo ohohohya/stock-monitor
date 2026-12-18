@@ -1051,6 +1051,7 @@ def predict_linear_model(
     feature_keys: tuple[str, ...],
     model: dict[str, Any],
     apply_completeness_shrink: bool = True,
+    temperature: float = 1.0,
 ) -> tuple[list[float], float, int]:
     """Predict 3-class probabilities respecting active features and exact V1 rules."""
     W = model["W"]
@@ -1079,8 +1080,9 @@ def predict_linear_model(
         scores[1] += z * W[j][1]
         scores[2] += z * W[j][2]
 
+    t_scale = float(temperature) if temperature and temperature > 0 else 1.0
     completeness = (present_imp / total_imp) if total_imp > 0 else 0.0
-    raw = _softmax(scores)
+    raw = _softmax([s / t_scale for s in scores])
     if apply_completeness_shrink:
         alpha = min(0.5, alpha_base + 0.25 * (1.0 - completeness))
         probs = [(1.0 - alpha) * raw[k] + alpha * base_rates[k] for k in range(3)]
@@ -1469,6 +1471,7 @@ def run_walk_forward_backtest(
         "V1_FROZEN_12F",
         "CANDIDATE_12F",
         "CANDIDATE_18F",
+        "CANDIDATE_18F_CALIBRATED",
         "BASELINE_MAJORITY",
         "BASELINE_EXPANDING_BASERATE",
         "BASELINE_SOX_ONLY",
@@ -1490,7 +1493,34 @@ def run_walk_forward_backtest(
         run_counts[y_i] += 1
         run_ret_sums[y_i] += float(o["actualRetPct"])
 
+    # Collect strictly pre-2026 Walk-Forward OOF (obs, model) pairs for volatility-regime calibration
+    wf_oof_pairs: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    cal_cfg: dict[str, Any] = {"tNorm": 1.0, "tHighVol": 1.2, "fitScope": "2022-2025 Walk-Forward OOF (zero 2026 data)", "highVolRule": "realVol20 >= 1.4 or vixLevel >= 22.0"}
+
+    def _is_high_vol(item_obs: dict[str, Any]) -> bool:
+        rv = item_obs["features"].get("realVol20", {}).get("featureValue")
+        vx = item_obs["features"].get("vixLevel", {}).get("featureValue")
+        return (rv is not None and float(rv) >= 1.4) or (vx is not None and float(vx) >= 22.0)
+
     for sp in splits:
+        if sp["kind"] != "walk_forward" and wf_oof_pairs:
+            best_ll_cal = float("inf")
+            best_t_pair = (1.0, 1.2)
+            for t_norm in (1.0, 1.1, 1.2):
+                for t_hv in (1.0, 1.2, 1.4, 1.6, 1.8, 2.0):
+                    ll = 0.0
+                    for w_obs, w_mod in wf_oof_pairs:
+                        t_val = t_hv if _is_high_vol(w_obs) else t_norm
+                        p_tmp, _, _ = predict_linear_model(w_obs, ALL_FEATURE_KEYS, w_mod, apply_completeness_shrink=True, temperature=t_val)
+                        ll -= math.log(max(1e-15, p_tmp[int(w_obs["actualScenario"])]))
+                    avg_ll = ll / len(wf_oof_pairs)
+                    if avg_ll < best_ll_cal:
+                        best_ll_cal = avg_ll
+                        best_t_pair = (t_norm, t_hv)
+            cal_cfg["tNorm"] = best_t_pair[0]
+            cal_cfg["tHighVol"] = best_t_pair[1]
+            cal_cfg["wfOofLogLoss"] = round(best_ll_cal, 4)
+            cal_cfg["wfOofN"] = len(wf_oof_pairs)
         tr = [o for o in obs if sp["trainStart"] <= o["targetDate"] <= sp["trainEnd"]]
         te = [o for o in obs if sp["testStart"] <= o["targetDate"] <= sp["testEnd"]]
         if not tr or not te:
@@ -1532,6 +1562,10 @@ def run_walk_forward_backtest(
             # 3 & 4. Candidate models
             p_c12, comp_c12, cnt_c12 = predict_linear_model(o, A_CLASS_FEATURE_KEYS, cand_12, apply_completeness_shrink=True)
             p_c18, comp_c18, cnt_c18 = predict_linear_model(o, ALL_FEATURE_KEYS, cand_18, apply_completeness_shrink=True)
+            t_cal = cal_cfg["tHighVol"] if _is_high_vol(o) else cal_cfg["tNorm"]
+            p_c18_cal, comp_c18_cal, cnt_c18_cal = predict_linear_model(o, ALL_FEATURE_KEYS, cand_18, apply_completeness_shrink=True, temperature=t_cal)
+            if sp["kind"] == "walk_forward":
+                wf_oof_pairs.append((o, cand_18))
 
             # 5. Majority baseline
             # 6. Expanding empirical base-rate strictly up to td-1
@@ -1546,6 +1580,7 @@ def run_walk_forward_backtest(
                 "V1_FROZEN_12F": (p_v1_12, _exp_r(p_v1_12, tr_class_mean_ret), comp_v1_12, cnt_v1_12),
                 "CANDIDATE_12F": (p_c12, _exp_r(p_c12, cand_12["classMeanRet"]), comp_c12, cnt_c12),
                 "CANDIDATE_18F": (p_c18, _exp_r(p_c18, cand_18["classMeanRet"]), comp_c18, cnt_c18),
+                "CANDIDATE_18F_CALIBRATED": (p_c18_cal, _exp_r(p_c18_cal, cand_18["classMeanRet"]), comp_c18_cal, cnt_c18_cal),
                 "BASELINE_MAJORITY": (maj_probs, tr_class_mean_ret[maj_cls], 1.0, 0),
                 "BASELINE_EXPANDING_BASERATE": (ebr, _exp_r(ebr, eCMR := ecmr), 1.0, 0),
                 "BASELINE_SOX_ONLY": (p_sox, _exp_r(p_sox, sox_only["classMeanRet"]), 1.0, 1),
@@ -1643,6 +1678,7 @@ def run_walk_forward_backtest(
             **V1_FROZEN_MODEL["reportedOos"],
             "verificationStatus": "UNVERIFIED",
         },
+        "calibrationMetadata": cal_cfg,
         "folds": fold_summaries,
         "aggregates": {
             "walkForward_2022_2025": {mid: evaluate_predictions(wf_22_25_preds[mid]) for mid in model_ids},

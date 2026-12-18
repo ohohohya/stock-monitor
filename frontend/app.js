@@ -529,13 +529,17 @@ const P3B_VALIDATION_REF={
     observedHitPct:48.78,
     count:41,
   },
+  calibratedNote:'波動率校準（僅以 2022–2025 OOF 擬合 t_hv=1.2，未碰 2026）將 2026 Brier 降至 0.5506、LogLoss 降至 0.8952、ECE 降至 0.0425，70%–80% 區間縮為 29 筆（均預測 74.34% vs 實際 51.72%），仍待 2027 實盤連續驗證。',
   wfPeriod:'2022–2025（N=970）',
   holdoutPeriod:'2026 Final Holdout（N=233，2026-01-02～2026-12-18）',
   models:[
     {name:'原有 V1 凍結模型 (18F 重建)',role:'目前介面推論主模型（含樣本重疊疑慮）',
       wf:{n:970,acc:61.34,balAcc:55.09,brier:0.5014,logLoss:0.8285},
       ho:{n:233,acc:55.79,balAcc:54.67,brier:0.5313,logLoss:0.8624}},
-    {name:'P3-B Candidate 18F（研究對照）',role:'嚴格 expanding 回測（未替換 V1）',
+    {name:'P3-B Candidate 18F (波動校準)',role:'2022–2025 OOF t_hv=1.2（無 2026 洩漏）',
+      wf:{n:970,acc:56.91,balAcc:48.3,brier:0.5327,logLoss:0.8698},
+      ho:{n:233,acc:55.79,balAcc:54.39,brier:0.5506,logLoss:0.8952}},
+    {name:'P3-B Candidate 18F（未校準對照）',role:'嚴格 expanding 回測（未替換 V1）',
       wf:{n:970,acc:57.11,balAcc:48.56,brier:0.5339,logLoss:0.8704},
       ho:{n:233,acc:55.79,balAcc:54.39,brier:0.5587,logLoss:0.9096}},
     {name:'P3-B Candidate 12F（研究對照）',role:'僅 A 類 12 特徵（不含夜盤/籌碼）',
@@ -746,6 +750,7 @@ function renderScenario(){
       <div><strong>模型可信度：V1 凍結係數（version ${MODEL.version}）｜驗證狀態：${P3B_VALIDATION_REF.statusLabel}</strong></div>
       <div>${P3B_VALIDATION_REF.statusText}回測區間：Walk-Forward ${P3B_VALIDATION_REF.wfPeriod}、Holdout ${P3B_VALIDATION_REF.holdoutPeriod}｜資料截止：${P3B_VALIDATION_REF.dataCutoff}｜最後驗證：${P3B_VALIDATION_REF.verifiedAt}</div>
       <div style="color:#f5b301"><strong>信心校準尚未通過（高信心過度自信警告）：</strong>${oc.period} 預測機率 ${oc.bin} 區間平均預測信心 ${oc.meanPredPct}%，實際命中率僅 ${oc.observedHitPct}%（${oc.count} 筆）。${maxProbPct>=70?`當前最高情境 ${maxProbPct}% 已落入未校準高信心區間，請保守判讀。`:''}</div>
+      <div class="tiny dim">${P3B_VALIDATION_REF.calibratedNote}</div>
     </div>
     ${CFG.enableScenarioLock?`<div class="toolbar" style="margin-top:8px">
       <button class="btn" id="lock-scen-btn">${todayLock?'今日已鎖定':(inLockWin?'鎖定今日 08:35 正式預測':'非鎖定窗口（休市/非08:30–08:59）')}</button>
