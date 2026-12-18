@@ -124,6 +124,9 @@ def verify_mode(mode: str, out_dir: Path, tmp_dir: Path) -> None:
     url = f"http://127.0.0.1:{port}/index.html"
 
     scan_counter = {"n": 0}
+    relay_requests: list[str] = []
+    finmind_calls: list[str] = []
+    translate_calls: list[str] = []
     day_ts = int(dt.datetime.fromisoformat(f"{latest_d}T13:30:00+08:00").timestamp())
     night_base_ts = int(dt.datetime.fromisoformat(f"{latest_d}T21:00:00+08:00").timestamp())
 
@@ -133,8 +136,9 @@ def verify_mode(mode: str, out_dir: Path, tmp_dir: Path) -> None:
             route.continue_()
             return
 
-        # 1. FinMind -> deliberately return HTTP 403 to verify non-green degraded state
+        # 1. Direct FinMind fallback path (if ever called without proxy) -> 403
         if "api.finmindtrade.com" in req_url:
+            finmind_calls.append(req_url)
             route.fulfill(status=403, content_type="application/json", body=json.dumps({"status": 403, "msg": "rate limit mocked"}))
             return
 
@@ -203,8 +207,30 @@ def verify_mode(mode: str, out_dir: Path, tmp_dir: Path) -> None:
 
         # 3. Mock relay endpoints
         if req_url.startswith(mock_proxy):
+            relay_requests.append(req_url)
             parsed = urllib.parse.urlparse(req_url)
             qs = urllib.parse.parse_qs(parsed.query)
+            if parsed.path == "/api/finmind":
+                finmind_calls.append(req_url)
+                route.fulfill(status=200, content_type="application/json", body=json.dumps({
+                    "ok": False, "status": "error", "sourceTier": "unavailable", "httpStatus": 402,
+                    "source": "FinMind API v4", "error": "Requests reach the upper limit", "data": [],
+                }, ensure_ascii=False))
+                return
+            if parsed.path == "/api/translate":
+                q_text = qs.get("q", [""])[0]
+                translate_calls.append(q_text)
+                if "Fed" in q_text:
+                    route.fulfill(status=200, content_type="application/json", body=json.dumps({
+                        "ok": True, "status": "ok", "httpStatus": 200,
+                        "source": "MyMemory Translate", "translatedText": "聯準會維持利率不變",
+                    }, ensure_ascii=False))
+                else:
+                    route.fulfill(status=200, content_type="application/json", body=json.dumps({
+                        "ok": False, "status": "error", "httpStatus": 429,
+                        "source": "MyMemory Translate", "translatedText": None, "error": "MyMemory 限流警示",
+                    }, ensure_ascii=False))
+                return
             if parsed.path == "/api/kline5m":
                 code = qs.get("code", ["TX"])[0]
                 t0 = int(dt.datetime.fromisoformat(f"{latest_d}T09:00:00+08:00").timestamp())
@@ -228,10 +254,15 @@ def verify_mode(mode: str, out_dir: Path, tmp_dir: Path) -> None:
                 }))
                 return
             if parsed.path == "/api/flash":
+                pub = "Fri, 18 Dec 2026 11:50:00 GMT"
                 route.fulfill(status=200, content_type="application/json", body=json.dumps({
                     "at": f"{latest_d} 20:00",
                     "jin": [{"id": "j1", "time": f"{latest_d} 19:50:00", "content": "台積電先進製程產能滿載，AI晶片需求強勁", "important": True}],
-                    "fj": [],
+                    "fj": [
+                        {"title": "Fed holds rates steady", "link": "https://example.com/fj1", "pubDate": pub},
+                        {"title": "Fed  holds  rates steady", "link": "https://example.com/fj2", "pubDate": pub},
+                        {"title": "Oil surges on supply disruption", "link": "https://example.com/fj3", "pubDate": pub},
+                    ],
                 }, ensure_ascii=False))
                 return
             if parsed.path == "/api/tx-day":
@@ -265,7 +296,9 @@ def verify_mode(mode: str, out_dir: Path, tmp_dir: Path) -> None:
             page = ctx.new_page()
             page.route("**/*", handle_route)
             errors = []
+            console_errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
 
             page.goto(url, wait_until="domcontentloaded")
             page.wait_for_selector('#cardgrid [data-card="00632R"]', timeout=15000)
@@ -294,13 +327,25 @@ def verify_mode(mode: str, out_dir: Path, tmp_dir: Path) -> None:
             page.click('#drawer [data-close]')
             time.sleep(0.2)
 
-            # Check Verify panel -> FinMind 403 MUST render degraded (triangle), NOT green OK checkmark
+            # Check Verify panel -> FinMind 402 MUST render degraded (triangle) with fallback success, NOT green OK
             page.click("#verify-summary")
             page.wait_for_selector("#verifybody h3", timeout=5000)
             vb_txt = page.locator("#verifybody").inner_text()
-            assert "✓ FinMind" not in vb_txt and "✓ 正常 FinMind" not in vb_txt, f"FinMind 403 falsely marked green OK: {vb_txt[:500]}"
+            assert "✓ FinMind" not in vb_txt and "✓ 正常 FinMind" not in vb_txt, f"FinMind 402 falsely marked green OK: {vb_txt[:500]}"
             assert any(k in vb_txt for k in ("△ FinMind", "✕ FinMind", "△ 降級 FinMind", "✕ 錯誤 FinMind")), f"Missing degraded/error status for FinMind: {vb_txt[:500]}"
+            assert "替代成功" in vb_txt, f"Missing separate fallbackSuccessAt label on degraded FinMind: {vb_txt[:800]}"
             page.click("#verify-summary")
+
+            # Check P2-B dedup & MyMemory 429 fallback safety (core quotes intact, 0 untranslated main title)
+            flash_txt = page.locator("#flashbody").inner_text()
+            assert "聯準會維持利率不變" in flash_txt, f"Missing translated FJ headline: {flash_txt}"
+            assert "翻譯暫缺" in flash_txt, f"Missing 翻譯暫缺 placeholder for rate-limited FJ item: {flash_txt}"
+            assert len(finmind_calls) == 1, f"Expected single FinMind probe before cooldown, got {len(finmind_calls)}"
+            assert len(translate_calls) <= 2, f"Duplicate English title was not deduplicated: {translate_calls}"
+            for ru in relay_requests:
+                assert not any(sec in ru for sec in ("43755", "11.15", "50000", "portfolio", "holdings")), (
+                    f"Private portfolio leaked in relay request URL: {ru}"
+                )
 
             # Night flip & 2 consecutive auto-refresh rounds
             page.click("#allnight")
@@ -342,7 +387,11 @@ def verify_mode(mode: str, out_dir: Path, tmp_dir: Path) -> None:
             mp.screenshot(path=str(out_dir / f"det_{mode}_mobile.png"), full_page=False)
 
             assert not errors, f"Page JS errors detected: {errors}"
-            print(f"[deterministic:{mode}] PASS | scan_calls={scan_counter['n']} | 0 pageerror | desktop+mobile OK")
+            assert not console_errors, f"Console errors detected: {console_errors}"
+            print(
+                f"[deterministic:{mode}] PASS | scan_calls={scan_counter['n']} | finmind_calls={len(finmind_calls)} "
+                f"| translate_calls={len(translate_calls)} | relay_reqs={len(relay_requests)} | 0 errors | desktop+mobile OK"
+            )
             browser.close()
     finally:
         httpd.shutdown()

@@ -63,6 +63,23 @@
     return `${p.year}-${pad2(p.month)}-${pad2(p.day)}`;
   }
 
+  function dateStrInTimeZone(ms = Date.now(), timeZone = 'Asia/Taipei') {
+    const tMs = ms instanceof Date ? ms.getTime() : Number(ms);
+    if (!Number.isFinite(tMs)) return null;
+    const tz = String(timeZone || 'Asia/Taipei').trim() || 'Asia/Taipei';
+    try {
+      const fmt = new Intl.DateTimeFormat('en-CA', {
+        timeZone: tz,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      });
+      return fmt.format(new Date(tMs));
+    } catch (e) {
+      return tpDateStr(tMs);
+    }
+  }
+
   function calendarCoversYear(year, cal) {
     if (!cal || typeof cal !== 'object') return false;
     const years = Array.isArray(cal.coveredYears) ? cal.coveredYears.map(Number) : [];
@@ -1051,23 +1068,24 @@
     };
   }
 
-  /* ---------- P2-A: Source Timestamp Normalization & 5-State Source Spec ---------- */
-  function normalizeDataDate(value) {
+  /* ---------- P2-A / P2-B: Source Timestamp Normalization & 5-State Source Spec ---------- */
+  function normalizeDataDate(value, timeZone = 'Asia/Taipei') {
     if (value == null || value === '') return null;
+    const tz = String(timeZone || 'Asia/Taipei').trim() || 'Asia/Taipei';
     if (typeof value === 'number' && Number.isFinite(value)) {
       const ms = value >= 1e12 ? value : (value >= 1e9 ? value * 1000 : null);
-      return ms != null ? tpDateStr(ms) : null;
+      return ms != null ? dateStrInTimeZone(ms, tz) : null;
     }
     const s = String(value).trim();
     if (!s) return null;
     if (/^\d{10,13}$/.test(s)) {
       const n = Number(s);
       const ms = s.length >= 12 ? n : n * 1000;
-      return tpDateStr(ms);
+      return dateStrInTimeZone(ms, tz);
     }
     const fullTs = normalizeTimestampMs(s);
     if (fullTs != null) {
-      return tpDateStr(fullTs);
+      return dateStrInTimeZone(fullTs, tz);
     }
     const dateOnly = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
     if (dateOnly) {
@@ -1128,22 +1146,34 @@
     else if (rawStatus === false || rawStatus === 'error') status = 'error';
     else if (rawStatus === 'degraded' || rawStatus === 'stale' || rawStatus === 'unavailable') status = rawStatus;
 
+    const marketTimeZone = String(inc.marketTimeZone || inc.exchangeTimeZone || old.marketTimeZone || 'Asia/Taipei').trim() || 'Asia/Taipei';
     const fetchedMs = normalizeTimestampMs(inc.fetchedAt) ?? Date.now();
     const fetchedAt = new Date(fetchedMs).toISOString();
     const mktMs = inc.marketTimestamp !== undefined ? normalizeTimestampMs(inc.marketTimestamp) : (old.marketTimestamp ?? null);
     const dataDate = inc.dataDate !== undefined
-      ? (normalizeDataDate(inc.dataDate) || (mktMs != null ? tpDateStr(mktMs) : null))
+      ? (normalizeDataDate(inc.dataDate, marketTimeZone) || (mktMs != null ? dateStrInTimeZone(mktMs, marketTimeZone) : null))
       : (old.dataDate ?? null);
-    const lastSuccessAt = status === 'ok'
-      ? (inc.lastSuccessAt !== undefined ? inc.lastSuccessAt : fetchedAt)
-      : (old.lastSuccessAt ?? null);
     const label = inc.label || old.label || inc.source || old.source || '';
     const source = inc.source || inc.primarySource || old.source || label;
     const fallbackSource = inc.fallbackSource !== undefined ? inc.fallbackSource : (old.fallbackSource ?? null);
+    // Primary success time ONLY advances when primary is ok
+    const lastSuccessAt = status === 'ok'
+      ? (inc.lastSuccessAt !== undefined ? inc.lastSuccessAt : fetchedAt)
+      : (old.lastSuccessAt ?? null);
+    const hasEffectiveFallback = status === 'degraded' && inc.effectiveData !== false && Boolean(fallbackSource);
+    const fallbackSuccessAt = hasEffectiveFallback
+      ? (inc.fallbackSuccessAt !== undefined ? inc.fallbackSuccessAt : fetchedAt)
+      : (old.fallbackSuccessAt ?? null);
+    const lastEffectiveSuccessAt = status === 'ok'
+      ? lastSuccessAt
+      : (hasEffectiveFallback ? fallbackSuccessAt : (old.lastEffectiveSuccessAt ?? lastSuccessAt ?? null));
+    const effectiveSource = status === 'ok'
+      ? source
+      : (status === 'degraded' && inc.effectiveData !== false ? (fallbackSource || source) : null);
     const detail = inc.detail != null ? String(inc.detail) : '';
     const error = status === 'error'
       ? (inc.error || detail || '來源錯誤')
-      : (status === 'stale' || status === 'unavailable' ? (inc.error || null) : null);
+      : (status === 'stale' || status === 'unavailable' || status === 'degraded' ? (inc.error || null) : null);
 
     const tp = tpParts(fetchedMs);
     return {
@@ -1151,10 +1181,14 @@
       label,
       status,
       ok: status === 'ok',
+      marketTimeZone,
       marketTimestamp: mktMs,
       fetchedAt,
       dataDate,
       lastSuccessAt,
+      fallbackSuccessAt,
+      lastEffectiveSuccessAt,
+      effectiveSource,
       fallbackSource,
       httpStatus: inc.httpStatus ?? null,
       detail,
@@ -1166,6 +1200,7 @@
   function shouldAcceptMarketUpdate(existing, incoming) {
     if (!incoming || !validNum(incoming.price)) return false;
     if (!existing || !validNum(existing.price)) return true;
+    const tz = String(incoming.marketTimeZone || incoming.exchangeTimeZone || existing.marketTimeZone || existing.exchangeTimeZone || 'Asia/Taipei').trim() || 'Asia/Taipei';
     const inTs = normalizeTimestampMs(incoming.marketTimestamp ?? incoming.update_time);
     const exTs = normalizeTimestampMs(existing.marketTimestamp ?? existing.update_time);
     if (inTs != null && exTs != null) {
@@ -1174,8 +1209,8 @@
     if (inTs == null && exTs != null) {
       return false;
     }
-    const inDate = normalizeDataDate(incoming.dataDate ?? incoming.tradingDate);
-    const exDate = normalizeDataDate(existing.dataDate ?? existing.tradingDate);
+    const inDate = normalizeDataDate(incoming.dataDate ?? incoming.tradingDate, tz);
+    const exDate = normalizeDataDate(existing.dataDate ?? existing.tradingDate, tz);
     if (inDate && exDate) {
       return inDate >= exDate;
     }
@@ -1185,6 +1220,7 @@
   return {
     tpParts,
     tpDateStr,
+    dateStrInTimeZone,
     addDaysYmd,
     calendarCoversYear,
     isTradingDay,

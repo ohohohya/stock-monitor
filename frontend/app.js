@@ -96,7 +96,8 @@ function hmOf(ms){return stampOf(ms).slice(11,16);}
 async function fetchTO(url,ms=12000,opts={}){
   const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms);
   try{const r=await fetch(url,{...opts,signal:ctl.signal});
-    if(!r.ok)throw new Error('HTTP '+r.status);return r;}
+    if(!r.ok){const e=new Error('HTTP '+r.status);e.httpStatus=r.status;throw e;}return r;}
+  catch(e){if(e&&e.name==='AbortError'&&!e.httpStatus)e.httpStatus=504;throw e;}
   finally{clearTimeout(t);}
 }
 async function fetchJson(url,ms){return (await fetchTO(url,ms)).json();}
@@ -107,10 +108,13 @@ function setSource(key,label,okOrStatus,detail,meta={}){
     label,
     status:okOrStatus,
     detail,
+    marketTimeZone:meta.marketTimeZone,
     marketTimestamp:meta.marketTimestamp,
     fetchedAt:meta.fetchedAt??Date.now(),
     dataDate:meta.dataDate,
     lastSuccessAt:meta.lastSuccessAt,
+    fallbackSuccessAt:meta.fallbackSuccessAt,
+    effectiveData:meta.effectiveData,
     fallbackSource:meta.fallbackSource,
     httpStatus:meta.httpStatus,
     error:meta.error,
@@ -118,8 +122,57 @@ function setSource(key,label,okOrStatus,detail,meta={}){
   state.sourceStatus[key]=rec;
   return rec;
 }
-const FM=q=>fetchJson('https://api.finmindtrade.com/api/v4/data?'+q,20000).then(j=>{
-  if(j.status!==200)throw new Error(j.msg||'FinMind 錯誤');return j.data||[];});
+const fmCache=new Map();
+const fmInFlight=new Map();
+function normalizeFmQuery(q){
+  const sp=new URLSearchParams(String(q||''));
+  const out=new URLSearchParams();
+  for(const k of [...sp.keys()].sort()){
+    const v=sp.get(k);
+    if(k==='token'||v==null||v==='')continue;
+    out.set(k,v.trim());
+  }
+  return out.toString();
+}
+async function FM(q){
+  const canon=normalizeFmQuery(q);
+  const now=Date.now();
+  const cached=fmCache.get(canon);
+  if(cached&&cached.exp>now)return cached.data;
+  if(now<finmindBlockedUntil){
+    const err=new Error('FinMind 冷卻中（先前限流）');
+    err.httpStatus=429;
+    throw err;
+  }
+  if(fmInFlight.has(canon))return fmInFlight.get(canon);
+  const base=typeof proxyBase==='function'?proxyBase():'';
+  const targetUrl=base?`${base}/api/finmind?${canon}`:`https://api.finmindtrade.com/api/v4/data?${canon}`;
+  const job=(async()=>{
+    try{
+      const j=await fetchJson(targetUrl,20000);
+      const st=Number(j?.httpStatus??j?.status??(j?.ok===false?502:200));
+      if(j?.ok===false||st!==200||!Array.isArray(j?.data)){
+        if(st===402||st===403||st===429){
+          finmindBlockedUntil=Date.now()+600000;
+        }
+        const err=new Error(j?.error||j?.msg||`FinMind HTTP ${st}`);
+        err.httpStatus=st;
+        throw err;
+      }
+      fmCache.set(canon,{exp:Date.now()+1800000,data:j.data});
+      return j.data;
+    }catch(e){
+      if(e?.httpStatus===402||e?.httpStatus===403||e?.httpStatus===429){
+        finmindBlockedUntil=Date.now()+600000;
+      }
+      throw e;
+    }finally{
+      fmInFlight.delete(canon);
+    }
+  })();
+  fmInFlight.set(canon,job);
+  return job;
+}
 const TVF='close,open,high,low,volume,change,change_abs,update_time,description,SMA5,SMA10,SMA20,Stoch.K,Stoch.D,MACD.macd,MACD.signal,BB.upper,BB.lower,High.3M,Low.3M';
 const tvQuote=sym=>fetchJson(`https://scanner.tradingview.com/symbol?symbol=${encodeURIComponent(sym)}&fields=${TVF}`,10000);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -2179,20 +2232,77 @@ const NAME_DICT=[['Nvidia','輝達'],['Jensen Huang','黃仁勳'],['Microsoft','
   ['gold','黃金'],['dollar','美元'],['stocks','股市'],['shares','股價'],['semiconductor','半導體'],
   ['chip','晶片'],['earnings','財報'],['revenue','營收']];
 const TRANS_CACHE_KEY='tw-stock-trans-cache-v1';
-const transCache=new Map(Object.entries((()=>{try{return JSON.parse(localStorage.getItem(TRANS_CACHE_KEY)||'{}');}catch(e){return {};}})()));
-function saveTransCache(){try{localStorage.setItem(TRANS_CACHE_KEY,JSON.stringify(Object.fromEntries(transCache)));}catch(e){}}
-async function translateTitle(en){
-  if(transCache.has(en))return transCache.get(en);
-  let zh=null;
+const normTransKey=s=>String(s||'').replace(/\s+/g,' ').trim();
+const transCache=new Map(Object.entries((()=>{
   try{
-    const j=await fetchJson('https://api.mymemory.translated.net/get?q='+
-      encodeURIComponent(en.slice(0,450))+'&langpair=en%7Czh-TW',12000);
-    const t=j.responseData?.translatedText;
-    if(t&&/[一-鿿]/.test(t)&&!/MYMEMORY WARNING/i.test(t))zh=t;
+    const raw=JSON.parse(localStorage.getItem(TRANS_CACHE_KEY)||'{}');
+    const clean={};
+    for(const [k,v] of Object.entries(raw||{})){
+      if(typeof v==='string'&&v&&/[一-鿿]/.test(v)&&!/MYMEMORY WARNING/i.test(v))clean[normTransKey(k)]=v;
+    }
+    return clean;
+  }catch(e){return {};}
+})()));
+const transInFlight=new Map();
+let transBlockedUntil=0,transBackoffMs=30000;
+function saveTransCache(){
+  try{
+    while(transCache.size>300){const fk=transCache.keys().next().value;if(fk==null)break;transCache.delete(fk);}
+    const clean={};
+    for(const [k,v] of transCache.entries()){if(typeof v==='string'&&v)clean[k]=v;}
+    localStorage.setItem(TRANS_CACHE_KEY,JSON.stringify(clean));
   }catch(e){}
-  if(zh){for(const [a,b] of NAME_DICT)zh=zh.split(a).join(b);zh=s2t(zh);}
-  transCache.set(en,zh);saveTransCache();
-  return zh;
+}
+async function translateTitle(en){
+  const key=normTransKey(en);
+  if(!key)return {ok:false,text:null,httpStatus:400,error:'空白標題'};
+  if(transCache.has(key))return {ok:true,text:transCache.get(key),fromCache:true,httpStatus:200};
+  if(Date.now()<transBlockedUntil){
+    return {ok:false,text:null,httpStatus:429,skipped:true,error:'MyMemory 退避冷卻中'};
+  }
+  if(transInFlight.has(key))return transInFlight.get(key);
+  const job=(async()=>{
+    let zh=null,httpStatus=200,errMsg=null;
+    const base=typeof proxyBase==='function'?proxyBase():'';
+    const shortQ=key.slice(0,450);
+    try{
+      const url=base
+        ?`${base}/api/translate?q=${encodeURIComponent(shortQ)}`
+        :`https://api.mymemory.translated.net/get?q=${encodeURIComponent(shortQ)}&langpair=en%7Czh-TW`;
+      const j=await fetchJson(url,12000);
+      if(base&&j?.ok===false){
+        httpStatus=Number(j.httpStatus||502);
+        errMsg=j.error||`HTTP ${httpStatus}`;
+      }else{
+        const t=base?j?.translatedText:j?.responseData?.translatedText;
+        if(t&&/[一-鿿]/.test(t)&&!/MYMEMORY WARNING/i.test(t)){
+          zh=t;
+        }else if(t&&/MYMEMORY WARNING/i.test(t)){
+          httpStatus=429;errMsg='MyMemory 限流警示';
+        }else{
+          httpStatus=502;errMsg='未回傳有效繁中翻譯';
+        }
+      }
+    }catch(e){
+      httpStatus=e?.httpStatus||504;
+      errMsg=e?.message||'翻譯連線失敗';
+    }
+    if(zh){
+      for(const [a,b] of NAME_DICT)zh=zh.split(a).join(b);
+      zh=s2t(zh);
+      transCache.set(key,zh);
+      saveTransCache();
+      transBackoffMs=30000;
+      return {ok:true,text:zh,httpStatus:200};
+    }
+    if(httpStatus===429||httpStatus===504){
+      transBlockedUntil=Date.now()+transBackoffMs;
+      transBackoffMs=Math.min(180000,transBackoffMs*2);
+    }
+    return {ok:false,text:null,httpStatus,error:errMsg};
+  })().finally(()=>transInFlight.delete(key));
+  transInFlight.set(key,job);
+  return job;
 }
 async function fetchJin10(){
   const text=await fetchText('https://www.jin10.com/flash_newest.js?_='+Date.now(),10000);
@@ -2282,30 +2392,72 @@ function normalizeFlashLists(raw){
   }
   for(const r of (raw?.fj||[])){
     if(r.url!=null&&r.ms!=null){
-      const cached=transCache.get(r.originalTitle||r.title);
+      const cached=transCache.get(normTransKey(r.originalTitle||r.title));
       fjItems.push({...r,displayTitle:cached||(r.displayTitle&&r.displayTitle!=='翻譯中…'?r.displayTitle:'翻譯暫缺')});
       continue;
     }
     const title=String(r.title||'').trim(),link=String(r.link||'').trim();
     const ms=r.pubDate?Date.parse(r.pubDate):NaN;
     if(!title||!link.startsWith('http')||!Number.isFinite(ms))continue;
-    const cached=transCache.get(title);
+    const cached=transCache.get(normTransKey(title));
     fjItems.push({title,displayTitle:cached||'翻譯中…',originalTitle:title,url:link,source:'FinancialJuice',ms});
     if(fjItems.length>=8)break;
   }
   return {jinItems,fjItems};
 }
 async function translateFjItems(fjItems,jinItems){
+  const groups=new Map();
   let changed=false;
   for(const item of fjItems){
     if(item.displayTitle&&item.displayTitle!=='翻譯中…'&&item.displayTitle!=='翻譯暫缺')continue;
-    const zh=await translateTitle(item.originalTitle||item.title);
-    item.displayTitle=zh||'翻譯暫缺';changed=true;
-    buildFlash(jinItems,fjItems);renderFlash();
+    const key=normTransKey(item.originalTitle||item.title);
+    if(!key){item.displayTitle='翻譯暫缺';changed=true;continue;}
+    if(transCache.has(key)){item.displayTitle=transCache.get(key);changed=true;continue;}
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(item);
   }
-  if(changed)setSource('translate','快訊繁中翻譯（MyMemory）',
-    fjItems.some(i=>i.displayTitle!=='翻譯暫缺'),
-    fjItems.filter(i=>i.displayTitle==='翻譯暫缺').length+' 則翻譯暫缺（不顯示英文標題）');
+  if(changed){buildFlash(jinItems,fjItems);renderFlash();}
+  if(!groups.size){
+    if(fjItems.length){
+      const miss=fjItems.filter(i=>i.displayTitle==='翻譯暫缺').length;
+      setSource('translate','快訊繁中翻譯（MyMemory）',miss===0?'ok':(miss<fjItems.length?'degraded':'error'),
+        miss===0?'全部已命中快取':`${miss} 則翻譯暫缺（不顯示英文標題）`,
+        {primarySource:'MyMemory Translate',effectiveData:miss<fjItems.length});
+    }
+    return;
+  }
+  let issuedNet=0,lastErr=null,lastHttp=200,aborted=false;
+  const entries=[...groups.entries()];
+  for(let idx=0;idx<entries.length;idx++){
+    const [key,items]=entries[idx];
+    if(aborted||Date.now()<transBlockedUntil){
+      for(const it of items)it.displayTitle='翻譯暫缺';
+      changed=true;
+      continue;
+    }
+    if(issuedNet>0)await sleep(250);
+    const res=await translateTitle(key);
+    if(!res.fromCache&&!res.skipped)issuedNet++;
+    for(const it of items)it.displayTitle=res.text||'翻譯暫缺';
+    changed=true;
+    buildFlash(jinItems,fjItems);renderFlash();
+    if(!res.ok){
+      lastHttp=res.httpStatus||502;
+      lastErr=res.error||`HTTP ${lastHttp}`;
+      if(lastHttp===429||lastHttp===504||res.skipped){
+        aborted=true;
+      }
+    }
+  }
+  if(aborted||changed){
+    buildFlash(jinItems,fjItems);renderFlash();
+    const okCount=fjItems.filter(i=>i.displayTitle&&i.displayTitle!=='翻譯暫缺'&&i.displayTitle!=='翻譯中…').length;
+    const missCount=fjItems.length-okCount;
+    const st=missCount===0?'ok':(okCount>0?'degraded':'error');
+    setSource('translate',proxyBase()?'快訊繁中翻譯（MyMemory 中繼）':'快訊繁中翻譯（MyMemory）',st,
+      missCount===0?`已完成 ${okCount} 則繁中翻譯`:`${missCount} 則翻譯暫缺（不顯示英文標題${lastErr?'；'+lastErr:''}）`,
+      {primarySource:'MyMemory Translate',httpStatus:lastHttp,error:lastErr,effectiveData:okCount>0});
+  }
 }
 async function refreshFlash(){
   const base=proxyBase();
@@ -2478,11 +2630,12 @@ function renderVerify(){
       const badgeMap={ok:['✓ 正常','var(--up)'],degraded:['△ 降級','#d97706'],stale:['⏱ 過期','#d97706'],unavailable:['○ 暫缺','#98a4b8'],error:['✕ 錯誤','var(--down)']};
       const [badge,col]=badgeMap[s.status]||badgeMap.unavailable;
       const subParts=[s.detail||''];
-      if(s.dataDate)subParts.push('資料日 '+s.dataDate);
+      if(s.dataDate)subParts.push('資料日 '+s.dataDate+(s.marketTimeZone&&s.marketTimeZone!=='Asia/Taipei'?'（'+s.marketTimeZone+'）':''));
       if(s.marketTimestamp)subParts.push('資料時間 '+stampOf(s.marketTimestamp));
       if(s.fallbackSource&&s.status!=='ok')subParts.push('替代：'+s.fallbackSource);
       subParts.push('抓取 '+s.at);
-      if(s.lastSuccessAt)subParts.push('最後成功 '+stampOf(FC.normalizeTimestampMs(s.lastSuccessAt)||s.lastSuccessAt));
+      if(s.status==='degraded'&&s.lastEffectiveSuccessAt)subParts.push('替代成功 '+stampOf(FC.normalizeTimestampMs(s.lastEffectiveSuccessAt)||s.lastEffectiveSuccessAt));
+      if(s.lastSuccessAt)subParts.push((s.status==='degraded'?'主來源成功 ':'最後成功 ')+stampOf(FC.normalizeTimestampMs(s.lastSuccessAt)||s.lastSuccessAt));
       return `<div class="srcrow">
         <span><b style="color:${col}">${badge}</b> ${esc(s.label)}</span>
         <span class="dim" style="text-align:right">${esc(subParts.filter(Boolean).join('・'))}</span></div>`;
@@ -2724,119 +2877,125 @@ async function refreshFull(){
   if(fullInFlight)return;fullInFlight=true;
   $('#full-refresh').disabled=true;$('#full-refresh').textContent='完整刷新中…';
   const ses=sessionInfo();
+  const todayStr=tpDateStr();
   const start=new Date(Date.now()-200*864e5).toISOString().slice(0,10);
-  // Single probe cached 5m on 403/rate-limit to avoid repeating failed FinMind requests
-  let fmOk=false,fmErr=null;
+  // Single probe cached 10m on 402/403/429 rate-limit to avoid repeating failed FinMind requests
+  let fmOk=false,fmErr=null,fmHttpStatus=200;
   if(Date.now()>=finmindBlockedUntil){
     try{
       const probe=await FM(`dataset=TaiwanStockPrice&data_id=2330&start_date=${new Date(Date.now()-10*864e5).toISOString().slice(0,10)}`);
       fmOk=Array.isArray(probe)&&probe.length>0;
-      if(!fmOk)fmErr='回傳空陣列或非預期格式';
-    }catch(e){fmOk=false;fmErr=e.message||'連線失敗';finmindBlockedUntil=Date.now()+300000;}
+      if(!fmOk){fmErr='回傳空陣列或非預期格式';fmHttpStatus=502;}
+    }catch(e){fmOk=false;fmHttpStatus=e?.httpStatus||502;fmErr=e.message||'連線失敗';finmindBlockedUntil=Date.now()+600000;}
   }else{
-    fmErr='冷卻中（先前 HTTP 403／限流）';
+    fmHttpStatus=429;
+    fmErr='冷卻中（先前 HTTP 402/403/429 限流）';
   }
+  const base=proxyBase();
+  let twFallbackOk=false;
   if(!fmOk){
-    setSource('finmind','FinMind 公開額度',proxyBase()?'degraded':'error',
-      `${fmErr||'不可用'}，已降級改以證交所公開端點${proxyBase()?'與中繼':''}刷新`,
-      {primarySource:'FinMind API v4',fallbackSource:'證交所公開端點'+(proxyBase()?' + Cloudflare Worker':''),error:fmErr});
+    setSource('finmind','FinMind 公開額度',base?'degraded':'error',
+      `${fmErr||'不可用'}，已切換證交所公開端點${base?'與中繼':''}刷新`,
+      {primarySource:'FinMind API v4',fallbackSource:'證交所公開端點'+(base?' + Cloudflare Worker':''),httpStatus:fmHttpStatus,effectiveData:false,error:fmErr});
   }
   const jobs=[];
   if(fmOk){
     for(const w of state.watch){
       jobs.push((async()=>{
         const c=state.cards[w.code];if(!c)return;
-        try{
-          if(w.kind==='futures'){
-            const d=await FM(`dataset=TaiwanFuturesDaily&data_id=TX&start_date=${start}`);
-            const by={};for(const r of d){if(r.trading_session!=='position')continue;
-              if(!by[r.date]||r.open_interest>by[r.date].open_interest)by[r.date]=r;}
-            const bars=Object.values(by).sort((a,b)=>a.date.localeCompare(b.date))
-              .map(r=>[r.date,r.open,r.max,r.min,r.close,r.volume,r.settlement_price,r.contract_date]);
-            if(bars.length>20)c.bars=bars.slice(-140);
-          }else if(w.kind==='fx'){
-            // keep snapshot history; live quote overlays today
-          }else if(w.kind==='us'){
-            const d=await FM(`dataset=USStockPrice&data_id=${w.code}&start_date=${start}`);
-            const bars=d.map(r=>[r.date,r.Open,r.High,r.Low,r.Close,r.Volume]);
-            if(bars.length>20)c.bars=bars.slice(-140);
-          }else{
-            const id=w.fm||w.code;
-            const d=await FM(`dataset=TaiwanStockPrice&data_id=${id}&start_date=${start}`);
-            const bars=d.map(r=>[r.date,r.open,r.max,r.min,r.close,r.Trading_Volume]);
-            if(bars.length>20){
-              c.bars=bars.slice(-140);
-              const lastBar=bars.at(-1);
-              if(!c.cross&&lastBar)c.cross={price:lastBar[4],source:'FinMind 日線收盤',time:lastBar[0]};
-            }
-          }
-        }catch(e){}
-        if(w.kind==='stock'||w.kind==='etf'){
+        const needHist=!c.bars||c.bars.length<60||String(c.bars.at(-1)?.[0]||'')<todayStr;
+        if(needHist){
           try{
-            const d=await FM(`dataset=TaiwanStockInstitutionalInvestorsBuySell&data_id=${w.code}&start_date=${new Date(Date.now()-25*864e5).toISOString().slice(0,10)}`);
-            const by={};for(const r of d){by[r.date]=by[r.date]||{};by[r.date][r.name]=(r.buy-r.sell)/1000;}
-            const inst=Object.entries(by).sort().slice(-10)
-              .map(([date,v])=>[date,Math.round(v.Foreign_Investor||0),Math.round(v.Investment_Trust||0),
-                Math.round((v.Dealer_self||0)+(v.Dealer_Hedging||0))]);
-            if(inst.length)c.inst=inst;
-          }catch(e){}
-          if(!proxyBase()){
-            try{
-              const news=await FM(`dataset=TaiwanStockNews&data_id=${w.code}&start_date=${new Date(Date.now()-10*864e5).toISOString().slice(0,10)}`);
-              if(news.length){
-                const sorted=news.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3)
-                  .map(n=>({title:n.title,link:n.link,date:n.date,source:n.source}));
-                const curDate=String(c.news?.[0]?.date||'');
-                if(!curDate||String(sorted[0]?.date||'')>curDate)c.news=sorted;
+            if(w.kind==='futures'){
+              const d=await FM(`dataset=TaiwanFuturesDaily&data_id=TX&start_date=${start}`);
+              const by={};for(const r of d){if(r.trading_session!=='position')continue;
+                if(!by[r.date]||r.open_interest>by[r.date].open_interest)by[r.date]=r;}
+              const bars=Object.values(by).sort((a,b)=>a.date.localeCompare(b.date))
+                .map(r=>[r.date,r.open,r.max,r.min,r.close,r.volume,r.settlement_price,r.contract_date]);
+              if(bars.length>20)c.bars=bars.slice(-140);
+            }else if(w.kind==='fx'){
+              // keep snapshot history; live quote overlays today
+            }else if(w.kind==='us'){
+              const d=await FM(`dataset=USStockPrice&data_id=${w.code}&start_date=${start}`);
+              const bars=d.map(r=>[r.date,r.Open,r.High,r.Low,r.Close,r.Volume]);
+              if(bars.length>20)c.bars=bars.slice(-140);
+            }else{
+              const id=w.fm||w.code;
+              const d=await FM(`dataset=TaiwanStockPrice&data_id=${id}&start_date=${start}`);
+              const bars=d.map(r=>[r.date,r.open,r.max,r.min,r.close,r.Trading_Volume]);
+              if(bars.length>20){
+                c.bars=bars.slice(-140);
+                const lastBar=bars.at(-1);
+                if(!c.cross&&lastBar)c.cross={price:lastBar[4],source:'FinMind 日線收盤',time:lastBar[0]};
               }
+            }
+          }catch(e){}
+        }
+        if(w.kind==='stock'||w.kind==='etf'){
+          const needInst=!c.inst?.length||String(c.inst.at(-1)?.[0]||'')<todayStr;
+          if(needInst){
+            try{
+              const d=await FM(`dataset=TaiwanStockInstitutionalInvestorsBuySell&data_id=${w.code}&start_date=${new Date(Date.now()-25*864e5).toISOString().slice(0,10)}`);
+              const by={};for(const r of d){by[r.date]=by[r.date]||{};by[r.date][r.name]=(r.buy-r.sell)/1000;}
+              const inst=Object.entries(by).sort().slice(-10)
+                .map(([date,v])=>[date,Math.round(v.Foreign_Investor||0),Math.round(v.Investment_Trust||0),
+                  Math.round((v.Dealer_self||0)+(v.Dealer_Hedging||0))]);
+              if(inst.length)c.inst=inst;
             }catch(e){}
           }
-          try{
-            const div=await FM(`dataset=TaiwanStockDividend&data_id=${w.code}&start_date=${ses.today}`);
-            const fut=div.filter(r=>r.StockExDividendTradingDate>=ses.today)
-              .sort((a,b)=>a.StockExDividendTradingDate.localeCompare(b.StockExDividendTradingDate))[0];
-            if(fut)c.exDiv={date:fut.StockExDividendTradingDate,
-              cash:(fut.CashEarningsDistribution||0)+(fut.CashStatutorySurplus||0)||null,type:'息'};
-          }catch(e){}
+          if(!c.exDiv||String(c.exDiv.date||'')<ses.today){
+            try{
+              const div=await FM(`dataset=TaiwanStockDividend&data_id=${w.code}&start_date=${ses.today}`);
+              const fut=div.filter(r=>r.StockExDividendTradingDate>=ses.today)
+                .sort((a,b)=>a.StockExDividendTradingDate.localeCompare(b.StockExDividendTradingDate))[0];
+              if(fut)c.exDiv={date:fut.StockExDividendTradingDate,
+                cash:(fut.CashEarningsDistribution||0)+(fut.CashStatutorySurplus||0)||null,type:'息'};
+            }catch(e){}
+          }
         }
         deriveCard(w.code);
       })());
     }
+    if(!state.margin||String(state.margin.date||'')<todayStr){
+      jobs.push((async()=>{
+        try{
+          const fm=await FM(`dataset=TaiwanStockTotalMarginPurchaseShortSale&start_date=${new Date(Date.now()-21*864e5).toISOString().slice(0,10)}`);
+          const money=fm.filter(r=>r.name==='MarginPurchaseMoney').sort((a,b)=>a.date.localeCompare(b.date));
+          const shorts=fm.filter(r=>r.name==='ShortSale').sort((a,b)=>a.date.localeCompare(b.date));
+          if(money.length&&state.margin&&(!state.margin.date||money.at(-1).date>state.margin.date)){
+            state.margin.balanceYi=r2(money.at(-1).TodayBalance/1e8);
+            if(money.length>1)state.margin.balanceChg1Yi=r2((money.at(-1).TodayBalance-money.at(-2).TodayBalance)/1e8);
+            state.margin.date=money.at(-1).date;
+            if(shorts.length)state.margin.shortLots=shorts.at(-1).TodayBalance;
+            setSource('margin','融資（FinMind＋證交所估算維持率）',true,'餘額至 '+(money.at(-1)?.date||'暫缺'),{dataDate:money.at(-1)?.date});
+          }
+        }catch(e){}
+      })());
+    }
     jobs.push((async()=>{
       try{
-        const fm=await FM(`dataset=TaiwanStockTotalMarginPurchaseShortSale&start_date=${new Date(Date.now()-21*864e5).toISOString().slice(0,10)}`);
-        const money=fm.filter(r=>r.name==='MarginPurchaseMoney').sort((a,b)=>a.date.localeCompare(b.date));
-        const shorts=fm.filter(r=>r.name==='ShortSale').sort((a,b)=>a.date.localeCompare(b.date));
-        if(money.length&&state.margin&&(!state.margin.date||money.at(-1).date>state.margin.date)){
-          state.margin.balanceYi=r2(money.at(-1).TodayBalance/1e8);
-          if(money.length>1)state.margin.balanceChg1Yi=r2((money.at(-1).TodayBalance-money.at(-2).TodayBalance)/1e8);
-          state.margin.date=money.at(-1).date;
-          if(shorts.length)state.margin.shortLots=shorts.at(-1).TodayBalance;
-          setSource('margin','融資（FinMind＋證交所估算維持率）',true,'餘額至 '+(money.at(-1)?.date||'暫缺'));
+        if(!state.foreignOi?.length||String(state.foreignOi.at(-1)?.date||'')<todayStr){
+          const d=await FM(`dataset=TaiwanFuturesInstitutionalInvestors&data_id=TX&start_date=${new Date(Date.now()-21*864e5).toISOString().slice(0,10)}`);
+          const rows=d.filter(r=>r.institutional_investors==='外資').sort((a,b)=>a.date.localeCompare(b.date));
+          if(rows.length)state.foreignOi=rows.slice(-5).map(r=>({date:r.date,
+            net:r.long_open_interest_balance_volume-r.short_open_interest_balance_volume}));
         }
-      }catch(e){}
-    })());
-    jobs.push((async()=>{
-      try{
-        const d=await FM(`dataset=TaiwanFuturesInstitutionalInvestors&data_id=TX&start_date=${new Date(Date.now()-21*864e5).toISOString().slice(0,10)}`);
-        const rows=d.filter(r=>r.institutional_investors==='外資').sort((a,b)=>a.date.localeCompare(b.date));
-        if(rows.length)state.foreignOi=rows.slice(-5).map(r=>({date:r.date,
-          net:r.long_open_interest_balance_volume-r.short_open_interest_balance_volume}));
-        const t=await FM(`dataset=TaiwanStockTotalInstitutionalInvestors&start_date=${new Date(Date.now()-21*864e5).toISOString().slice(0,10)}`);
-        const by={},det={};for(const r of t){if(r.name==='total')continue;by[r.date]=(by[r.date]||0)+(r.buy-r.sell)/1e8;det[r.date]=det[r.date]||{};det[r.date][r.name]=(det[r.date][r.name]||0)+(r.buy-r.sell)/1e8;}
-        const arr=Object.entries(by).sort().slice(-5).map(([date,v])=>[date,r2(v)]);
-        if(arr.length){state.instTotal=arr;const ld=arr.at(-1)[0],d0=det[ld]||{};
-          if(!state.instDetail||ld>state.instDetail.date||(ld===state.instDetail.date&&state.instDetail.source!=='證交所 BFI82U')){
-            state.instDetail={date:ld,foreignYi:r2((d0.Foreign_Investor||0)+(d0.Foreign_Dealer_Self||0)),
-              trustYi:r2(d0.Investment_Trust||0),dealerYi:r2((d0.Dealer_self||0)+(d0.Dealer_Hedging||0)),
-              totalYi:arr.at(-1)[1],source:'FinMind'};
+        if(!state.instDetail||String(state.instDetail.date||'')<todayStr){
+          const t=await FM(`dataset=TaiwanStockTotalInstitutionalInvestors&start_date=${new Date(Date.now()-21*864e5).toISOString().slice(0,10)}`);
+          const by={},det={};for(const r of t){if(r.name==='total')continue;by[r.date]=(by[r.date]||0)+(r.buy-r.sell)/1e8;det[r.date]=det[r.date]||{};det[r.date][r.name]=(det[r.date][r.name]||0)+(r.buy-r.sell)/1e8;}
+          const arr=Object.entries(by).sort().slice(-5).map(([date,v])=>[date,r2(v)]);
+          if(arr.length){state.instTotal=arr;const ld=arr.at(-1)[0],d0=det[ld]||{};
+            if(!state.instDetail||ld>state.instDetail.date||(ld===state.instDetail.date&&state.instDetail.source!=='證交所 BFI82U')){
+              state.instDetail={date:ld,foreignYi:r2((d0.Foreign_Investor||0)+(d0.Foreign_Dealer_Self||0)),
+                trustYi:r2(d0.Investment_Trust||0),dealerYi:r2((d0.Dealer_self||0)+(d0.Dealer_Hedging||0)),
+                totalYi:arr.at(-1)[1],source:'FinMind'};
+            }
           }
         }
-        setSource('finmind','FinMind（歷史/法人/融資/未平倉）',true,'完整刷新成功');
+        setSource('finmind','FinMind（歷史/法人/融資/未平倉）',true,'完整刷新成功',{primarySource:'FinMind API v4',httpStatus:200});
       }catch(e){}
     })());
   }
-  const base=proxyBase();
   if(base){
     jobs.push((async()=>{
       try{
@@ -2846,7 +3005,8 @@ async function refreshFull(){
           if(!foi.length||foi.at(-1).date<j.date)foi.push({date:j.date,net:j.net});
           else if(foi.at(-1).date===j.date)foi[foi.length-1]={date:j.date,net:j.net};
           state.foreignOi=foi;
-          setSource('foreignoi','外資台指期未平倉（期交所中繼）',true,'已更新至 '+j.date);
+          twFallbackOk=true;
+          setSource('foreignoi','外資台指期未平倉（期交所中繼）',true,'已更新至 '+j.date,{dataDate:j.date});
         }
       }catch(e){}
     })());
@@ -2870,6 +3030,7 @@ async function refreshFull(){
       if(vJ?.stat==='OK'){for(const r of vJ.data||[]){const ds=parseRoc(r[0]);if(ds&&r[1])volMp.set(ds,num(r[1]));}}
       const txCard=state.cards['TAIEX'];
       if(txCard&&hJ?.stat==='OK'){
+        twFallbackOk=true;
         const mp=new Map((txCard.bars||[]).map(b=>[b[0],b]));
         for(const r of hJ.data||[]){
           const ds=parseRoc(r[0]);if(!ds||r.length<5)continue;
@@ -2886,6 +3047,7 @@ async function refreshFull(){
     try{
       const j=await fetchJson('https://www.twse.com.tw/rwd/zh/fund/BFI82U?type=day&response=json',12000);
       if(j.stat==='OK'&&j.data?.length){
+        twFallbackOk=true;
         const rawD=String(j.date||''),ds=rawD.length===8?`${rawD.slice(0,4)}-${rawD.slice(4,6)}-${rawD.slice(6,8)}`:rawD;
         const amt=p=>{const r=j.data.find(x=>String(x[0]||'').startsWith(p));return r?(num(r[3])||0)/1e8:0;};
         const foreign=r2(amt('外資及陸資')+amt('外資自營商')),trust=r2(amt('投信')),dealer=r2(amt('自營商(自行')+amt('自營商(避險'));
@@ -2902,6 +3064,7 @@ async function refreshFull(){
     try{
       const j=await fetchJson('https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN?selectType=ALL&response=json',14000);
       if(j.stat==='OK'){
+        twFallbackOk=true;
         const rawD=String(j.date||''),ds=rawD.length===8?`${rawD.slice(0,4)}-${rawD.slice(4,6)}-${rawD.slice(6,8)}`:rawD;
         const rows=(j.tables?.[0]?.data)||[];
         let balYi=null,chgYi=null,shorts=null,balK=null;
@@ -2926,7 +3089,7 @@ async function refreshFull(){
             }catch(e){}
           }
           state.margin={date:ds,balanceYi:balYi,balanceChg1Yi:chgYi,shortLots:shorts??state.margin?.shortLots,maintenancePct:maint,method:maint!=null?'twse-exact':null};
-          setSource('margin','融資與維持率（證交所 MI_MARGN 實算）',true,'餘額至 '+ds+(maint!=null?'（維持率 '+maint+'%）':''));
+          setSource('margin','融資與維持率（證交所 MI_MARGN 實算）',true,'餘額至 '+ds+(maint!=null?'（維持率 '+maint+'%）':''),{dataDate:ds});
         }
       }
     }catch(e){}
@@ -2935,6 +3098,7 @@ async function refreshFull(){
     try{
       const j=await fetchJson('https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=MS&response=json',12000);
       if(j.stat==='OK'&&j.tables?.length){
+        twFallbackOk=true;
         const ms=j.tables.filter(t=>t.data?.length&&(String(t.title||'').includes('大盤統計資訊')||String(t.title||'').includes('漲跌證券數合計')))
           .map(t=>({title:t.title,fields:t.fields||[],data:t.data}));
         if(ms.length)state.marketStats=ms;
@@ -2945,6 +3109,7 @@ async function refreshFull(){
     try{
       const j=await fetchJson('https://www.twse.com.tw/rwd/zh/fund/MI_QFIIS?selectType=ALLBUT0999&response=json',12000);
       if(j.stat==='OK'&&j.data?.length){
+        twFallbackOk=true;
         const mp=new Map();for(const r of j.data){const c=String(r[0]||'').trim(),p=num(r[7]);if(c&&p!=null)mp.set(c,r2(p));}
         for(const [code,ch] of Object.entries(state.chip||{})){if(mp.has(code))ch.foreignHoldPct=mp.get(code);}
         for(const list of [state.sector?.official||[],state.sector?.thematic||[]]){
@@ -2955,9 +3120,9 @@ async function refreshFull(){
   })());
   jobs.push((async()=>{
     try{
-      const todayStr=tpDateStr();
       const j=await fetchJson('https://www.twse.com.tw/rwd/zh/exRight/TWT48U?response=json',10000);
       if(j.stat==='OK'){
+        twFallbackOk=true;
         const exMp=new Map();
         for(const r of j.data||[]){
           const m=String(r[0]||'').trim().match(/(\d{2,3})年(\d{2})月(\d{2})日/);if(!m)continue;
@@ -2980,7 +3145,6 @@ async function refreshFull(){
         if(!etfCodes.length)return;
         const j=await fetchJson(`${base}/api/etf-detail?codes=${encodeURIComponent(etfCodes.join(','))}`,14000);
         if(j?.map){
-          const todayStr=tpDateStr();
           for(const [code,nd] of Object.entries(j.map)){
             const old=state.etfDetail[code]||{};
             const merged={...old};
@@ -3007,7 +3171,6 @@ async function refreshFull(){
       }catch(e){}
     })());
     jobs.push((async()=>{
-      const todayStr=tpDateStr();
       const needBars=state.watch.filter(w=>{
         if(w.kind==='futures'||w.code==='TPEX')return false;
         const c=state.cards[w.code];if(!c)return false;
@@ -3019,6 +3182,7 @@ async function refreshFull(){
         try{
           const j=await fetchJson(`${base}/api/daily-bars?code=${encodeURIComponent(w.code)}&tv=${encodeURIComponent(w.tv||'')}`,10000);
           if(j?.bars?.length>20){
+            twFallbackOk=true;
             const mp=new Map((c.bars||[]).map(b=>[b[0],b]));
             for(const b of j.bars){if(b?.[0]&&b[4]!=null)mp.set(b[0],b);}
             c.bars=[...mp.values()].sort((a,b)=>a[0].localeCompare(b[0])).slice(-145);
@@ -3029,6 +3193,13 @@ async function refreshFull(){
     })());
   }
   await Promise.allSettled(jobs);
+  if(!fmOk){
+    const fbLabel='證交所公開端點'+(base?' + Cloudflare Worker':'');
+    setSource('finmind','FinMind 公開額度',twFallbackOk?'degraded':'error',
+      `${fmErr||'不可用'}，${twFallbackOk?'已成功切換替代來源刷新':'主來源與替代來源皆失敗'}`,
+      {primarySource:'FinMind API v4',fallbackSource:fbLabel,httpStatus:fmHttpStatus,
+        fallbackSuccessAt:twFallbackOk?Date.now():null,effectiveData:twFallbackOk,error:fmErr});
+  }
   state.lastFullAt=Date.now();
   renderRisk();renderCards();renderSector();renderCompare();renderEtfCompare();renderVerify();renderWatchNews();
   $('#full-refresh').disabled=false;$('#full-refresh').textContent='完整刷新';
