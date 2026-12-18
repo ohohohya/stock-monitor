@@ -1083,8 +1083,49 @@ def fetch_twse_market_stats() -> list[dict] | None:
         return None
 
 
+def _fetch_taifex_foreign_oi_csv() -> dict | None:
+    """Fetch latest foreign institutional net TX futures OI from TAIFEX official CSV download."""
+    today = dt.datetime.now(TZ_TP).date()
+    # TAIFEX futContractsDateDown rejects non-trading queryEndDate (weekends/holidays); walk back up to 7 days.
+    for back in range(0, 8):
+        end_d = today - dt.timedelta(days=back)
+        if end_d.weekday() >= 5:
+            continue
+        start_d = end_d - dt.timedelta(days=7)
+        try:
+            body = urllib.parse.urlencode({
+                "queryStartDate": start_d.strftime("%Y/%m/%d"),
+                "queryEndDate": end_d.strftime("%Y/%m/%d"),
+                "commodityId": "TXF",
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                "https://www.taifex.com.tw/cht/3/futContractsDateDown",
+                data=body,
+                headers={"User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded"},
+            )
+            raw = urllib.request.urlopen(req, timeout=12).read().decode("cp950", errors="replace")
+            if raw.lstrip().startswith("<"):
+                continue
+            best: dict | None = None
+            for line in raw.splitlines()[1:]:
+                cols = [c.strip() for c in line.split(",")]
+                if len(cols) >= 14 and cols[1] == "臺股期貨" and "外資" in cols[2]:
+                    d_str = cols[0].replace("/", "-")
+                    net = _tw_num(cols[13])
+                    if len(d_str) == 10 and net is not None:
+                        if best is None or d_str > best["date"]:
+                            best = {"date": d_str, "net": int(round(net))}
+            if best:
+                return best
+        except Exception:
+            continue
+    return None
+
+
 def fetch_taifex_foreign_oi() -> dict | None:
-    """Fetch latest foreign institutional net TX futures open interest from TAIFEX OpenAPI."""
+    """Fetch latest foreign institutional net TX futures open interest (official CSV vs OpenAPI, pick newer date)."""
+    csv_res = _fetch_taifex_foreign_oi_csv()
+    oa_res: dict | None = None
     try:
         req = urllib.request.Request(
             "https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsBytheDate",
@@ -1097,10 +1138,13 @@ def fetch_taifex_foreign_oi() -> dict | None:
                 fmt_d = f"{raw_d[:4]}-{raw_d[4:6]}-{raw_d[6:8]}" if len(raw_d) == 8 else raw_d
                 net = _tw_num(r.get("OpenInterest(Net)"))
                 if net is not None:
-                    return {"date": fmt_d, "net": int(round(net))}
-        return None
+                    oa_res = {"date": fmt_d, "net": int(round(net))}
+                    break
     except Exception:
-        return None
+        pass
+    if csv_res and oa_res:
+        return csv_res if csv_res["date"] >= oa_res["date"] else oa_res
+    return csv_res or oa_res
 
 
 def fetch_twse_close_all(date_ymd: str | None = None) -> dict | None:

@@ -978,41 +978,101 @@ async function handleTxDay(contractParam) {
   };
 }
 
+async function fetchTaifexForeignOiCsv() {
+  const now = new Date(Date.now() + 8 * 3600 * 1000);
+  const fmtSlash = (d) => `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCDate()).padStart(2, '0')}`;
+  // TAIFEX futContractsDateDown rejects non-trading queryEndDate (weekends/holidays); walk back up to 7 days.
+  for (let back = 0; back <= 7; back++) {
+    const endD = new Date(now.getTime() - back * 86400 * 1000);
+    const wd = endD.getUTCDay();
+    if (wd === 0 || wd === 6) continue;
+    const startD = new Date(endD.getTime() - 7 * 86400 * 1000);
+    const body = new URLSearchParams({
+      queryStartDate: fmtSlash(startD),
+      queryEndDate: fmtSlash(endD),
+      commodityId: 'TXF',
+    }).toString();
+    try {
+      const res = await fetchWithTimeout(
+        'https://www.taifex.com.tw/cht/3/futContractsDateDown',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body,
+        },
+        12000,
+        { retries: 1 },
+      );
+      const buf = await res.arrayBuffer();
+      const text = new TextDecoder('big5', { fatal: false }).decode(buf);
+      if (text.trimStart().startsWith('<')) continue;
+      let best = null;
+      for (const line of text.split(/\r?\n/).slice(1)) {
+        const cols = line.split(',').map((c) => c.trim());
+        if (cols.length >= 14 && cols[1] === '臺股期貨' && cols[2].includes('外資')) {
+          const date = cols[0].replace(/\//g, '-');
+          const net = twNum(cols[13]);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(date) && net != null) {
+            if (!best || date > best.date) best = { date, net: Math.round(net) };
+          }
+        }
+      }
+      if (best) return best;
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
 async function handleForeignOi() {
   const fetchedAt = new Date().toISOString();
-  const res = await fetchWithTimeout(
-    'https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsBytheDate',
-    {},
-    15000,
-    { retries: 1 },
-  );
-  const rows = await res.json();
-  for (const r of Array.isArray(rows) ? rows : []) {
-    if (String(r.ContractCode || '').trim() === '臺股期貨' && String(r.Item || '').includes('外資')) {
-      const date = fmtDateYmd(r.Date);
-      const net = twNum(r['OpenInterest(Net)']);
-      if (date && net != null) {
-        return {
-          ok: true,
-          date,
-          net: Math.round(net),
-          source: '期交所 OpenAPI 未平倉',
-          fallbackSource: null,
-          sourceTier: 'primary',
-          status: 'ok',
-          marketTimeZone: 'Asia/Taipei',
-          marketTimestamp: null,
-          dataDate: date,
-          fetchedAt,
-          error: null,
-        };
+  let csvHit = null;
+  let oaHit = null;
+  let csvErr = null;
+  let oaErr = null;
+  await Promise.all([
+    fetchTaifexForeignOiCsv().then((r) => { csvHit = r; }).catch((e) => { csvErr = String(e?.message || e); }),
+    fetchWithTimeout(
+      'https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsBytheDate',
+      {},
+      12000,
+      { retries: 1 },
+    ).then((res) => res.json()).then((rows) => {
+      for (const r of Array.isArray(rows) ? rows : []) {
+        if (String(r.ContractCode || '').trim() === '臺股期貨' && String(r.Item || '').includes('外資')) {
+          const date = fmtDateYmd(r.Date);
+          const net = twNum(r['OpenInterest(Net)']);
+          if (date && net != null) { oaHit = { date, net: Math.round(net) }; break; }
+        }
       }
-    }
+    }).catch((e) => { oaErr = String(e?.message || e); }),
+  ]);
+  const chosen = (csvHit && oaHit)
+    ? (csvHit.date >= oaHit.date ? { ...csvHit, source: '期交所官網未平倉 CSV', fallbackSource: '期交所 OpenAPI 未平倉', sourceTier: 'primary' }
+      : { ...oaHit, source: '期交所 OpenAPI 未平倉', fallbackSource: '期交所官網未平倉 CSV', sourceTier: 'primary' })
+    : (csvHit ? { ...csvHit, source: '期交所官網未平倉 CSV', fallbackSource: null, sourceTier: 'primary' }
+      : (oaHit ? { ...oaHit, source: '期交所 OpenAPI 未平倉', fallbackSource: null, sourceTier: 'fallback' } : null));
+  if (chosen) {
+    return {
+      ok: true,
+      date: chosen.date,
+      net: chosen.net,
+      source: chosen.source,
+      fallbackSource: chosen.fallbackSource,
+      sourceTier: chosen.sourceTier,
+      status: 'ok',
+      marketTimeZone: 'Asia/Taipei',
+      marketTimestamp: null,
+      dataDate: chosen.date,
+      fetchedAt,
+      error: null,
+    };
   }
   return {
     ok: false,
     found: false,
-    source: '期交所 OpenAPI 未平倉',
+    source: '期交所官網未平倉 CSV / OpenAPI',
     fallbackSource: null,
     sourceTier: 'unavailable',
     status: 'unavailable',
@@ -1020,7 +1080,7 @@ async function handleForeignOi() {
     marketTimestamp: null,
     dataDate: null,
     fetchedAt,
-    error: '無外資未平倉資料',
+    error: [csvErr, oaErr].filter(Boolean).join('; ') || '無外資未平倉資料',
   };
 }
 
