@@ -304,7 +304,7 @@ test('F. Weekend fx/us freshness, America/New_York bar slicing, and TX/UI regres
   const appSrc = fs.readFileSync(new URL('../frontend/app.js', import.meta.url), 'utf8');
   const cssSrc = fs.readFileSync(new URL('../frontend/styles.css', import.meta.url), 'utf8');
   assert.ok(appSrc.includes('return mins>=start||mins<=300;'), 'isNightStamp must include 05:00:00 (mins <= 300)');
-  assert.ok(appSrc.includes("const txKeepDayFront=w.kind==='futures'&&futIsNight&&(ses0.night||isClosedNonTradingDay);"), 'TX weekend closed day front must not require c.quote!=null');
+  assert.ok(appSrc.includes("const txKeepDayFront=w.kind==='futures'&&futIsNight;"), 'TX front card must always keep day-session quote whenever futQuote is night-session');
   assert.ok(appSrc.includes('function safeUrl(u)'), 'safeUrl helper must exist');
   assert.ok(appSrc.includes("if(e.target?.id!=='portfolio-file')return;"), 'portfolio-file must use document change delegation');
   assert.ok(appSrc.includes("e.key==='Escape'"), 'Escape key must close drawer/modal');
