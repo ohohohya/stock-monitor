@@ -389,4 +389,13 @@ test('P3-C5: evaluateScenarioLockState keeps actual=null when ret>=0.5% and volu
   const predPresent = FC.predictScenarioV2(derivedPresent, v2Params, 0);
   assert.ok(!predPresent.missingSigKeys.includes('nightVolRatio'));
   assert.ok(!predPresent.missingH2Keys.includes('upGapNightVol'));
+
+  // 5. directionProbs & summarizeScenarioSignal
+  assert.equal(predPresent.directionProbs.length, 3);
+  const dSum = predPresent.directionProbs.reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(dSum - 1) < 1e-6, `directionProbs must sum to 1, got ${dSum}`);
+  assert.equal(FC.summarizeScenarioSignal({ directionProbs: [0.186, 0.266, 0.548], ph: 0.648 }, { realVol20: 3.36 }).label, '偏多・待補量');
+  assert.equal(FC.summarizeScenarioSignal({ directionProbs: [0.10, 0.20, 0.70], ph: 0.78 }, { realVol20: 1.5 }).label, '明確偏多（量能配合）');
+  assert.equal(FC.summarizeScenarioSignal({ directionProbs: [0.65, 0.20, 0.15], ph: 0.50 }, { realVol20: 1.8 }).label, '明確偏空');
+  assert.equal(FC.summarizeScenarioSignal({ directionProbs: [0.36, 0.28, 0.36], ph: 0.55 }, { realVol20: 3.4 }).label, '高波動分歧（建議降槓桿）');
 });

@@ -1694,6 +1694,9 @@
     const pRng = Math.max(1e-4, 1 - p0 - pAdv);
     const rawTot = p0 + pRng + pAdv;
     const raw = [p0 / rawTot, pRng / rawTot, pAdv / rawTot];
+    const pFlatRaw = Math.max(1e-4, 1 - p0 - p2raw);
+    const dirTot = p0 + pFlatRaw + p2raw;
+    const directionProbs = [p0 / dirTot, pFlatRaw / dirTot, p2raw / dirTot];
 
     let probs = raw;
     if (extraShrink > 0) {
@@ -1744,6 +1747,7 @@
 
     return {
       probs,
+      directionProbs,
       mu: m,
       sigma: s,
       ph,
@@ -1832,6 +1836,41 @@
     return { sentiment: 'neutral', reason: '一般快訊' };
   }
 
+  function summarizeScenarioSignal(pred, values = {}) {
+    const dp = Array.isArray(pred?.directionProbs) && pred.directionProbs.length === 3
+      ? pred.directionProbs
+      : (Array.isArray(pred?.probs) && pred.probs.length === 3 ? pred.probs : [1 / 3, 1 / 3, 1 / 3]);
+    const [pDown, pFlat, pUp] = dp;
+    const ph = pred?.ph != null && Number.isFinite(Number(pred.ph)) ? Number(pred.ph) : null;
+    const rv20 = values?.realVol20 != null && Number.isFinite(Number(values.realVol20)) ? Number(values.realVol20) : null;
+    let label = '區間震盪為主';
+    let tone = 'neu';
+    if (pUp >= 0.65 && (ph == null || ph >= 0.65)) {
+      label = '明確偏多（量能配合）';
+      tone = 'bull';
+    } else if (pUp >= 0.50 && (pUp - pDown) >= 0.20) {
+      label = (ph != null && ph < 0.70) ? '偏多・待補量' : '偏多訊號';
+      tone = 'bull';
+    } else if (pDown >= 0.60) {
+      label = '明確偏空';
+      tone = 'bear';
+    } else if (pDown >= 0.45 && (pDown - pUp) >= 0.20) {
+      label = '偏空警戒';
+      tone = 'bear';
+    } else if (Math.abs(pUp - pDown) < 0.15 || (rv20 != null && rv20 >= 3.0 && Math.max(pUp, pDown) < 0.50)) {
+      label = '高波動分歧（建議降槓桿）';
+      tone = 'neu';
+    }
+    return {
+      label,
+      tone,
+      downPct: Math.round(pDown * 1000) / 10,
+      flatPct: Math.round(pFlat * 1000) / 10,
+      upPct: Math.round(pUp * 1000) / 10,
+      phPct: ph != null ? Math.round(ph * 1000) / 10 : null,
+    };
+  }
+
   return {
     tpParts,
     tpDateStr,
@@ -1867,6 +1906,7 @@
     evaluateScenarioLockState,
     deriveScenarioFeaturesV2,
     predictScenarioV2,
+    summarizeScenarioSignal,
     ruleSentiment,
   };
 });

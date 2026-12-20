@@ -778,6 +778,7 @@ function renderScenario(){
   const vrMeta=values.__meta?.volRatioPrev;
   const adrMeta=values.__meta?.adrGap;
   const oc=P3B_VALIDATION_REF.overconfidence;
+  const sig=FC.summarizeScenarioSignal(pred,values);
   $('#scenario').innerHTML=`
     <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px">
       <h3 style="margin:0;font-size:15px">大盤${phase}情境機率 <span class="tiny dim">（${targetLabel}）</span></h3>
@@ -794,6 +795,10 @@ function renderScenario(){
       <span><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--up)"></i> 補量上攻 ${adv}%</span>
       <span><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#e8a100"></i> 區間震盪 ${range}%</span>
       <span><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--down)"></i> 弱勢回測 ${pull}%</span>
+    </div>
+    <div id="scen-dir-summary" class="small" style="margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:7px 10px;border-radius:8px;background:var(--surface-alt);border:1px solid var(--border)">
+      <span class="tag ${sig.tone}">訊號：${esc(sig.label)}</span>
+      <span>純方向推估：<b class="num ${dirClass(1)}">收漲(≥+0.5%) ${sig.upPct}%</b>・<span class="dim">盤整 ${sig.flatPct}%</span>・<b class="num ${dirClass(-1)}">收跌(≤-0.5%) ${sig.downPct}%</b>${sig.phPct!=null?` <span class="tiny dim">（其中上漲補量達標率 ${sig.phPct}%）</span>`:''}</span>
     </div>
     <div class="small" style="margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid rgba(56,189,248,.42);background:rgba(56,189,248,.08);line-height:1.65">
       <div><strong>模型主引擎：V2 Opus 5.5 A-logistic（version ${MODEL_V2.version}）｜狀態：${P3B_VALIDATION_REF.statusLabel}</strong></div>
