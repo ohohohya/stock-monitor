@@ -2381,12 +2381,16 @@ function saveTransCache(){
     localStorage.setItem(TRANS_CACHE_KEY,JSON.stringify(clean));
   }catch(e){}
 }
-async function translateTitle(en){
+const flashShowOrig=new Set();
+const flashTranslating=new Set();
+const flashTrErr=new Map();
+function isPlaceholderTrans(s){return !s||s==='翻譯中…'||s==='翻譯暫缺';}
+async function translateTitle(en,opts={}){
   const key=normTransKey(en);
   if(!key)return {ok:false,text:null,httpStatus:400,error:'空白標題'};
   if(transCache.has(key))return {ok:true,text:transCache.get(key),fromCache:true,httpStatus:200};
-  if(Date.now()<transBlockedUntil){
-    return {ok:false,text:null,httpStatus:429,skipped:true,error:'MyMemory 退避冷卻中'};
+  if(!opts.force&&Date.now()<transBlockedUntil){
+    return {ok:false,text:null,httpStatus:429,skipped:true,error:'翻譯退避冷卻中'};
   }
   if(transInFlight.has(key))return transInFlight.get(key);
   const job=(async()=>{
@@ -2415,6 +2419,14 @@ async function translateTitle(en){
       httpStatus=e?.httpStatus||504;
       errMsg=e?.message||'翻譯連線失敗';
     }
+    // Browser direct fallback to Google Translate gtx when relay/MyMemory fails (esp. on manual click)
+    if(!zh&&opts.force){
+      try{
+        const gj=await fetchJson(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-TW&dt=t&q=${encodeURIComponent(shortQ)}`,8000);
+        const gt=Array.isArray(gj)&&Array.isArray(gj[0])?gj[0].map(seg=>Array.isArray(seg)?String(seg[0]||''):'').join('').trim():'';
+        if(gt&&/[一-鿿]/.test(gt)){zh=gt;httpStatus=200;errMsg=null;}
+      }catch(e){}
+    }
     if(zh){
       for(const [a,b] of NAME_DICT)zh=zh.split(a).join(b);
       zh=s2t(zh);
@@ -2423,7 +2435,7 @@ async function translateTitle(en){
       transBackoffMs=30000;
       return {ok:true,text:zh,httpStatus:200};
     }
-    if(httpStatus===429||httpStatus===504){
+    if(!opts.force&&(httpStatus===429||httpStatus===403||httpStatus===504)){
       transBlockedUntil=Date.now()+transBackoffMs;
       transBackoffMs=Math.min(180000,transBackoffMs*2);
     }
@@ -2446,7 +2458,7 @@ async function fetchJin10(){
     const zh=s2t(content);
     const isEnglish=!/[一-鿿]/.test(content);
     const cached=isEnglish?transCache.get(normTransKey(content)):null;
-    out.push({title:zh,displayTitle:isEnglish?(cached||'翻譯中…'):zh,originalTitle:isEnglish?content:null,
+    out.push({title:zh,displayTitle:isEnglish?(cached||content):zh,originalTitle:isEnglish?content:null,
       url:'https://www.jin10.com/flash/'+r.id,source:'金十數據',ms,important:r.important===1});
     if(out.length>=18)break;
   }
@@ -2465,7 +2477,8 @@ async function fetchFJ(){
     const pub=item.match(/<pubDate>([\s\S]*?)<\/pubDate>/)?.[1]?.trim();
     const ms=pub?Date.parse(pub):NaN;
     if(!title||!link.startsWith('http')||!Number.isFinite(ms))continue;
-    out.push({title,displayTitle:'翻譯中…',originalTitle:title,url:link,source:'FinancialJuice',ms});
+    const cached=transCache.get(normTransKey(title));
+    out.push({title,displayTitle:cached||title,originalTitle:title,url:link,source:'FinancialJuice',ms});
   }
   if(!out.length)throw new Error('FinancialJuice RSS 無項目');
   return out.slice(0,8);
@@ -2509,7 +2522,7 @@ function normalizeFlashLists(raw){
       const zh=s2t(r.title);const hasCjk=/[一-鿿]/.test(zh);
       const orig=r.originalTitle||(hasCjk?null:r.title);
       const cached=!hasCjk?transCache.get(normTransKey(orig)):null;
-      jinItems.push({...r,url:safeUrl(r.url),title:zh,displayTitle:hasCjk?zh:(cached||'翻譯中…'),originalTitle:orig});
+      jinItems.push({...r,url:safeUrl(r.url),title:zh,displayTitle:hasCjk?zh:(cached||orig),originalTitle:orig});
       continue;
     }
     const content=String(r.content||'').trim();if(!content)continue;
@@ -2518,33 +2531,41 @@ function normalizeFlashLists(raw){
     if(!Number.isFinite(ms))continue;
     const zh=s2t(content),isEnglish=!/[一-鿿]/.test(content);
     const cached=isEnglish?transCache.get(normTransKey(content)):null;
-    jinItems.push({title:zh,displayTitle:isEnglish?(cached||'翻譯中…'):zh,originalTitle:isEnglish?content:null,
+    jinItems.push({title:zh,displayTitle:isEnglish?(cached||content):zh,originalTitle:isEnglish?content:null,
       url:'https://www.jin10.com/flash/'+r.id,source:'金十數據',ms,important:!!r.important});
     if(jinItems.length>=18)break;
   }
   for(const r of (raw?.fj||[])){
     if(r.url!=null&&r.ms!=null){
-      const cached=transCache.get(normTransKey(r.originalTitle||r.title));
-      fjItems.push({...r,url:safeUrl(r.url),displayTitle:cached||(r.displayTitle&&r.displayTitle!=='翻譯中…'?r.displayTitle:'翻譯暫缺')});
+      const orig=r.originalTitle||r.title;
+      const cached=transCache.get(normTransKey(orig));
+      const existing=!isPlaceholderTrans(r.displayTitle)?r.displayTitle:null;
+      fjItems.push({...r,url:safeUrl(r.url),originalTitle:orig,displayTitle:cached||existing||orig});
       continue;
     }
     const title=String(r.title||'').trim(),link=String(r.link||'').trim();
     const ms=r.pubDate?Date.parse(r.pubDate):NaN;
     if(!title||!link.startsWith('http')||!Number.isFinite(ms))continue;
     const cached=transCache.get(normTransKey(title));
-    fjItems.push({title,displayTitle:cached||'翻譯中…',originalTitle:title,url:safeUrl(link),source:'FinancialJuice',ms});
+    fjItems.push({title,displayTitle:cached||title,originalTitle:title,url:safeUrl(link),source:'FinancialJuice',ms});
     if(fjItems.length>=8)break;
   }
   return {jinItems,fjItems};
 }
 async function translateFjItems(fjItems,jinItems){
-  const toTranslate=[...fjItems,...(jinItems||[]).filter(i=>i.originalTitle&&(i.displayTitle==='翻譯中…'||i.displayTitle==='翻譯暫缺'))];
+  const needsTrans=i=>{
+    const orig=i.originalTitle||i.title;
+    if(!orig)return false;
+    return isPlaceholderTrans(i.displayTitle)||i.displayTitle===orig||!/[一-鿿]/.test(i.displayTitle);
+  };
+  const toTranslate=[...fjItems,...(jinItems||[]).filter(i=>i.originalTitle&&needsTrans(i))];
   const groups=new Map();
   let changed=false;
   for(const item of toTranslate){
-    if(item.displayTitle&&item.displayTitle!=='翻譯中…'&&item.displayTitle!=='翻譯暫缺')continue;
-    const key=normTransKey(item.originalTitle||item.title);
-    if(!key){item.displayTitle='翻譯暫缺';changed=true;continue;}
+    if(!needsTrans(item))continue;
+    const orig=item.originalTitle||item.title;
+    const key=normTransKey(orig);
+    if(!key){item.displayTitle=orig||'';changed=true;continue;}
     if(transCache.has(key)){item.displayTitle=transCache.get(key);changed=true;continue;}
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push(item);
@@ -2552,10 +2573,10 @@ async function translateFjItems(fjItems,jinItems){
   if(changed){buildFlash(jinItems,fjItems);renderFlash();}
   if(!groups.size){
     if(toTranslate.length){
-      const miss=toTranslate.filter(i=>i.displayTitle==='翻譯暫缺').length;
-      setSource('translate','快訊繁中翻譯（MyMemory）',miss===0?'ok':(miss<toTranslate.length?'degraded':'error'),
-        miss===0?'全部已命中快取':`${miss} 則翻譯暫缺（不顯示英文標題）`,
-        {primarySource:'MyMemory Translate',effectiveData:miss<toTranslate.length});
+      const miss=toTranslate.filter(needsTrans).length;
+      setSource('translate','快訊繁中翻譯',miss===0?'ok':(miss<toTranslate.length?'degraded':'error'),
+        miss===0?'全部已命中快取':`${miss} 則顯示原文（可點擊「翻譯」按鈕）`,
+        {primarySource:'Translate Relay',effectiveData:miss<toTranslate.length});
     }
     return;
   }
@@ -2564,32 +2585,32 @@ async function translateFjItems(fjItems,jinItems){
   for(let idx=0;idx<entries.length;idx++){
     const [key,items]=entries[idx];
     if(aborted||Date.now()<transBlockedUntil){
-      for(const it of items)it.displayTitle='翻譯暫缺';
+      for(const it of items)it.displayTitle=it.originalTitle||it.title;
       changed=true;
       continue;
     }
     if(issuedNet>0)await sleep(250);
     const res=await translateTitle(key);
     if(!res.fromCache&&!res.skipped)issuedNet++;
-    for(const it of items)it.displayTitle=res.text||'翻譯暫缺';
+    for(const it of items)it.displayTitle=res.text||(it.originalTitle||it.title);
     changed=true;
     buildFlash(jinItems,fjItems);renderFlash();
     if(!res.ok){
       lastHttp=res.httpStatus||502;
       lastErr=res.error||`HTTP ${lastHttp}`;
-      if(lastHttp===429||lastHttp===504||res.skipped){
+      if(lastHttp===429||lastHttp===403||lastHttp===504||res.skipped){
         aborted=true;
       }
     }
   }
   if(aborted||changed){
     buildFlash(jinItems,fjItems);renderFlash();
-    const okCount=toTranslate.filter(i=>i.displayTitle&&i.displayTitle!=='翻譯暫缺'&&i.displayTitle!=='翻譯中…').length;
+    const okCount=toTranslate.filter(i=>!needsTrans(i)).length;
     const missCount=toTranslate.length-okCount;
     const st=missCount===0?'ok':(okCount>0?'degraded':'error');
-    setSource('translate',proxyBase()?'快訊繁中翻譯（MyMemory 中繼）':'快訊繁中翻譯（MyMemory）',st,
-      missCount===0?`已完成 ${okCount} 則繁中翻譯`:`${missCount} 則翻譯暫缺（不顯示英文標題${lastErr?'；'+lastErr:''}）`,
-      {primarySource:'MyMemory Translate',httpStatus:lastHttp,error:lastErr,effectiveData:okCount>0});
+    setSource('translate',proxyBase()?'快訊繁中翻譯（中繼）':'快訊繁中翻譯',st,
+      missCount===0?`已完成 ${okCount} 則繁中翻譯`:`${missCount} 則顯示原文（可點擊「翻譯」按鈕${lastErr?'；'+lastErr:''}）`,
+      {primarySource:'Translate Relay',httpStatus:lastHttp,error:lastErr,effectiveData:okCount>0});
   }
 }
 async function refreshFlash(){
@@ -2678,14 +2699,14 @@ function buildFlash(jinItems,fjItems){
     const other=i.source==='金十數據'?fjEntities:jinEntities;
     const confirmed=bothSources||[...entitiesOf(i.title)].some(e=>other.has(e));
     const rumor=RUMOR.some(w=>i.title.toLowerCase().includes(w));
-    const sent=ruleSentiment(i.displayTitle==='翻譯中…'||i.displayTitle==='翻譯暫缺'?i.title:i.displayTitle);
+    const sent=ruleSentiment(isPlaceholderTrans(i.displayTitle)?i.title:i.displayTitle);
     const topicKeys=c.rep.topics.filter(t=>!GENERIC.has(t)).slice(0,2);
-    return {title:i.displayTitle,originalTitle:i.originalTitle,url:i.url,source:i.source,
+    return {title:isPlaceholderTrans(i.displayTitle)?(i.originalTitle||i.title):i.displayTitle,originalTitle:i.originalTitle,url:i.url,source:i.source,
       time:stampOf(i.ms).slice(0,16),unverified:rumor||!confirmed,
       topic:topicKeys.length?topicKeys.map(k=>TOPICS.find(t=>t[0]===k)?.[1]||k).join('・'):null,
       relatedCount:c.members.length-1,
       related:c.members.filter(m=>m!==c.rep).sort((a,b)=>b.item.ms-a.item.ms).slice(0,6)
-        .map(m=>({title:m.item.displayTitle,url:m.item.url,source:m.item.source,time:stampOf(m.item.ms).slice(0,16)})),
+        .map(m=>({title:isPlaceholderTrans(m.item.displayTitle)?(m.item.originalTitle||m.item.title):m.item.displayTitle,originalTitle:m.item.originalTitle,url:m.item.url,source:m.item.source,time:stampOf(m.item.ms).slice(0,16)})),
       sentiment:sent.sentiment,sentimentReason:sent.reason};
   })};
 }
@@ -2696,6 +2717,17 @@ function renderFlash(note){
   const tag=i=>i.sentiment==='bullish'?`<span class="tag bull">利多${i.sentimentReason?'・'+esc(i.sentimentReason):''}</span>`
     :i.sentiment==='bearish'?`<span class="tag bear">利空${i.sentimentReason?'・'+esc(i.sentimentReason):''}</span>`
     :`<span class="tag neu">中性${i.sentimentReason?'・'+esc(i.sentimentReason):''}</span>`;
+  const renderLine=(title,orig,url,cls)=>{
+    const key=orig?normTransKey(orig):'';
+    const cachedZh=key?(transCache.get(key)||(!isPlaceholderTrans(title)&&title!==orig&&/[一-鿿]/.test(title)?title:null)):null;
+    const showOrig=!cachedZh||flashShowOrig.has(key);
+    const shown=showOrig?(orig||title):cachedZh;
+    const busy=Boolean(key&&flashTranslating.has(key));
+    const errTip=key?flashTrErr.get(key):null;
+    const btnLbl=busy?'翻譯中…':(cachedZh?(showOrig?'譯文':'原文'):'翻譯');
+    const btnHtml=orig?`<button type="button" class="btn tr-btn${cachedZh&&!showOrig?' tr-done':''}" data-tr-key="${esc(key)}" data-tr-orig="${esc(orig)}"${busy?' disabled':''} title="${esc(errTip||(cachedZh?'切換顯示原文／繁中':'即時翻譯為繁體中文'))}">${btnLbl}</button>`:'';
+    return `<div class="flash-head"><a${cls?` class="${cls}"`:''} href="${esc(safeUrl(url))}" target="_blank" rel="noopener">${esc(shown)}</a>${btnHtml}</div>`;
+  };
   $('#flashbody').innerHTML=`
     <div class="small dim">抓取 ${dateSpan(f.fetchedAt.slice(0,10),f.fetchedAt)}・利多 ${counts.bullish}・中性 ${counts.neutral}・利空 ${counts.bearish}
     （規則判斷・僅供參考，不進情境機率模型）${note?'・'+esc(note):''}</div>
@@ -2704,12 +2736,10 @@ function renderFlash(note){
         ${tag(i)}
         ${i.topic?`<span class="tag neu">${esc(i.topic)}</span>`:''}
         <span class="tiny dim">${esc(i.source)}・${dateSpan(String(i.time||'').slice(0,10),i.time)}</span></div>
-      <a class="title" href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener">${esc(i.title)}</a>
-      ${i.originalTitle&&i.title!=='翻譯中…'?`<details><summary class="tiny dim">原文（查核用）</summary>
-        <div class="small dim">${esc(i.originalTitle)}</div></details>`:''}
+      ${renderLine(i.title,i.originalTitle,i.url,'title')}
       ${i.relatedCount?`<details><summary class="tiny dim">另有 ${i.relatedCount} 則相關</summary>
         ${i.related.map(r=>`<div class="small" style="padding:4px 0">
-          <a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener">${esc(r.title)}</a>
+          ${renderLine(r.title,r.originalTitle,r.url,'')}
           <span class="tiny dim">${esc(r.source)}・${dateSpan(String(r.time||'').slice(0,10),r.time)}</span></div>`).join('')}</details>`:''}
     </div>`).join('')}`;
   renderWatchNews();
@@ -3620,7 +3650,36 @@ function init(){
     if(!proxyBase()&&fjItems.length)translateFjItems(fjItems,jinItems);
   }
   // events (delegation)
-  document.addEventListener('click',e=>{
+  document.addEventListener('click',async e=>{
+    const trBtn=e.target.closest('.tr-btn');
+    if(trBtn){
+      const key=trBtn.dataset.trKey||'',orig=trBtn.dataset.trOrig||'';
+      if(!key||!orig)return;
+      if(transCache.has(key)){
+        if(flashShowOrig.has(key))flashShowOrig.delete(key);else flashShowOrig.add(key);
+        renderFlash();
+        return;
+      }
+      if(flashTranslating.has(key))return;
+      flashTranslating.add(key);flashTrErr.delete(key);renderFlash();
+      const res=await translateTitle(orig,{force:true});
+      flashTranslating.delete(key);
+      if(res.ok&&res.text){
+        flashShowOrig.delete(key);
+        if(state.flash?.items){
+          for(const it of state.flash.items){
+            if(it.originalTitle&&normTransKey(it.originalTitle)===key)it.title=res.text;
+            for(const r of it.related||[]){
+              if(r.originalTitle&&normTransKey(r.originalTitle)===key)r.title=res.text;
+            }
+          }
+        }
+      }else{
+        flashTrErr.set(key,res.error||'翻譯失敗，請稍後重試');
+      }
+      renderFlash();
+      return;
+    }
     const pa=e.target.closest('[data-portfolio-action]');
     if(pa){const action=pa.dataset.portfolioAction,index=Number(pa.dataset.index);
       if(action==='add'||action==='edit'){

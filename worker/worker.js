@@ -1792,6 +1792,7 @@ function createWorkerApp() {
   const inFlight = new Map();
   let finmindCooldownUntil = 0;
   let translateCooldownUntil = 0;
+  let translateGtxCooldownUntil = 0;
   let translateBackoffMs = 60000;
 
   function pruneMemCache(maxEntries = 500) {
@@ -1811,6 +1812,7 @@ function createWorkerApp() {
     inFlight.clear();
     finmindCooldownUntil = 0;
     translateCooldownUntil = 0;
+    translateGtxCooldownUntil = 0;
     translateBackoffMs = 60000;
   }
 
@@ -2127,11 +2129,37 @@ function createWorkerApp() {
     }
   }
 
+  async function tryGoogleTranslateGtx(q) {
+    if (Date.now() < translateGtxCooldownUntil) {
+      return { ok: false, httpStatus: 429, error: 'Google Translate (gtx) 退避冷卻中', translatedText: null };
+    }
+    try {
+      const gUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-TW&dt=t&q=${encodeURIComponent(q)}`;
+      const res = await fetchWithTimeout(gUrl, {}, 8000, { retries: 0 });
+      const gj = await res.json();
+      const gt = Array.isArray(gj) && Array.isArray(gj[0])
+        ? gj[0].map(seg => (Array.isArray(seg) ? String(seg[0] || '') : '')).join('').trim()
+        : '';
+      if (gt && /[\u4e00-\u9fff]/.test(gt)) {
+        translateGtxCooldownUntil = 0;
+        return { ok: true, httpStatus: 200, error: null, translatedText: gt };
+      }
+      return { ok: false, httpStatus: 502, error: 'Google Translate 未回傳有效繁中翻譯', translatedText: null };
+    } catch (err) {
+      const st = err?.httpStatus || (err?.code === 'TIMEOUT' ? 504 : 502);
+      if (st === 429 || st === 403 || err?.code === 'TIMEOUT') {
+        translateGtxCooldownUntil = Date.now() + 60000;
+      }
+      return { ok: false, httpStatus: st, error: err?.message || 'Google Translate 連線失敗', translatedText: null };
+    }
+  }
+
   async function handleTranslate(q, env, ctx) {
     const fetchedAt = new Date().toISOString();
     const cd = await readCooldown('translate', env);
+    let mmFail = null;
     if (cd.active) {
-      return {
+      mmFail = {
         ok: false,
         status: 'error',
         sourceTier: 'unavailable',
@@ -2147,30 +2175,46 @@ function createWorkerApp() {
         error: 'MyMemory 翻譯退避冷卻中',
         translatedText: null,
       };
-    }
-    const setBackoff = () => {
-      const until = Date.now() + translateBackoffMs;
-      const nextBackoff = Math.min(300000, translateBackoffMs * 2);
-      writeCooldown('translate', until, nextBackoff, env, ctx);
-      return until;
-    };
-    try {
-      let trUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=en%7Czh-TW`;
-      const mmEmail = String(env?.MYMEMORY_EMAIL || '').trim();
-      if (mmEmail) trUrl += `&de=${encodeURIComponent(mmEmail)}`;
-      const res = await fetchWithTimeout(
-        trUrl,
-        {},
-        10000,
-        { retries: 0 },
-      );
-      const j = await res.json();
-      const t = String(j?.responseData?.translatedText || '').trim();
-      if (!t || /MYMEMORY WARNING/i.test(t) || !/[\u4e00-\u9fff]/.test(t)) {
+    } else {
+      const setBackoff = () => {
+        const until = Date.now() + translateBackoffMs;
+        const nextBackoff = Math.min(300000, translateBackoffMs * 2);
+        writeCooldown('translate', until, nextBackoff, env, ctx);
+        return until;
+      };
+      try {
+        let trUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=en%7Czh-TW`;
+        const mmEmail = String(env?.MYMEMORY_EMAIL || '').trim();
+        if (mmEmail) trUrl += `&de=${encodeURIComponent(mmEmail)}`;
+        const res = await fetchWithTimeout(
+          trUrl,
+          {},
+          10000,
+          { retries: 0 },
+        );
+        const j = await res.json();
+        const t = String(j?.responseData?.translatedText || '').trim();
+        if (t && !/MYMEMORY WARNING/i.test(t) && /[\u4e00-\u9fff]/.test(t)) {
+          translateBackoffMs = 60000;
+          return {
+            ok: true,
+            status: 'ok',
+            sourceTier: 'primary',
+            httpStatus: 200,
+            source: 'MyMemory Translate',
+            fallbackSource: null,
+            marketTimeZone: 'Asia/Taipei',
+            marketTimestamp: null,
+            dataDate: tpNowParts().date,
+            fetchedAt,
+            error: null,
+            translatedText: t,
+          };
+        }
         const respStatus = Number(j?.responseStatus);
         const isQuotaOrBlock = /MYMEMORY WARNING/i.test(t) || respStatus === 429 || respStatus === 403;
         const until = isQuotaOrBlock ? setBackoff() : null;
-        return {
+        mmFail = {
           ok: false,
           status: 'error',
           sourceTier: 'unavailable',
@@ -2185,41 +2229,46 @@ function createWorkerApp() {
           error: respStatus === 403 ? 'MyMemory 拒絕存取 (HTTP 403)' : (isQuotaOrBlock ? 'MyMemory 限流警示' : 'MyMemory 未回傳有效繁中翻譯'),
           translatedText: null,
         };
+      } catch (err) {
+        const httpStatus = err?.httpStatus || (err?.code === 'TIMEOUT' ? 504 : 502);
+        const until = (httpStatus === 429 || httpStatus === 403 || err?.code === 'TIMEOUT') ? setBackoff() : null;
+        mmFail = {
+          ok: false,
+          status: 'error',
+          sourceTier: 'unavailable',
+          httpStatus,
+          source: 'MyMemory Translate',
+          fallbackSource: null,
+          marketTimeZone: 'Asia/Taipei',
+          marketTimestamp: null,
+          dataDate: null,
+          fetchedAt,
+          ...(until ? { cooldownUntil: new Date(until).toISOString() } : {}),
+          error: err?.message || 'MyMemory 連線失敗',
+          translatedText: null,
+        };
       }
-      translateBackoffMs = 60000;
+    }
+    // Fallback to Google Translate free gtx endpoint when MyMemory is blocked/rate-limited/failed
+    const gtx = await tryGoogleTranslateGtx(q);
+    if (gtx.ok && gtx.translatedText) {
       return {
         ok: true,
-        status: 'ok',
-        sourceTier: 'primary',
+        status: 'degraded',
+        sourceTier: 'fallback',
         httpStatus: 200,
-        source: 'MyMemory Translate',
-        fallbackSource: null,
+        source: 'Google Translate (gtx)',
+        fallbackSource: 'Google Translate (gtx)',
         marketTimeZone: 'Asia/Taipei',
         marketTimestamp: null,
         dataDate: tpNowParts().date,
         fetchedAt,
         error: null,
-        translatedText: t,
-      };
-    } catch (err) {
-      const httpStatus = err?.httpStatus || (err?.code === 'TIMEOUT' ? 504 : 502);
-      const until = (httpStatus === 429 || httpStatus === 403 || err?.code === 'TIMEOUT') ? setBackoff() : null;
-      return {
-        ok: false,
-        status: 'error',
-        sourceTier: 'unavailable',
-        httpStatus,
-        source: 'MyMemory Translate',
-        fallbackSource: null,
-        marketTimeZone: 'Asia/Taipei',
-        marketTimestamp: null,
-        dataDate: null,
-        fetchedAt,
-        ...(until ? { cooldownUntil: new Date(until).toISOString() } : {}),
-        error: err?.message || 'MyMemory 連線失敗',
-        translatedText: null,
+        primaryError: mmFail?.error || null,
+        translatedText: gtx.translatedText,
       };
     }
+    return mmFail;
   }
 
   async function fetch(request, env, ctx) {

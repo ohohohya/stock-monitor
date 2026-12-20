@@ -88,8 +88,12 @@ summary{min-height:36px;cursor:pointer;font-size:14px;display:flex;align-items:c
 .modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px}
 .modal .panel{background:var(--surface);width:100%;max-width:640px;max-height:88dvh;overflow-y:auto;border-radius:18px;padding:18px}
 .flashitem{padding:10px 0;border-bottom:1px solid var(--border)}
+.flash-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-top:4px}
+.flash-head a{flex:1;min-width:0}
 .flashitem a.title{color:var(--text);text-decoration:none;font-weight:600;line-height:1.55}
 .flashitem a.title:hover{text-decoration:underline}
+.tr-btn{flex-shrink:0;padding:2px 8px;font-size:11px;line-height:1.4;border-radius:6px;white-space:nowrap}
+.tr-btn.tr-done{opacity:.72}
 .tag{font-size:11px;font-weight:800;border-radius:6px;padding:2px 7px;white-space:nowrap}
 .tag.bull{background:rgba(217,45,32,.14);color:var(--up)}
 .tag.bear{background:rgba(7,148,69,.14);color:var(--down)}

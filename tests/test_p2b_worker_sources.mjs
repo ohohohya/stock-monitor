@@ -281,8 +281,8 @@ test('P2-B.4 /api/translate deduplicates identical/whitespace-variant text, cach
 
   // 429 triggers exponential backoff cooldown and does not cache error
   let upstream429 = 0;
-  await withMockEnv(async () => {
-    upstream429++;
+  await withMockEnv(async url => {
+    if (url.includes('mymemory')) upstream429++;
     return mkJsonRes({ responseStatus: 429, responseData: { translatedText: 'MYMEMORY WARNING: QUOTA EXCEEDED' } }, 200);
   }, async nowCtl => {
     const r1 = await (await callWorker('/api/translate?q=Chip%20export%20rules')).json();
@@ -495,8 +495,8 @@ test('P0.1 DOMException AbortError readonly .code does not crash fetchWithTimeou
   });
 
   let trCalls = 0;
-  await withMockEnv(async () => {
-    trCalls++;
+  await withMockEnv(async url => {
+    if (url.includes('mymemory')) trCalls++;
     throw new DOMException('The operation was aborted.', 'AbortError');
   }, async () => {
     const j1 = await (await callWorker('/api/translate?q=Rate%20cut%20ahead')).json();
@@ -584,10 +584,10 @@ test('P0.5 /api/tpex-sector falls back to r.jina.ai when direct TPEX is blocked/
   });
 });
 
-test('P0.6 /api/translate triggers backoff on HTTP 403 and appends optional MYMEMORY_EMAIL', async () => {
+test('P0.6 /api/translate triggers backoff on HTTP 403, falls back to Google gtx, and appends optional MYMEMORY_EMAIL', async () => {
   let calls403 = 0;
-  await withMockEnv(async () => {
-    calls403++;
+  await withMockEnv(async url => {
+    if (url.includes('mymemory')) calls403++;
     return mkTextRes('Forbidden', 403);
   }, async () => {
     const j1 = await (await callWorker('/api/translate?q=US%20CPI%20cools')).json();
@@ -600,6 +600,25 @@ test('P0.6 /api/translate triggers backoff on HTTP 403 and appends optional MYME
     assert.equal(j2.ok, false);
     assert.equal(j2.httpStatus, 429);
     assert.equal(calls403, 1, '403 cooldown must prevent spamming MyMemory');
+  });
+
+  // MyMemory 403 -> Google Translate gtx fallback succeeds and caches degraded response
+  let mmHits = 0, gtxHits = 0;
+  await withMockEnv(async url => {
+    if (url.includes('mymemory')) { mmHits++; return mkTextRes('Forbidden', 403); }
+    if (url.includes('translate.googleapis.com')) {
+      gtxHits++;
+      return mkJsonRes([[['美國通膨降溫', 'US CPI cools', null, null, 10]], null, 'en']);
+    }
+    return mkTextRes('Not Found', 404);
+  }, async () => {
+    const j = await (await callWorker('/api/translate?q=US%20CPI%20cools')).json();
+    assert.equal(j.ok, true);
+    assert.equal(j.status, 'degraded');
+    assert.equal(j.sourceTier, 'fallback');
+    assert.equal(j.translatedText, '美國通膨降溫');
+    assert.equal(mmHits, 1);
+    assert.equal(gtxHits, 1);
   });
 
   let seenUrl = '';

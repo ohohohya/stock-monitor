@@ -355,10 +355,11 @@ def verify_mode(mode: str, out_dir: Path, tmp_dir: Path) -> None:
             assert "替代成功" in vb_txt, f"Missing separate fallbackSuccessAt label on degraded FinMind: {vb_txt[:800]}"
             page.click("#verify-summary")
 
-            # Check P2-B dedup & MyMemory 429 fallback safety (core quotes intact, 0 untranslated main title)
+            # Check P2-B dedup & rate-limit fallback: show original English + inline Translate button (never 翻譯暫缺)
             flash_txt = page.locator("#flashbody").inner_text()
             assert "聯準會維持利率不變" in flash_txt, f"Missing translated FJ headline: {flash_txt}"
-            assert "翻譯暫缺" in flash_txt, f"Missing 翻譯暫缺 placeholder for rate-limited FJ item: {flash_txt}"
+            assert "翻譯暫缺" not in flash_txt, f"Should show original headline instead of 翻譯暫缺: {flash_txt}"
+            assert page.locator("#flashbody .tr-btn").count() >= 1, "Missing inline translate button (.tr-btn)"
             assert len(finmind_calls) == 1, f"Expected single FinMind probe before cooldown, got {len(finmind_calls)}"
             assert len(translate_calls) <= 2, f"Duplicate English title was not deduplicated: {translate_calls}"
             for ru in relay_requests:
