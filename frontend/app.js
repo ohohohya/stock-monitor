@@ -3454,7 +3454,7 @@ async function refreshFull(){
     })());
     jobs.push((async()=>{
       const needBars=state.watch.filter(w=>{
-        if(w.kind==='futures'||w.code==='TPEX')return false;
+        if(w.kind==='futures'||w.code==='TPEX'||w.code==='TAIEX')return false;
         const c=state.cards[w.code];if(!c)return false;
         return !c.bars||c.bars.length<30||(!fmOk&&String(c.bars.at(-1)?.[0]||'')<todayStr);
       });
