@@ -41,8 +41,10 @@ async function withMockEnv(fetchHandler, fn, fixedNowMs = null) {
   }
 }
 
-function callWorker(pathAndQuery, method = 'GET', env = {}, headers = {}) {
-  const req = new Request(`https://worker.test${pathAndQuery}`, { method, headers });
+function callWorker(pathAndQuery, method = 'GET', env = {}, headers = {}, body = undefined) {
+  const init = { method, headers };
+  if (body !== undefined) init.body = typeof body === 'string' ? body : JSON.stringify(body);
+  const req = new Request(`https://worker.test${pathAndQuery}`, init);
   return worker.fetch(req, env, { waitUntil() {} });
 }
 
@@ -686,5 +688,65 @@ test('P1.1 /api/kline5m .TW -> .TWO fallback, /api/finmind token & empty data no
     const j = await (await callWorker('/api/etf-detail?codes=0050')).json();
     assert.equal(j.ok, true);
     assert.equal(j.map['0050'].aumYi, 1234.57);
+  });
+});
+
+test('P1.2 POST /api/sentiment uses Workers AI, caches per headline, handles quota fallback, and keeps 405 elsewhere', async () => {
+  let aiCalls = 0;
+  const mockAi = {
+    async run(_model, _input) {
+      aiCalls++;
+      return {
+        response: JSON.stringify([
+          { i: 0, s: 'bearish', r: '降息延後' },
+          { i: 1, s: 'bullish', r: 'AI 擴產' },
+        ]),
+      };
+    },
+  };
+  await withMockEnv(async () => mkTextRes('unused', 404), async () => {
+    const items = [
+      { key: 'k1', text: '聯準會放棄降息' },
+      { key: 'k2', text: '輝達宣布擴大 AI 晶片產能' },
+    ];
+    const r1 = await callWorker('/api/sentiment', 'POST', { AI: mockAi }, { 'Content-Type': 'application/json' }, { items });
+    const j1 = await r1.json();
+    assert.equal(r1.status, 200);
+    assert.equal(j1.ok, true);
+    assert.equal(j1.results.k1.sentiment, 'bearish');
+    assert.equal(j1.results.k2.sentiment, 'bullish');
+    assert.equal(aiCalls, 1);
+
+    // Second request with same keys must hit per-headline cache (0 AI calls)
+    const r2 = await callWorker('/api/sentiment', 'POST', { AI: mockAi }, { 'Content-Type': 'application/json' }, { items });
+    const j2 = await r2.json();
+    assert.equal(j2.ok, true);
+    assert.equal(j2.source, 'Workers AI (cache)');
+    assert.equal(aiCalls, 1);
+
+    // POST on other routes must still return 405
+    const r405 = await callWorker('/api/flash', 'POST', { AI: mockAi });
+    assert.equal(r405.status, 405);
+  });
+
+  // Quota error triggers cooldown cleanly without throwing
+  let failCalls = 0;
+  const failingAi = {
+    async run() {
+      failCalls++;
+      throw new Error('Daily free neuron limit exceeded');
+    },
+  };
+  await withMockEnv(async () => mkTextRes('unused', 404), async () => {
+    const r1 = await callWorker('/api/sentiment', 'POST', { AI: failingAi }, { 'Content-Type': 'application/json' }, { items: [{ key: 'k3', text: 'Oil surges' }] });
+    const j1 = await r1.json();
+    assert.equal(j1.ok, false);
+    assert.ok(j1.cooldownUntil, 'AI failure must activate cooldown');
+    const callsAfter1 = failCalls;
+    const r2 = await callWorker('/api/sentiment', 'POST', { AI: failingAi }, { 'Content-Type': 'application/json' }, { items: [{ key: 'k4', text: 'Gold rises' }] });
+    const j2 = await r2.json();
+    assert.equal(j2.ok, false);
+    assert.equal(j2.httpStatus, 429);
+    assert.equal(failCalls, callsAfter1, 'Cooldown must prevent hammering Workers AI');
   });
 });

@@ -217,6 +217,23 @@ def verify_mode(mode: str, out_dir: Path, tmp_dir: Path) -> None:
                     "source": "FinMind API v4", "error": "Requests reach the upper limit", "data": [],
                 }, ensure_ascii=False))
                 return
+            if parsed.path == "/api/sentiment":
+                raw_body = route.request.post_data or "{}"
+                items = (json.loads(raw_body) or {}).get("items") or []
+                res_map = {}
+                for it in items:
+                    k = str(it.get("key") or "")
+                    t = str(it.get("text") or "")
+                    if "聯準會" in t or "Fed" in t:
+                        res_map[k] = {"sentiment": "bullish", "reason": "利率持穩", "by": "ai"}
+                    elif "關稅" in t or "tariff" in t.lower() or "surge" in t.lower() or "oil" in t.lower():
+                        res_map[k] = {"sentiment": "bearish", "reason": "成本上升", "by": "ai"}
+                    else:
+                        res_map[k] = {"sentiment": "neutral", "reason": "一般快訊", "by": "ai"}
+                route.fulfill(status=200, content_type="application/json", body=json.dumps({
+                    "ok": True, "status": "ok", "source": "Workers AI (mock)", "results": res_map,
+                }, ensure_ascii=False))
+                return
             if parsed.path == "/api/translate":
                 q_text = qs.get("q", [""])[0]
                 translate_calls.append(q_text)
@@ -360,6 +377,7 @@ def verify_mode(mode: str, out_dir: Path, tmp_dir: Path) -> None:
             assert "聯準會維持利率不變" in flash_txt, f"Missing translated FJ headline: {flash_txt}"
             assert "翻譯暫缺" not in flash_txt, f"Should show original headline instead of 翻譯暫缺: {flash_txt}"
             assert page.locator("#flashbody .tr-btn").count() >= 1, "Missing inline translate button (.tr-btn)"
+            assert not ("利多 0・" in flash_txt and "・利空 0" in flash_txt), f"Flash sentiment must not be all-neutral: {flash_txt[:220]}"
             assert len(finmind_calls) == 1, f"Expected single FinMind probe before cooldown, got {len(finmind_calls)}"
             assert len(translate_calls) <= 2, f"Duplicate English title was not deduplicated: {translate_calls}"
             for ru in relay_requests:
@@ -367,10 +385,15 @@ def verify_mode(mode: str, out_dir: Path, tmp_dir: Path) -> None:
                     f"Private portfolio leaked in relay request URL: {ru}"
                 )
 
-            # Night flip & 2 consecutive auto-refresh rounds
+            # Night flip & 2 consecutive auto-refresh rounds + verify ZERO vertical clipping on .flip-back
             page.click("#allnight")
             time.sleep(0.6)
             assert page.locator("#cardgrid .flip-inner.flipped").count() == 3
+            clipped = page.eval_on_selector_all(
+                "#cardgrid .flip-inner.flipped .flip-back",
+                "els => els.filter(e => e.scrollHeight > e.clientHeight + 2).map(e => ({h:e.clientHeight, sh:e.scrollHeight}))",
+            )
+            assert not clipped, f"Night card back face is clipped vertically: {clipped}"
             t0 = _read_night(page)
             page.select_option("#interval", "5")
             time.sleep(5.8)

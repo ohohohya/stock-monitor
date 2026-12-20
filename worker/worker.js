@@ -6,7 +6,7 @@
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36';
 const CORS_BASE_HEADERS = {
-  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
   Vary: 'Origin',
 };
@@ -1793,6 +1793,7 @@ function createWorkerApp() {
   let finmindCooldownUntil = 0;
   let translateCooldownUntil = 0;
   let translateGtxCooldownUntil = 0;
+  let sentimentCooldownUntil = 0;
   let translateBackoffMs = 60000;
 
   function pruneMemCache(maxEntries = 500) {
@@ -1813,6 +1814,7 @@ function createWorkerApp() {
     finmindCooldownUntil = 0;
     translateCooldownUntil = 0;
     translateGtxCooldownUntil = 0;
+    sentimentCooldownUntil = 0;
     translateBackoffMs = 60000;
   }
 
@@ -2282,14 +2284,161 @@ function createWorkerApp() {
     return mmFail;
   }
 
+  async function handleSentiment(items, env, ctx) {
+    const fetchedAt = new Date().toISOString();
+    const cleaned = (Array.isArray(items) ? items : [])
+      .map(it => ({
+        key: String(it?.key || '').replace(/\s+/g, ' ').trim().slice(0, 220),
+        text: String(it?.text || '').replace(/\s+/g, ' ').trim().slice(0, 260),
+      }))
+      .filter(it => it.key && it.text)
+      .slice(0, 15);
+    if (!cleaned.length) {
+      return { ok: false, status: 'error', source: 'Workers AI', fetchedAt, error: '無有效標題', results: {} };
+    }
+    const results = {};
+    const pending = [];
+    const now = Date.now();
+    for (const it of cleaned) {
+      const ck = `sent:${it.key}`;
+      const hit = memCache.get(ck);
+      if (hit && hit.exp > now && hit.val) {
+        results[it.key] = hit.val;
+      } else {
+        pending.push(it);
+      }
+    }
+    if (!pending.length) {
+      return {
+        ok: true,
+        status: 'ok',
+        sourceTier: 'primary',
+        source: 'Workers AI (cache)',
+        fetchedAt,
+        error: null,
+        results,
+      };
+    }
+    if (!env?.AI || typeof env.AI.run !== 'function') {
+      return {
+        ok: false,
+        status: 'unavailable',
+        sourceTier: 'unavailable',
+        source: 'Workers AI',
+        fetchedAt,
+        error: 'Workers AI 未綁定',
+        results,
+      };
+    }
+    if (Date.now() < sentimentCooldownUntil) {
+      return {
+        ok: false,
+        status: 'error',
+        sourceTier: 'unavailable',
+        httpStatus: 429,
+        source: 'Workers AI',
+        fetchedAt,
+        cooldownUntil: new Date(sentimentCooldownUntil).toISOString(),
+        error: 'Workers AI 退避冷卻中',
+        results,
+      };
+    }
+    const lines = pending.map((it, idx) => `${idx}: ${it.text}`).join('\n');
+    const prompt = [
+      '你是台股與美股科技股研究員。請從「對台股加權指數、半導體與科技股影響」的角度，判斷下列快訊的情緒方向與簡短原因。',
+      '規則：',
+      '1. s 僅能為 "bullish"（利多）、"bearish"（利空）或 "neutral"（中性）。',
+      '2. r 為繁體中文簡短原因（最多 6 字，如「降息預期」「殖利率飆升」「AI 擴產」「地緣資安」「外交禮節」）。',
+      '3. 注意否定與金融反向因果：如「放棄降息」「殖利率飆升」「油價暴漲」為 bearish；「通膨降溫」「停火」為 bullish；純外交祝賀或無明確市場影響為 neutral。',
+      '4. 僅輸出純 JSON 陣列，禁止任何其他說明文字：[{"i":0,"s":"bullish","r":"降息預期"}]',
+      '快訊清單：',
+      lines,
+    ].join('\n');
+    const models = ['@cf/meta/llama-3.1-8b-instruct-fast', '@cf/meta/llama-3.2-3b-instruct'];
+    let lastErr = null;
+    for (const model of models) {
+      try {
+        const resp = await env.AI.run(model, {
+          messages: [
+            { role: 'system', content: 'You output strict JSON arrays only. No markdown, no commentary.' },
+            { role: 'user', content: prompt },
+          ],
+          max_tokens: 512,
+          temperature: 0.1,
+        });
+        const rawText = typeof resp === 'string'
+          ? resp
+          : String(resp?.response ?? resp?.result?.response ?? resp?.choices?.[0]?.message?.content ?? '');
+        const m = rawText.match(/\[[\s\S]*\]/);
+        if (!m) throw new Error('Workers AI 未回傳 JSON 陣列');
+        const arr = JSON.parse(m[0]);
+        if (!Array.isArray(arr)) throw new Error('Workers AI JSON 格式錯誤');
+        let parsed = 0;
+        for (const row of arr) {
+          const idx = Number(row?.i);
+          if (!Number.isInteger(idx) || idx < 0 || idx >= pending.length) continue;
+          const s = String(row?.s || '').toLowerCase();
+          if (s !== 'bullish' && s !== 'bearish' && s !== 'neutral') continue;
+          const r = String(row?.r || '').replace(/[\r\n]/g, '').trim().slice(0, 10) || (s === 'neutral' ? '一般快訊' : 'AI 語意');
+          const key = pending[idx].key;
+          const val = { sentiment: s, reason: r, by: 'ai' };
+          results[key] = val;
+          memCache.set(`sent:${key}`, { exp: Date.now() + 86400_000, val });
+          if (memCache.size > 500) {
+            const firstKey = memCache.keys().next().value;
+            if (firstKey !== undefined) memCache.delete(firstKey);
+          }
+          parsed++;
+        }
+        if (parsed > 0) {
+          sentimentCooldownUntil = 0;
+          return {
+            ok: true,
+            status: 'ok',
+            sourceTier: 'primary',
+            httpStatus: 200,
+            source: `Workers AI (${model.split('/').pop()})`,
+            fetchedAt,
+            error: null,
+            results,
+          };
+        }
+        lastErr = 'Workers AI 解析筆數為 0';
+      } catch (err) {
+        lastErr = err?.message || 'Workers AI 執行失敗';
+      }
+    }
+    sentimentCooldownUntil = Date.now() + 300_000;
+    return {
+      ok: false,
+      status: 'error',
+      sourceTier: 'unavailable',
+      httpStatus: 502,
+      source: 'Workers AI',
+      fetchedAt,
+      cooldownUntil: new Date(sentimentCooldownUntil).toISOString(),
+      error: lastErr || 'Workers AI 失敗',
+      results,
+    };
+  }
+
   async function fetch(request, env, ctx) {
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: corsHeadersForRequest(request) });
     }
+    const url = new URL(request.url);
+    if (request.method === 'POST' && url.pathname === '/api/sentiment') {
+      try {
+        const body = await request.json().catch(() => null);
+        const payload = await handleSentiment(body?.items, env, ctx);
+        return jsonResp(payload, 200, 0, {}, request);
+      } catch (err) {
+        return jsonResp({ ok: false, error: String(err?.message || err), results: {} }, 400, 0, {}, request);
+      }
+    }
     if (request.method !== 'GET') {
       return jsonResp({ error: 'Method Not Allowed' }, 405, 0, {}, request);
     }
-    const url = new URL(request.url);
     try {
       switch (url.pathname) {
         case '/health':

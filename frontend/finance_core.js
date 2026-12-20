@@ -1758,6 +1758,80 @@
     };
   }
 
+  const SENTIMENT_COMPOUND_RULES = [
+    // Negation / inversion & strong macro/financial rules (weight +-2 to -3)
+    [/(放棄|延後|暫緩|不會|不太可能|排除).*(降息|寬鬆)|(rule out|delay|pause|skip|no|abandon).*(rate cut|easing)/i, -3, '降息預期降溫'],
+    [/(維持利率不變|按兵不動|未升息|暫停升息|結束升息|holds? rates? steady|rates? unchanged|pause.*rate hike)/i, 3, '利率持穩'],
+    [/(殖利率|收益率|美債).*(飆升|大漲|走高|攀升|創高)|(treasury|bond)?\s*yields?\s*(surge|jump|spike|climb|rise)/i, -3, '殖利率走高'],
+    [/(殖利率|收益率|美債).*(回落|大跌|走低|下滑)|(treasury|bond)?\s*yields?\s*(drop|fall|slide|ease|retreat)/i, 2, '殖利率回落'],
+    [/出口管制|export control|實體清單|entity list|制裁|sanctions?/i, -2, '貿易/制裁'],
+    [/加徵關稅|提高關稅|課徵關稅|關稅.*(加|升|提高|威脅|重課)|tariffs?.*(raise|hike|increase|impose|threat)/i, -2, '關稅風險'],
+    [/取消關稅|關稅.*(取消|下調|豁免|暫緩)|放寬.*出口管制|(lift|cut|exempt|ease).*(tariff|export control)/i, 2, '貿易緩和'],
+    [/地緣.*(衝突|緊張|升級)|開戰|空襲|導彈|飛彈|軍事打擊|擊斃|封鎖.*海峽|荷莫茲.*(封|關)|網路攻擊|網攻|駭客攻擊|kinetic strike|airstrike|missile|cyberattack|terrorist|killed.*cartel|retaliat/i, -2, '地緣/資安'],
+    [/停火|和平協議|達成停戰|ceasefire|peace (deal|agreement)|truce/i, 2, '地緣降溫'],
+    [/升息|加息|鷹派|rate hike|hawkish/i, -2, '利率偏鷹'],
+    [/降息|寬鬆|降準|鴿派|rate cut|dovish|quantitative easing|\bQE\b/i, 2, '利率/流動性'],
+    [/通膨.*(高於|超出|升溫|反彈|加速)|CPI.*(高於|超出|升溫)|inflation.*(hotter|above|acceler|rebound|rise)/i, -2, '通膨升溫'],
+    [/通膨.*(低於|降溫|放緩|回落)|CPI.*(低於|降溫|放緩)|inflation.*(cool|slow|below|ease|moderat)/i, 2, '通膨降溫'],
+    [/(營收|財報|獲利|EPS).*(優於預期|超預期|創新高|大增|成長|強勁)|(earnings|revenue|profit|sales)\s*(beat|top|surpass|surge|record)/i, 2, '財報/營收'],
+    [/(營收|財報|獲利|EPS|展望).*(不如預期|低於預期|下修|衰退|虧損|警示)|miss(es|ed)?\s*(estimates|expectations)|cuts?\s*(guidance|outlook|forecast)/i, -2, '財報/展望'],
+    [/油價.*(大漲|飆升|暴漲)|oil (prices? )?(surge|spike|jump)/i, -2, '油價成本'],
+    [/油價.*(大跌|重挫|回落)|oil (prices? )?(plunge|drop|fall|slide)/i, 1, '油價回落'],
+  ];
+
+  const SENTIMENT_BROAD_RULES = [
+    // Bullish (+1)
+    [/(台股|加權|美股|那斯達克|費半|半導體|晶片|AI|輝達|台積電).*(大漲|飆漲|收漲|收高|走高|反彈|創高|新高|突破)/i, 1, '市場走強'],
+    [/(大漲|飆漲|漲停|收漲|收高|反彈|創新高|買超|加碼|上調目標價|看多|利好|強勁需求)/i, 1, '動能偏多'],
+    [/(加速.*研發|擴大投資|擴產|訂單滿載|深化.*計算|數據基礎設施|新晶片|算力.*(需求|擴張)|獲批|批准.*提名|通過.*法案|簽約|合作)/i, 1, 'AI/政策利多'],
+    [/\b(rally|rallies|surge|surges|jump|jumps|soar|soars|advance|advances|record high|upgrade|upgrades|bullish|strong demand|accelerate r&d|expand|approves?|approved|partnership|boosts?)\b/i, 1, '市場/政策利多'],
+    // Bearish (-1)
+    [/(台股|加權|美股|那斯達克|費半|半導體|晶片|AI|輝達|台積電).*(大跌|重挫|收跌|收低|走低|回落|跌破|崩跌)/i, -1, '市場走弱'],
+    [/(大跌|重挫|跌停|收跌|收低|崩跌|賣超|減碼|砍單|裁員|虧損|違約|停產|延遲|下調目標價|降評|衰退|滯脹|破產|調查|訴訟|罰款|監管打壓|跌破)/i, -1, '風險/走弱'],
+    [/\b(plunge|plunges|slump|slumps|tumble|tumbles|sell-off|selloff|drop|drops|fall|falls|decline|declines|downgrade|downgrades|bearish|layoff|layoffs|recession|default|lawsuit|probe|warning|slowdown|ban|bans|restrict|restrictions?|attack|strike|conflict)\b/i, -1, '風險/走弱'],
+  ];
+
+  const CEREMONIAL_NEUTRAL_RE = /祝賀|致電|會見|會晤|出席|致辭|晚宴|合影|訪問|雙邊關係|congratulates?|phone call|bilateral ties|meets?|met with|attends?|ceremony|visit/i;
+
+  function ruleSentiment(title, origTitle = '') {
+    const text = [title, origTitle].filter(Boolean).join(' ').trim();
+    if (!text) return { sentiment: 'neutral', reason: '一般快訊' };
+    let bull = 0;
+    let bear = 0;
+    let bullReason = null;
+    let bearReason = null;
+    for (const [re, w, reason] of SENTIMENT_COMPOUND_RULES) {
+      if (re.test(text)) {
+        if (w > 0) {
+          bull += w;
+          if (!bullReason) bullReason = reason;
+        } else {
+          bear += -w;
+          if (!bearReason) bearReason = reason;
+        }
+      }
+    }
+    for (const [re, w, reason] of SENTIMENT_BROAD_RULES) {
+      if (re.test(text)) {
+        if (w > 0) {
+          bull += w;
+          if (!bullReason) bullReason = reason;
+        } else {
+          bear += -w;
+          if (!bearReason) bearReason = reason;
+        }
+      }
+    }
+    if (bull > bear) return { sentiment: 'bullish', reason: bullReason || '偏多訊號' };
+    if (bear > bull) return { sentiment: 'bearish', reason: bearReason || '偏空訊號' };
+    if (bull > 0 && bear > 0) return { sentiment: 'neutral', reason: '多空交錯' };
+    if (/金價.*(大漲|創新高)|黃金.*(大漲|創新高)|gold.*(record|high|surge)/i.test(text)) {
+      return { sentiment: 'neutral', reason: '避險需求' };
+    }
+    if (CEREMONIAL_NEUTRAL_RE.test(text)) return { sentiment: 'neutral', reason: '外交/人事' };
+    return { sentiment: 'neutral', reason: '一般快訊' };
+  }
+
   return {
     tpParts,
     tpDateStr,
@@ -1793,5 +1867,6 @@
     evaluateScenarioLockState,
     deriveScenarioFeaturesV2,
     predictScenarioV2,
+    ruleSentiment,
   };
 });

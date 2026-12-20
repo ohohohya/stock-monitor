@@ -976,9 +976,7 @@ function cardBack(c){
     </div>
     ${nd.rangePos!=null?`<div class="small" style="margin-top:10px">夜盤區間位置 ${fmt(nd.rangePos,1)}%（低 ${fmt(q.low,w.dec)} — 高 ${fmt(q.high,w.dec)}）</div>
     <div class="rangebar" role="img" aria-label="現價位於夜盤區間 ${fmt(nd.rangePos,1)}% 位置"><i style="left:${Math.min(100,Math.max(0,nd.rangePos))}%"></i></div>`:''}
-    <p class="tiny" style="color:#98a4b8;line-height:1.7">推估・非保證：跳空以夜盤價與現股收盤差推估；量能倍數口徑為今晚累計至今 ÷ 上一夜盤全程
-    ${nd.prevAfter?`（上一夜盤 ${nd.prevAfter.date} 量 ${fmt(nd.prevAfter.volume,0)} 口，FinMind/期交所）`:'（上一夜盤量暫缺）'}。
-    夜盤${w.kind==='futures'?'15:00':'17:25'}–次日05:00。</p>
+    <p class="tiny night-note">推估・非保證：跳空＝夜盤價減現股收盤；量能＝今晚累計 ÷ 上一夜盤全程${nd.prevAfter?`（${nd.prevAfter.date} ${fmt(nd.prevAfter.volume,0)} 口）`:'（量暫缺）'}・夜盤 ${w.kind==='futures'?'15:00':'17:25'}–05:00。</p>
     ${prevNightHtml(c)}
   </div>`;
 }
@@ -986,8 +984,7 @@ function prevNightHtml(c){
   const w=c.watch;
   const prev=SNAP.nightPrev?.[w.kind==='futures'?'TX':NIGHT_MAP[w.code]?.fut];
   const a=prev?.after?.at(-1);if(!a)return '';
-  return `<div class="small" style="margin-top:8px;border-top:1px solid rgba(255,255,255,.15);padding-top:8px;line-height:1.7">
-    上一夜盤參考（${a.date}，非今晚價）：收 ${fmt(a.close,w.dec)}・高 ${fmt(a.high,w.dec)}・低 ${fmt(a.low,w.dec)}・量 ${fmt(a.volume,0)} 口</div>`;
+  return `<div class="tiny prev-night">上一夜盤參考（${a.date}，非今晚價）：收 ${fmt(a.close,w.dec)}・高 ${fmt(a.high,w.dec)}・低 ${fmt(a.low,w.dec)}・量 ${fmt(a.volume,0)} 口</div>`;
 }
 function visibleCards(){
   let list=state.watch.map(w=>state.cards[w.code]).filter(Boolean);
@@ -2329,26 +2326,71 @@ const ENTITIES=[['fed',['美联储','联准会','聯準會','fed','powell','鲍�
   ['ukraine',['乌克兰','烏克蘭','ukraine','俄罗斯','俄羅斯','russia']]];
 const entitiesOf=t=>{const low=t.toLowerCase();
   return new Set(ENTITIES.filter(([,ws])=>ws.some(w=>low.includes(w))).map(([k])=>k));};
-const SENTIMENT_RULES=[
-  [/出口管制|export control|制裁|sanction/i,'bearish','半導體/貿易'],
-  [/加徵關稅|提高關稅|關稅.*(加|升|提高)|tariff.*(raise|hike|increase)/i,'bearish','關稅'],
-  [/地緣.*(衝突|緊張|升級)|開戰|空襲|導彈|飛彈|封鎖.*海峽|荷莫茲.*(封|關)/i,'bearish','地緣風險'],
-  [/升息|加息|rate hike/i,'bearish','利率'],
-  [/通膨.*(高於|超出|升溫)|CPI.*(高於|超出)/i,'bearish','通膨'],
-  [/降息|rate cut|寬鬆|QE|降準/i,'bullish','利率/流動性'],
-  [/停火|和平協議|ceasefire/i,'bullish','地緣風險降溫'],
-  [/取消關稅|關稅.*(取消|下調|豁免)|放寬.*出口管制/i,'bullish','貿易'],
-  [/通膨.*(低於|降溫|放緩)|CPI.*(低於|降溫)/i,'bullish','通膨'],
-  [/(營收|財報|獲利).*(優於預期|超預期|創新高|大增)|earnings beat|revenue beat/i,'bullish','財報/營收'],
-  [/(營收|財報|獲利).*(不如預期|低於預期|下修|衰退)|miss(es|ed)? (estimates|expectations)|cuts? (guidance|outlook)/i,'bearish','財報/展望'],
-  [/(大漲|飆漲|漲停|創新高).*(台股|加權|半導體|晶片)|台股.*(大漲|收高)/i,'bullish','台股'],
-  [/(大跌|重挫|跌停|崩跌).*(台股|加權|半導體|晶片)|台股.*(大跌|重挫|收低)/i,'bearish','台股'],
-  [/油價.*(大漲|飆升|上漲)|oil (prices? )?(surge|jump|rise)/i,'bearish','油價成本'],
-  [/金價.*(大漲|創新高)|黃金.*(大漲|創新高)/i,'neutral','避險需求'],
-];
-function ruleSentiment(title){
-  for(const [re,s,reason] of SENTIMENT_RULES)if(re.test(title))return {sentiment:s,reason};
-  return {sentiment:'neutral',reason:'方向不明'};
+function ruleSentiment(title,origTitle=''){
+  return FC.ruleSentiment(title,origTitle);
+}
+const SENT_CACHE_KEY='tw-stock-sent-cache-v1';
+const aiSentCache=new Map(Object.entries((()=>{
+  try{
+    const raw=JSON.parse(localStorage.getItem(SENT_CACHE_KEY)||'{}');
+    const clean={};
+    for(const [k,v] of Object.entries(raw||{})){
+      if(v&&(v.sentiment==='bullish'||v.sentiment==='bearish'||v.sentiment==='neutral')){
+        clean[k]={sentiment:v.sentiment,reason:String(v.reason||'').slice(0,12),by:'ai'};
+      }
+    }
+    return clean;
+  }catch(e){return {};}
+})()));
+let aiSentInFlight=false;
+function saveAiSentCache(){
+  try{
+    while(aiSentCache.size>300){const fk=aiSentCache.keys().next().value;if(fk==null)break;aiSentCache.delete(fk);}
+    const clean={};
+    for(const [k,v] of aiSentCache.entries())clean[k]=v;
+    localStorage.setItem(SENT_CACHE_KEY,JSON.stringify(clean));
+  }catch(e){}
+}
+async function enrichFlashSentiment(){
+  const base=typeof proxyBase==='function'?proxyBase():'';
+  if(!base||!state.flash?.items?.length||aiSentInFlight)return;
+  const pending=[];
+  for(const it of state.flash.items){
+    const key=normTransKey(it.originalTitle||it.title);
+    if(!key||aiSentCache.has(key))continue;
+    const text=[it.title,it.originalTitle].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' / ');
+    pending.push({key,text});
+  }
+  if(!pending.length)return;
+  aiSentInFlight=true;
+  try{
+    const res=await fetch(base+'/api/sentiment',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({items:pending.slice(0,15)}),
+      signal:AbortSignal.timeout?AbortSignal.timeout(15000):undefined,
+    });
+    if(!res.ok)return;
+    const j=await res.json();
+    const map=j?.results||{};
+    let updated=0;
+    for(const [k,v] of Object.entries(map)){
+      if(v&&(v.sentiment==='bullish'||v.sentiment==='bearish'||v.sentiment==='neutral')){
+        aiSentCache.set(k,{sentiment:v.sentiment,reason:String(v.reason||'').slice(0,12),by:'ai'});
+        updated++;
+      }
+    }
+    if(updated>0){
+      saveAiSentCache();
+      for(const it of state.flash.items){
+        const k=normTransKey(it.originalTitle||it.title);
+        const hit=aiSentCache.get(k);
+        if(hit){it.sentiment=hit.sentiment;it.sentimentReason=hit.reason;it.sentimentBy='ai';}
+      }
+      renderFlash();
+    }
+  }catch(e){}
+  finally{aiSentInFlight=false;}
 }
 const NAME_DICT=[['Nvidia','輝達'],['Jensen Huang','黃仁勳'],['Microsoft','微軟'],['Elon Musk','馬斯克'],
   ['Musk','馬斯克'],['Sam Altman','奧特曼'],['Altman','奧特曼'],['Tim Cook','庫克'],['Google','谷歌'],
@@ -2647,6 +2689,7 @@ async function refreshFlash(){
       if(jinItems.length||fjItems.length){
         buildFlash(jinItems,fjItems);renderFlash(fjFallback?`FinancialJuice 即時失敗（${fjErr}），保留快照`:undefined);
         await translateFjItems(fjItems,jinItems);
+        enrichFlashSentiment();
         return;
       }
     }catch(e){
@@ -2710,7 +2753,9 @@ function buildFlash(jinItems,fjItems){
     const other=i.source==='金十數據'?fjEntities:jinEntities;
     const confirmed=bothSources||[...entitiesOf(i.title)].some(e=>other.has(e));
     const rumor=RUMOR.some(w=>i.title.toLowerCase().includes(w));
-    const sent=ruleSentiment(isPlaceholderTrans(i.displayTitle)?i.title:i.displayTitle);
+    const sentKey=normTransKey(i.originalTitle||i.title);
+    const aiHit=sentKey?aiSentCache.get(sentKey):null;
+    const sent=aiHit||ruleSentiment(isPlaceholderTrans(i.displayTitle)?i.title:i.displayTitle,i.originalTitle||'');
     const topicKeys=c.rep.topics.filter(t=>!GENERIC.has(t)).slice(0,2);
     return {title:isPlaceholderTrans(i.displayTitle)?(i.originalTitle||i.title):i.displayTitle,originalTitle:i.originalTitle,url:i.url,source:i.source,
       time:stampOf(i.ms).slice(0,16),unverified:rumor||!confirmed,
@@ -2718,7 +2763,7 @@ function buildFlash(jinItems,fjItems){
       relatedCount:c.members.length-1,
       related:c.members.filter(m=>m!==c.rep).sort((a,b)=>b.item.ms-a.item.ms).slice(0,6)
         .map(m=>({title:isPlaceholderTrans(m.item.displayTitle)?(m.item.originalTitle||m.item.title):m.item.displayTitle,originalTitle:m.item.originalTitle,url:m.item.url,source:m.item.source,time:stampOf(m.item.ms).slice(0,16)})),
-      sentiment:sent.sentiment,sentimentReason:sent.reason};
+      sentiment:sent.sentiment,sentimentReason:sent.reason,sentimentBy:aiHit?'ai':'rule'};
   })};
 }
 function renderFlash(note){
@@ -2739,9 +2784,11 @@ function renderFlash(note){
     const btnHtml=orig?`<button type="button" class="btn tr-btn${cachedZh&&!showOrig?' tr-done':''}" data-tr-key="${esc(key)}" data-tr-orig="${esc(orig)}"${busy?' disabled':''} title="${esc(errTip||(cachedZh?'切換顯示原文／繁中':'即時翻譯為繁體中文'))}">${btnLbl}</button>`:'';
     return `<div class="flash-head"><a${cls?` class="${cls}"`:''} href="${esc(safeUrl(url))}" target="_blank" rel="noopener">${esc(shown)}</a>${btnHtml}</div>`;
   };
+  const aiCnt=f.items.filter(i=>i.sentimentBy==='ai').length;
+  const sentMode=aiCnt===f.items.length&&aiCnt>0?'Workers AI 語意判讀':(aiCnt>0?`AI 語意 ${aiCnt} 則＋規則備援`:'規則判讀');
   $('#flashbody').innerHTML=`
     <div class="small dim">抓取 ${dateSpan(f.fetchedAt.slice(0,10),f.fetchedAt)}・利多 ${counts.bullish}・中性 ${counts.neutral}・利空 ${counts.bearish}
-    （規則判斷・僅供參考，不進情境機率模型）${note?'・'+esc(note):''}</div>
+    （${sentMode}・僅供參考，不進情境機率模型）${note?'・'+esc(note):''}</div>
     ${f.items.map(i=>`<div class="flashitem">
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
         ${tag(i)}
@@ -3659,6 +3706,7 @@ function init(){
     buildFlash(jinItems,fjItems);
     renderFlash('快照 '+(SNAP.flash.at||'')+(proxyBase()?'，背景抓即時更新中':''));
     if(!proxyBase()&&fjItems.length)translateFjItems(fjItems,jinItems);
+    if(proxyBase())enrichFlashSentiment();
   }
   // events (delegation)
   document.addEventListener('click',async e=>{

@@ -309,4 +309,19 @@ test('F. Weekend fx/us freshness, America/New_York bar slicing, and TX/UI regres
   assert.ok(appSrc.includes("if(e.target?.id!=='portfolio-file')return;"), 'portfolio-file must use document change delegation');
   assert.ok(appSrc.includes("e.key==='Escape'"), 'Escape key must close drawer/modal');
   assert.ok(cssSrc.includes('--status-ok:') && cssSrc.includes('--status-warn:') && cssSrc.includes('--status-err:'), 'Semantic status color tokens must exist in styles.css');
+  assert.ok(cssSrc.includes('.flip-inner{display:grid;'), 'flip-inner must use CSS Grid overlap to prevent back clipping');
+  assert.ok(!cssSrc.includes('.flip-back{position:absolute;inset:0;'), 'flip-back must not use position:absolute inset:0');
+});
+
+test('G. ruleSentiment bilingual scoring, negation inversion, and neutral classification', () => {
+  assert.equal(FC.ruleSentiment('聯準會暗示放棄降息計畫').sentiment, 'bearish');
+  assert.equal(FC.ruleSentiment('美債10年殖利率飆升創波段新高').sentiment, 'bearish');
+  assert.equal(FC.ruleSentiment('德黑蘭市政府遭網路攻擊', 'cyberattack against Tehran Municipality').sentiment, 'bearish');
+  assert.equal(FC.ruleSentiment('美軍南方司令部展開軍事打擊', 'carried out lethal kinetic strike').sentiment, 'bearish');
+  assert.equal(FC.ruleSentiment('國家數據局深化隱私計算', 'China to accelerate R&D in data collection').sentiment, 'bullish');
+  assert.equal(FC.ruleSentiment('台積電營收優於預期且AI訂單滿載').sentiment, 'bullish');
+  assert.equal(FC.ruleSentiment('美國CPI通膨降溫低於預期').sentiment, 'bullish');
+  const dip = FC.ruleSentiment('阿聯酋總統致電祝賀以色列新任總理', 'UAE president congratulates Israel PM in phone call');
+  assert.equal(dip.sentiment, 'neutral');
+  assert.equal(dip.reason, '外交/人事');
 });
