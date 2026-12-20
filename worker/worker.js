@@ -2371,7 +2371,7 @@ function createWorkerApp() {
       '快訊清單：',
       lines,
     ].join('\n');
-    const models = ['@cf/meta/llama-3.1-8b-instruct-fp8', '@cf/meta/llama-3.1-8b-instruct'];
+    const models = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-4-scout-17b-16e-instruct'];
     let lastErr = null;
     let threwErr = false;
     for (const model of models) {
