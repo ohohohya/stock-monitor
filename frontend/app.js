@@ -2419,13 +2419,24 @@ async function translateTitle(en,opts={}){
       httpStatus=e?.httpStatus||504;
       errMsg=e?.message||'翻譯連線失敗';
     }
-    // Browser direct fallback to Google Translate gtx when relay/MyMemory fails (esp. on manual click)
-    if(!zh&&opts.force){
-      try{
-        const gj=await fetchJson(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-TW&dt=t&q=${encodeURIComponent(shortQ)}`,8000);
-        const gt=Array.isArray(gj)&&Array.isArray(gj[0])?gj[0].map(seg=>Array.isArray(seg)?String(seg[0]||''):'').join('').trim():'';
-        if(gt&&/[一-鿿]/.test(gt)){zh=gt;httpStatus=200;errMsg=null;}
-      }catch(e){}
+    // Browser direct CORS fallback (residential IP bypasses Worker edge 403/429)
+    if(!zh&&(base||opts.force)){
+      const directFns=[
+        async()=>{
+          const mj=await fetchJson(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(shortQ)}&langpair=en%7Czh-TW`,8000);
+          const mt=mj?.responseData?.translatedText;
+          return (mt&&/[一-鿿]/.test(mt)&&!/MYMEMORY WARNING/i.test(mt))?mt:null;
+        },
+        async()=>{
+          const cj=await fetchJson(`https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=zh-TW&q=${encodeURIComponent(shortQ)}`,8000);
+          const ct=Array.isArray(cj)?(typeof cj[0]==='string'?cj[0]:(Array.isArray(cj[0])?cj[0][0]:'')):'';
+          return (ct&&/[一-鿿]/.test(ct))?ct.trim():null;
+        },
+      ];
+      for(const fn of directFns){
+        if(zh)break;
+        try{const t=await fn();if(t){zh=t;httpStatus=200;errMsg=null;}}catch(e){}
+      }
     }
     if(zh){
       for(const [a,b] of NAME_DICT)zh=zh.split(a).join(b);

@@ -2131,27 +2131,38 @@ function createWorkerApp() {
 
   async function tryGoogleTranslateGtx(q) {
     if (Date.now() < translateGtxCooldownUntil) {
-      return { ok: false, httpStatus: 429, error: 'Google Translate (gtx) 退避冷卻中', translatedText: null };
+      return { ok: false, httpStatus: 429, error: 'Google Translate 退避冷卻中', translatedText: null };
     }
-    try {
-      const gUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-TW&dt=t&q=${encodeURIComponent(q)}`;
-      const res = await fetchWithTimeout(gUrl, {}, 8000, { retries: 0 });
-      const gj = await res.json();
-      const gt = Array.isArray(gj) && Array.isArray(gj[0])
-        ? gj[0].map(seg => (Array.isArray(seg) ? String(seg[0] || '') : '')).join('').trim()
-        : '';
-      if (gt && /[\u4e00-\u9fff]/.test(gt)) {
-        translateGtxCooldownUntil = 0;
-        return { ok: true, httpStatus: 200, error: null, translatedText: gt };
+    const urls = [
+      `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=zh-TW&q=${encodeURIComponent(q)}`,
+      `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-TW&dt=t&q=${encodeURIComponent(q)}`,
+    ];
+    let lastSt = 502, lastErr = 'Google Translate 連線失敗';
+    for (const gUrl of urls) {
+      try {
+        const res = await fetchWithTimeout(gUrl, {}, 8000, { retries: 0 });
+        const gj = await res.json();
+        let gt = '';
+        if (Array.isArray(gj)) {
+          if (typeof gj[0] === 'string') gt = gj[0].trim();
+          else if (Array.isArray(gj[0]) && typeof gj[0][0] === 'string' && gj[0].length <= 2) gt = gj[0][0].trim();
+          else if (Array.isArray(gj[0])) gt = gj[0].map(seg => (Array.isArray(seg) ? String(seg[0] || '') : '')).join('').trim();
+        }
+        if (gt && /[\u4e00-\u9fff]/.test(gt)) {
+          translateGtxCooldownUntil = 0;
+          return { ok: true, httpStatus: 200, error: null, translatedText: gt };
+        }
+        lastSt = 502;
+        lastErr = 'Google Translate 未回傳有效繁中翻譯';
+      } catch (err) {
+        lastSt = err?.httpStatus || (err?.code === 'TIMEOUT' ? 504 : 502);
+        lastErr = err?.message || 'Google Translate 連線失敗';
       }
-      return { ok: false, httpStatus: 502, error: 'Google Translate 未回傳有效繁中翻譯', translatedText: null };
-    } catch (err) {
-      const st = err?.httpStatus || (err?.code === 'TIMEOUT' ? 504 : 502);
-      if (st === 429 || st === 403 || err?.code === 'TIMEOUT') {
-        translateGtxCooldownUntil = Date.now() + 60000;
-      }
-      return { ok: false, httpStatus: st, error: err?.message || 'Google Translate 連線失敗', translatedText: null };
     }
+    if (lastSt === 429 || lastSt === 403 || lastSt === 504) {
+      translateGtxCooldownUntil = Date.now() + 60000;
+    }
+    return { ok: false, httpStatus: lastSt, error: lastErr, translatedText: null };
   }
 
   async function handleTranslate(q, env, ctx) {
