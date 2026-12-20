@@ -285,8 +285,7 @@ function deriveCard(code){
   const w=c.watch;
   const ses0=sessionInfo();
   const futIsNight=isNightStamp(c.futQuote,'futures');
-  const isClosedNonTradingDay=ses0.calendarStatus==='confirmed'&&!ses0.isTradingDay&&!ses0.night;
-  const txKeepDayFront=w.kind==='futures'&&futIsNight&&(ses0.night||isClosedNonTradingDay);
+  const txKeepDayFront=w.kind==='futures'&&futIsNight;
   const txNightFront=txKeepDayFront;
   let q=w.kind==='futures'?(txKeepDayFront?(c.quote?.close!=null?c.quote:null):c.futQuote):c.quote;
   const taiexDate=w.kind==='futures'?state.cards['TAIEX']?.quoteDate:null;
@@ -3063,7 +3062,7 @@ async function refreshQuotes(force=false){
             if(!txc.quote?.date||j.date>txc.quote.date||(j.date===txc.quote.date&&(!incTs||!curFrontTs||incTs>=curFrontTs))){
               txc.quote=j;
               const sNow=sessionInfo();
-              const useDayFront=sNow.night||(sNow.calendarStatus==='confirmed'&&!sNow.isTradingDay);
+              const useDayFront=sNow.night||!sNow.futDay||isNightStamp(txc.futQuote,'futures');
               if(incTs){txc.frontQuoteAt=incTs;if(useDayFront){txc.quoteAt=incTs;txc.marketTimestamp=incTs;txc.fetchedAt=Date.now();txc.quoteSource=j.source||'期交所日盤';}}
             }
             const bars=txc.bars||[];
