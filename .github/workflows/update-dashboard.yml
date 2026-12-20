@@ -4,9 +4,10 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    # 台北時間週一至週五 19:30（日盤盤後法人與 ETF 淨值定稿）與 21:30（夜盤與美股開盤）
-    - cron: '30 11 * * 1-5'
-    - cron: '30 13 * * 1-5'
+    # 離峰 3 班制（台北時間）：17:42（日盤盤後法人/期貨/ETF定稿）、22:12（MI_MARGN/MI_QFIIS與美股開盤）、07:12（週二至週六收錄美股與05:00夜盤收盤）
+    - cron: '42 9 * * 1-5'
+    - cron: '12 14 * * 1-5'
+    - cron: '12 23 * * 1-5'
   push:
     branches: [main]
   workflow_dispatch:
@@ -111,9 +112,24 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Cache 20-day sector bundles
+        uses: actions/cache@v4
+        with:
+          path: data/sector_cache
+          key: sector-cache-${{ github.run_id }}
+          restore-keys: |
+            sector-cache-
+
       - name: Build public single-file dashboard
         run: |
           python scripts/build.py --target public --proxy-url https://tw-stock-relay.sgoylo0932.workers.dev
+
+      - name: Verify SNAP contract & privacy gate
+        run: |
+          python scripts/assert_snap_contract.py --html dist/public/index.html
+
+      - name: Stage Pages artifact
+        run: |
           mkdir -p _site
           cp dist/public/index.html _site/index.html
 

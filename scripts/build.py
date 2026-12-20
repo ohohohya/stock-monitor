@@ -4,13 +4,14 @@ from __future__ import annotations
 import argparse, datetime as dt, json, re
 from pathlib import Path
 from snapshot_fetcher import (
-    DEFAULT_NIGHT_MAP, TZ_TP, fetch_bfi82u, fetch_cnn_fg, fetch_directory,
-    fetch_etf_details, fetch_etf_nav, fetch_flash_snapshot,
+    DEFAULT_NIGHT_MAP, TZ_TP, expected_spot_date, fetch_bfi82u, fetch_cnn_fg,
+    fetch_directory, fetch_etf_details, fetch_etf_nav, fetch_flash_snapshot,
     fetch_index_fx_daily_bars, fetch_intraday_5m, fetch_night_prev,
     fetch_taifex_foreign_oi, fetch_taifex_tx_day, fetch_tv_batch,
-    fetch_tw_trading_calendar, fetch_twse_close_all, fetch_twse_exdiv, fetch_twse_margin,
-    fetch_twse_market_stats, fetch_twse_qfiis, fetch_twse_t86,
-    fetch_watch_news, near_contract, rebuild_sector_exact_20d,
+    fetch_tw_trading_calendar, fetch_twse_close_all, fetch_twse_exdiv,
+    fetch_twse_margin, fetch_twse_market_stats, fetch_twse_qfiis,
+    fetch_twse_t86, fetch_watch_news, near_contract, next_trading_day,
+    rebuild_sector_exact_20d,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -116,8 +117,50 @@ def _record_source_meta(
     }
 
 
-def refresh_snap(snap: dict) -> dict:
-    snap["builtAt"] = dt.datetime.now(TZ_TP).isoformat()
+def _tpex_codes_from_snap(snap: dict) -> set[str]:
+    return {
+        str(r[0]).strip()
+        for r in (snap.get("directory") or [])
+        if isinstance(r, list) and len(r) >= 3 and str(r[2]).strip().lower() == "tpex" and str(r[0]).strip()
+    }
+
+
+def _merge_card_inst(card: dict, ds: str, vals: list | tuple, max_len: int = 20) -> None:
+    if not ds or not vals or len(vals) < 3:
+        return
+    by_d = {r[0]: r for r in (card.get("inst") or []) if isinstance(r, list) and r and r[0]}
+    by_d[ds] = [ds, vals[0], vals[1], vals[2]]
+    card["inst"] = [by_d[d] for d in sorted(by_d)][-max_len:]
+
+
+def _merge_card_bar(card: dict, row: list, max_len: int = 145) -> None:
+    if not row or not row[0]:
+        return
+    by_d = {b[0]: b for b in (card.get("bars") or []) if isinstance(b, list) and b and b[0]}
+    by_d[row[0]] = row
+    card["bars"] = [by_d[d] for d in sorted(by_d)][-max_len:]
+
+
+def _extract_iso_date(val) -> str | None:
+    if not val:
+        return None
+    s = str(val).strip()
+    m = re.match(r"^(\d{4}-\d{2}-\d{2})", s)
+    if m:
+        return m.group(1)
+    m_roc = re.search(r"(\d{2,3})年(\d{1,2})月(\d{1,2})日", s)
+    if m_roc:
+        return f"{int(m_roc.group(1)) + 1911}-{int(m_roc.group(2)):02d}-{int(m_roc.group(3)):02d}"
+    ts_ms = _normalize_ts_ms(s)
+    if ts_ms is not None:
+        return dt.datetime.fromtimestamp(ts_ms / 1000, TZ_TP).date().isoformat()
+    return None
+
+
+def refresh_snap(snap: dict, now: dt.datetime | None = None) -> dict:
+    tp_now = (now or dt.datetime.now(TZ_TP)).astimezone(TZ_TP)
+    tp_today = tp_now.date().isoformat()
+    snap["builtAt"] = tp_now.isoformat()
     snap["buildCompletedAt"] = None
     snap["buildStatus"] = "in_progress"
     snap.setdefault("sourceMeta", {})
@@ -132,16 +175,18 @@ def refresh_snap(snap: dict) -> dict:
         error=cal.get("error"),
         last_success_override=cal.get("lastSuccessfulFetch"),
     )
-    nc = near_contract(cal=cal)
+    nc = near_contract(now=tp_now, cal=cal)
     try:
         dir_rows = fetch_directory()
         if dir_rows:
             snap["directory"] = dir_rows
-            _record_source_meta(snap, "directory", "證交所/櫃買股名錄", "ok", data_date=dt.datetime.now(TZ_TP).date().isoformat())
+            _record_source_meta(snap, "directory", "證交所/櫃買股名錄", "ok", data_date=tp_today)
         else:
             _record_source_meta(snap, "directory", "證交所/櫃買股名錄", "unavailable", fallback_source="保留舊快照清單", error="回傳空清單")
     except Exception as e:
         _record_source_meta(snap, "directory", "證交所/櫃買股名錄", "error", fallback_source="保留舊快照清單", error=str(e)[:180])
+
+    tpex_codes = _tpex_codes_from_snap(snap)
 
     try:
         all_navs = fetch_etf_nav(None)
@@ -165,14 +210,7 @@ def refresh_snap(snap: dict) -> dict:
             for code, vals in all_inst["map"].items():
                 card = snap.get("cards", {}).get(code)
                 if card is not None:
-                    inst_arr = card.setdefault("inst", [])
-                    row = [d_inst, vals[0], vals[1], vals[2]]
-                    if not inst_arr or inst_arr[-1][0] < d_inst:
-                        inst_arr.append(row)
-                    elif inst_arr[-1][0] == d_inst:
-                        inst_arr[-1] = row
-                    if len(inst_arr) > 15:
-                        del inst_arr[:-15]
+                    _merge_card_inst(card, d_inst, vals, max_len=20)
             _record_source_meta(snap, "twseT86", "證交所三大法人 T86", "ok", data_date=d_inst)
         else:
             _record_source_meta(snap, "twseT86", "證交所三大法人 T86", "unavailable", fallback_source="保留舊快照法人", error="無最新 T86 資料")
@@ -183,12 +221,31 @@ def refresh_snap(snap: dict) -> dict:
         inst_d = fetch_bfi82u()
         if inst_d:
             snap["instDetail"] = inst_d
-            totals = snap.setdefault("instTotal", [])
-            if not totals or totals[-1][0] < inst_d["date"]:
-                totals.append([inst_d["date"], inst_d["totalYi"]])
-            elif totals[-1][0] == inst_d["date"]:
-                totals[-1][1] = inst_d["totalYi"]
-            _record_source_meta(snap, "bfi82u", "證交所三大法人買賣金額 BFI82U", "ok", data_date=inst_d.get("date"))
+            by_d = {
+                str(r[0]): r[1]
+                for r in (snap.get("instTotal") or [])
+                if isinstance(r, list) and len(r) >= 2 and r[0]
+            }
+            prev_last = max(by_d) if by_d else None
+            latest_inst_d = inst_d["date"]
+            by_d[latest_inst_d] = inst_d["totalYi"]
+            # Backfill any missing trading days between previous base_snap last date and latest_inst_d
+            if prev_last and prev_last < latest_inst_d:
+                cur_d = next_trading_day(prev_last, cal, include_self=False)
+                gap_days: list[str] = []
+                while cur_d < latest_inst_d and len(gap_days) < 15:
+                    if cur_d not in by_d:
+                        gap_days.append(cur_d)
+                    cur_d = next_trading_day(cur_d, cal, include_self=False)
+                for gd in gap_days:
+                    try:
+                        bfi_gap = fetch_bfi82u(gd.replace("-", ""))
+                        if bfi_gap and bfi_gap.get("date") == gd and bfi_gap.get("totalYi") is not None:
+                            by_d[gd] = bfi_gap["totalYi"]
+                    except Exception:
+                        pass
+            snap["instTotal"] = [[d, by_d[d]] for d in sorted(by_d)][-20:]
+            _record_source_meta(snap, "bfi82u", "證交所三大法人買賣金額 BFI82U", "ok", data_date=latest_inst_d)
         else:
             _record_source_meta(snap, "bfi82u", "證交所三大法人買賣金額 BFI82U", "unavailable", fallback_source="保留舊快照", error="無 BFI82U 資料")
     except Exception as e:
@@ -198,20 +255,33 @@ def refresh_snap(snap: dict) -> dict:
         ms = fetch_twse_market_stats()
         if ms:
             snap["marketStats"] = ms
-            _record_source_meta(snap, "marketStats", "證交所大盤統計 MI_INDEX", "ok", data_date=dt.datetime.now(TZ_TP).date().isoformat())
+            ms_date = None
+            for t in ms:
+                if isinstance(t, dict):
+                    ms_date = _extract_iso_date(t.get("date")) or _extract_iso_date(t.get("title"))
+                    if ms_date:
+                        break
+            _record_source_meta(snap, "marketStats", "證交所大盤統計 MI_INDEX", "ok", data_date=ms_date)
         else:
             _record_source_meta(snap, "marketStats", "證交所大盤統計 MI_INDEX", "unavailable", fallback_source="保留舊快照", error="無 MI_INDEX 統計")
     except Exception as e:
         _record_source_meta(snap, "marketStats", "證交所大盤統計 MI_INDEX", "error", fallback_source="保留舊快照", error=str(e)[:180])
 
     try:
-        oi_live = fetch_taifex_foreign_oi()
+        oi_live = fetch_taifex_foreign_oi(cal=cal)
         if oi_live:
-            foi = snap.setdefault("foreignOi", [])
-            if not foi or foi[-1]["date"] < oi_live["date"]:
-                foi.append(oi_live)
-            elif foi[-1]["date"] == oi_live["date"]:
-                foi[-1] = oi_live
+            by_d = {
+                str(r["date"]): {"date": str(r["date"]), "net": int(round(r["net"]))}
+                for r in (snap.get("foreignOi") or [])
+                if isinstance(r, dict) and r.get("date") and r.get("net") is not None
+            }
+            hist_rows = oi_live.get("history") if isinstance(oi_live.get("history"), list) and oi_live["history"] else [oi_live]
+            for row in hist_rows:
+                if isinstance(row, dict) and row.get("date") and row.get("net") is not None:
+                    by_d[str(row["date"])] = {"date": str(row["date"]), "net": int(round(row["net"]))}
+            if oi_live.get("date") and oi_live.get("net") is not None:
+                by_d[str(oi_live["date"])] = {"date": str(oi_live["date"]), "net": int(round(oi_live["net"]))}
+            snap["foreignOi"] = [by_d[d] for d in sorted(by_d)][-20:]
             _record_source_meta(snap, "foreignOi", "期交所外資台指期未平倉", "ok", data_date=oi_live.get("date"))
         else:
             _record_source_meta(snap, "foreignOi", "期交所外資台指期未平倉", "unavailable", fallback_source="保留舊快照", error="未取得外資未平倉")
@@ -240,24 +310,12 @@ def refresh_snap(snap: dict) -> dict:
             for code, vals in lots_mp.items():
                 card = snap.get("cards", {}).get(code)
                 if card is not None:
-                    inst_arr = card.setdefault("inst", [])
-                    row = [ds, vals[0], vals[1], vals[2]]
-                    if not inst_arr or inst_arr[-1][0] < ds:
-                        inst_arr.append(row)
-                    elif inst_arr[-1][0] == ds:
-                        inst_arr[-1] = row
-                    if len(inst_arr) > 20:
-                        del inst_arr[:-20]
+                    _merge_card_inst(card, ds, vals, max_len=20)
         for ds, ohlcv_mp in sorted(day_bars.items()):
             for code, bar in ohlcv_mp.items():
                 card = snap.get("cards", {}).get(code)
                 if card is not None and code[0].isdigit():
-                    bars = card.setdefault("bars", [])
-                    row = [ds, bar[0], bar[1], bar[2], bar[3], bar[4]]
-                    if not bars or bars[-1][0] < ds:
-                        bars.append(row)
-                    elif bars[-1][0] == ds:
-                        bars[-1] = row
+                    _merge_card_bar(card, [ds, bar[0], bar[1], bar[2], bar[3], bar[4]])
         # Also append latest TWSE trading day bar if newer than sector (e.g. post-15:00 before T86 updates)
         latest_cls = fetch_twse_close_all()
         if latest_cls and latest_cls.get("ohlcv"):
@@ -265,12 +323,7 @@ def refresh_snap(snap: dict) -> dict:
             for code, bar in latest_cls["ohlcv"].items():
                 card = snap.get("cards", {}).get(code)
                 if card is not None and code[0].isdigit():
-                    bars = card.setdefault("bars", [])
-                    row = [ds2, bar[0], bar[1], bar[2], bar[3], bar[4]]
-                    if not bars or bars[-1][0] < ds2:
-                        bars.append(row)
-                    elif bars[-1][0] == ds2:
-                        bars[-1] = row
+                    _merge_card_bar(card, [ds2, bar[0], bar[1], bar[2], bar[3], bar[4]])
             _record_source_meta(snap, "twseClose", "證交所全部收盤價", "ok", data_date=ds2)
         else:
             _record_source_meta(snap, "twseClose", "證交所全部收盤價", "unavailable", fallback_source="保留舊快照", error="無最新收盤資料")
@@ -302,10 +355,18 @@ def refresh_snap(snap: dict) -> dict:
         _record_source_meta(snap, "indexFxBars", "指數/台匯歷史日線", "error", fallback_source="保留舊快照", error=str(e)[:180])
 
     try:
-        bars_5m = fetch_intraday_5m(list(snap.get("cards", {}).keys()))
+        bars_5m = fetch_intraday_5m(list(snap.get("cards", {}).keys()), tpex_codes=tpex_codes)
         if bars_5m:
             snap["intraday5m"] = bars_5m
-            _record_source_meta(snap, "intraday5m", "5 分 K 盤中明細", "ok", data_date=dt.datetime.now(TZ_TP).date().isoformat())
+            max_5m_ts = max(
+                (int(b[0]) for v in bars_5m.values() for b in ((v or {}).get("bars") or []) if b and b[0]),
+                default=None,
+            )
+            d_5m = dt.datetime.fromtimestamp(max_5m_ts, TZ_TP).date().isoformat() if max_5m_ts else None
+            _record_source_meta(
+                snap, "intraday5m", "5 分 K 盤中明細", "ok",
+                data_date=d_5m, market_ts=max_5m_ts * 1000 if max_5m_ts else None,
+            )
         else:
             _record_source_meta(snap, "intraday5m", "5 分 K 盤中明細", "unavailable", fallback_source="保留舊快照", error="無 5 分 K 資料")
     except Exception as e:
@@ -315,7 +376,7 @@ def refresh_snap(snap: dict) -> dict:
         tv_map = {"TAIEX": "TWSE:IX0001", "TPEX": "TPEX:IX0043", "USDTWD": "FX_IDC:USDTWD"}
         for code, c in snap.get("cards", {}).items():
             if code not in tv_map and code != "TX":
-                tv_map[code] = ("TPEX:" if code == "5274" else "TWSE:") + code
+                tv_map[code] = ("TPEX:" if code in tpex_codes else "TWSE:") + code
         risk_syms = {"sox": "TVC:SOX", "ixic": "NASDAQ:IXIC", "vix": "TVC:VIX", "dxy": "TVC:DXY", "wti": "TVC:USOIL",
                      "nq": "CME_MINI:NQ1!", "tsm": "NYSE:TSM", "y2": "TVC:US02Y", "y10": "TVC:US10Y", "y30": "TVC:US30Y"}
         fut_syms = {"TX": f"TAIFEX:TXF{nc['tvMonth']}{nc['y']}"}
@@ -361,10 +422,12 @@ def refresh_snap(snap: dict) -> dict:
                 tx_card["quote"] = tx_day
                 bars = tx_card.setdefault("bars", [])
                 day_bar = [tx_day["date"], tx_day["open"], tx_day["high"], tx_day["low"], tx_day["close"], tx_day["volume"]]
-                if bars and bars[-1][0] == tx_day["date"]:
-                    bars[-1] = day_bar
-                elif not bars or bars[-1][0] < tx_day["date"]:
-                    bars.append(day_bar)
+                existing_idx = next((i for i, b in enumerate(bars) if isinstance(b, list) and b and b[0] == tx_day["date"]), None)
+                if existing_idx is None:
+                    _merge_card_bar(tx_card, day_bar)
+                elif len(bars[existing_idx]) < 8:
+                    # Preserve 8-column official pure day-session bar from TAIFEX futDataDown (avoid MIS CTotalVolume overwrite)
+                    bars[existing_idx] = day_bar
             _record_source_meta(
                 snap, "txDay", "期交所台指期日盤 MIS", "ok",
                 data_date=tx_day.get("date"), market_ts=_normalize_ts_ms(tx_day.get("update_time")),
@@ -388,7 +451,9 @@ def refresh_snap(snap: dict) -> dict:
         cnn = fetch_cnn_fg()
         if cnn:
             snap["cnn"] = cnn
-            _record_source_meta(snap, "cnn", "CNN Fear & Greed", "ok", data_date=dt.datetime.now(TZ_TP).date().isoformat())
+            cnn_ts = _normalize_ts_ms(cnn.get("timestamp"))
+            cnn_d = _extract_iso_date(cnn.get("timestamp"))
+            _record_source_meta(snap, "cnn", "CNN Fear & Greed", "ok", data_date=cnn_d, market_ts=cnn_ts)
         else:
             _record_source_meta(snap, "cnn", "CNN Fear & Greed", "unavailable", fallback_source="保留舊快照", error="未取得 CNN 指數")
     except Exception as e:
@@ -398,7 +463,13 @@ def refresh_snap(snap: dict) -> dict:
         flash = fetch_flash_snapshot()
         if flash and (flash.get("jin") or flash.get("fj")):
             snap["flash"] = flash
-            _record_source_meta(snap, "flash", "金十與 FinancialJuice 快訊", "ok", data_date=dt.datetime.now(TZ_TP).date().isoformat())
+            f_dates = [
+                d for d in (
+                    [_extract_iso_date(it.get("time")) for it in (flash.get("jin") or []) if isinstance(it, dict)]
+                    + [_extract_iso_date(flash.get("at"))]
+                ) if d
+            ]
+            _record_source_meta(snap, "flash", "金十與 FinancialJuice 快訊", "ok", data_date=max(f_dates) if f_dates else None)
         else:
             _record_source_meta(snap, "flash", "金十與 FinancialJuice 快訊", "unavailable", fallback_source="保留舊快照", error="無快訊項目")
     except Exception as e:
@@ -407,19 +478,35 @@ def refresh_snap(snap: dict) -> dict:
     try:
         etf_codes = list((snap.get("etf") or {}).keys())
         etf_live = fetch_etf_details(etf_codes)
-        tp_today = dt.datetime.now(TZ_TP).date().isoformat()
+        etf_dates: list[str] = []
         for code, new_d in etf_live.items():
             old_d = (snap.get("etf") or {}).get(code) or {}
             merged_d = {**old_d}
             for k, v in new_d.items():
                 if v is not None and v != [] or k in ("nextExDate",):
                     merged_d[k] = v
+            if merged_d.get("aumYi") is not None:
+                try:
+                    merged_d["aumYi"] = round(float(merged_d["aumYi"]), 2)
+                except (TypeError, ValueError):
+                    pass
             if merged_d.get("nextExDate") and merged_d["nextExDate"] < tp_today:
                 merged_d["nextExDate"] = None
+            hd = _extract_iso_date(merged_d.get("holdingsDate"))
+            if hd:
+                etf_dates.append(hd)
             snap.setdefault("etf", {})[code] = merged_d
+        # Normalize existing aumYi precision to 2 decimal places across all ETFs
+        for etf_obj in (snap.get("etf") or {}).values():
+            if isinstance(etf_obj, dict) and etf_obj.get("aumYi") is not None:
+                try:
+                    etf_obj["aumYi"] = round(float(etf_obj["aumYi"]), 2)
+                except (TypeError, ValueError):
+                    pass
         _record_source_meta(
             snap, "etfDetails", "ETF 成分股明細", "ok" if etf_live else "unavailable",
-            data_date=tp_today if etf_live else None, fallback_source="保留舊快照成分" if not etf_live else None,
+            data_date=max(etf_dates) if etf_dates else None,
+            fallback_source="保留舊快照成分" if not etf_live else None,
         )
     except Exception as e:
         _record_source_meta(snap, "etfDetails", "ETF 成分股明細", "error", fallback_source="保留舊快照成分", error=str(e)[:180])
@@ -444,7 +531,6 @@ def refresh_snap(snap: dict) -> dict:
         _record_source_meta(snap, "qfiis", "證交所外資持股比率 MI_QFIIS", "error", fallback_source="保留舊快照", error=str(e)[:180])
 
     try:
-        tp_today = dt.datetime.now(TZ_TP).date().isoformat()
         ex_map = fetch_twse_exdiv()
         for code, c in (snap.get("cards") or {}).items():
             if c.get("exDiv") and str(c["exDiv"].get("date", "")) < tp_today:
@@ -458,12 +544,20 @@ def refresh_snap(snap: dict) -> dict:
     try:
         news_codes = [k for k, c in (snap.get("cards") or {}).items() if k[0].isdigit()]
         news_mp = fetch_watch_news(news_codes)
+        news_dates: list[str] = []
         for code, c in (snap.get("cards") or {}).items():
             if code in news_mp:
                 c["news"] = news_mp[code]
+                for it in news_mp[code]:
+                    nd = _extract_iso_date(it.get("date")) if isinstance(it, dict) else None
+                    if nd:
+                        news_dates.append(nd)
             elif code[0].isdigit():
                 c["news"] = []
-        _record_source_meta(snap, "watchNews", "鉅亨網自選新聞", "ok" if news_mp else "unavailable", data_date=dt.datetime.now(TZ_TP).date().isoformat())
+        _record_source_meta(
+            snap, "watchNews", "鉅亨網自選新聞", "ok" if news_mp else "unavailable",
+            data_date=max(news_dates) if news_dates else None,
+        )
     except Exception as e:
         _record_source_meta(snap, "watchNews", "鉅亨網自選新聞", "error", fallback_source="保留舊快照", error=str(e)[:180])
 
@@ -471,16 +565,44 @@ def refresh_snap(snap: dict) -> dict:
         np_live = fetch_night_prev(nc)
         if np_live:
             snap["nightPrev"] = np_live
-            _record_source_meta(snap, "nightPrev", "期交所上一夜盤統計", "ok", data_date=np_live.get("date"))
+            np_dates: list[str] = []
+            for v in np_live.values():
+                if not isinstance(v, dict):
+                    continue
+                for key in ("after", "position", "history"):
+                    for row in v.get(key) or []:
+                        if isinstance(row, dict) and row.get("date"):
+                            np_dates.append(str(row["date"]))
+            _record_source_meta(
+                snap, "nightPrev", "期交所上一夜盤統計", "ok",
+                data_date=max(np_dates) if np_dates else None,
+            )
         else:
             _record_source_meta(snap, "nightPrev", "期交所上一夜盤統計", "unavailable", fallback_source="保留舊快照", error="無上一夜盤統計")
     except Exception as e:
         _record_source_meta(snap, "nightPrev", "期交所上一夜盤統計", "error", fallback_source="保留舊快照", error=str(e)[:180])
 
-    statuses = [m.get("status") for m in (snap.get("sourceMeta") or {}).values() if isinstance(m, dict)]
+    # Auto-downgrade post-market sources to "stale" if their real dataDate lags expected_spot_date
+    exp_spot = expected_spot_date(now=tp_now, cal=cal, cutoff_hm=(16, 30))
+    exp_late = expected_spot_date(now=tp_now, cal=cal, cutoff_hm=(21, 0))
+    post_market_keys = ("etfNav", "twseT86", "bfi82u", "marketStats", "foreignOi", "sector", "twseClose", "txDay", "indexFxBars")
+    late_evening_keys = ("margin", "qfiis")
+    meta_map = snap.get("sourceMeta") or {}
+    for k in post_market_keys:
+        m = meta_map.get(k)
+        if isinstance(m, dict) and m.get("status") == "ok" and m.get("dataDate") and str(m["dataDate"]) < exp_spot:
+            m["status"] = "stale"
+            m["error"] = f"資料日期 {m['dataDate']} 落後預期交易日 {exp_spot}"
+    for k in late_evening_keys:
+        m = meta_map.get(k)
+        if isinstance(m, dict) and m.get("status") == "ok" and m.get("dataDate") and str(m["dataDate"]) < exp_late:
+            m["status"] = "stale"
+            m["error"] = f"資料日期 {m['dataDate']} 落後預期交易日 {exp_late}"
+
+    statuses = [m.get("status") for m in meta_map.values() if isinstance(m, dict)]
     if not statuses or all(s == "error" for s in statuses):
         snap["buildStatus"] = "failed"
-    elif any(s in ("error", "degraded") for s in statuses):
+    elif any(s in ("error", "degraded", "stale") for s in statuses):
         snap["buildStatus"] = "partial"
     else:
         snap["buildStatus"] = "complete"

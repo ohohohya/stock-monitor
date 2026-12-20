@@ -138,6 +138,34 @@ def is_trading_day(date_str: str, cal: dict | None = None) -> bool | None:
     return d.weekday() < 5
 
 
+def prev_trading_day(date_str: str, cal: dict | None = None, include_self: bool = False) -> str:
+    cur = dt.date.fromisoformat(date_str) - dt.timedelta(days=0 if include_self else 1)
+    for _ in range(45):
+        ds = cur.isoformat()
+        st = is_trading_day(ds, cal)
+        if st is True:
+            return ds
+        if st is None and cur.weekday() < 5:
+            return ds
+        cur -= dt.timedelta(days=1)
+    return cur.isoformat()
+
+
+def expected_spot_date(
+    now: dt.datetime | None = None,
+    cal: dict | None = None,
+    cutoff_hm: tuple[int, int] = (16, 30),
+) -> str:
+    """Return the latest TW trading day expected to have finalized post-market data at `now`."""
+    tp = (now or dt.datetime.now(TZ_TP)).astimezone(TZ_TP)
+    ds = tp.date().isoformat()
+    st = is_trading_day(ds, cal)
+    today_is_trading = st is True or (st is None and tp.date().weekday() < 5)
+    if today_is_trading and (tp.hour, tp.minute) >= cutoff_hm:
+        return ds
+    return prev_trading_day(ds, cal, include_self=False)
+
+
 def next_trading_day(date_str: str, cal: dict | None = None, include_self: bool = False) -> str:
     cur = dt.date.fromisoformat(date_str) + dt.timedelta(days=0 if include_self else 1)
     for _ in range(45):
@@ -323,9 +351,12 @@ def fetch_stock_industries() -> dict[str, tuple[str, str, str]]:
     return meta
 
 
-def fetch_bfi82u() -> dict | None:
+def fetch_bfi82u(date_ymd: str | None = None) -> dict | None:
     try:
-        req = urllib.request.Request("https://www.twse.com.tw/rwd/zh/fund/BFI82U?type=day&response=json", headers={"User-Agent": UA})
+        url = "https://www.twse.com.tw/rwd/zh/fund/BFI82U?type=day&response=json"
+        if date_ymd:
+            url += f"&dayDate={date_ymd}"
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
         j = json.loads(urllib.request.urlopen(req, timeout=8).read().decode("utf-8"))
         if j.get("stat") != "OK" or not j.get("data"):
             return None
@@ -336,6 +367,8 @@ def fetch_bfi82u() -> dict | None:
             return 0.0
         raw_d = str(j.get("date", ""))
         fmt_d = f"{raw_d[:4]}-{raw_d[4:6]}-{raw_d[6:8]}" if len(raw_d) == 8 else raw_d
+        if date_ymd and raw_d != date_ymd:
+            return None
         foreign = round(amt("外資及陸資") + amt("外資自營商"), 2)
         trust = round(amt("投信"), 2)
         dealer = round(amt("自營商(自行") + amt("自營商(避險"), 2)
@@ -496,49 +529,63 @@ def _fetch_tpex_5m(fetched_at: str) -> dict | None:
     return None
 
 
-def fetch_intraday_5m(codes: list[str]) -> dict[str, dict]:
+def fetch_intraday_5m(codes: list[str], tpex_codes: set[str] | list[str] | None = None) -> dict[str, dict]:
     """Fetch 5-minute OHLCV bars from official MIS (TX/TPEX) and Yahoo Finance."""
-    ymap = {"TAIEX": "^TWII", "USDTWD": "TWD=X", "5274": "5274.TWO"}
-    targets: list[tuple[str, str, int]] = []
+    ymap = {"TAIEX": "^TWII", "USDTWD": "TWD=X"}
+    tpex_set = {str(c).strip() for c in (tpex_codes or ()) if str(c).strip()}
+    targets: list[tuple[str, str, int, bool]] = []
     uniq = list(dict.fromkeys(codes))
     for code in uniq:
         if code in ("TX", "TPEX"):
             continue
         ys = ymap.get(code)
+        allow_two_fallback = False
         if not ys:
-            ys = f"{code}.TW" if code[0].isdigit() else code
+            if code in tpex_set:
+                ys = f"{code}.TWO"
+            elif code[0].isdigit():
+                ys = f"{code}.TW"
+                allow_two_fallback = True
+            else:
+                ys = code
         dec = 3 if code == "USDTWD" else 2
-        targets.append((code, ys, dec))
+        targets.append((code, ys, dec, allow_two_fallback))
 
     fetched_at = dt.datetime.now(TZ_TP).isoformat()
 
-    def _one(item: tuple[str, str, int]) -> tuple[str, dict] | None:
-        code, ys, dec = item
+    def _fetch_yahoo_5m(ys: str, dec: int) -> list[list]:
         url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.request.quote(ys)}?interval=5m&range=5d"
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA})
-            with urllib.request.urlopen(req, timeout=6) as r:
-                j = json.loads(r.read().decode("utf-8"))
-            res = (j.get("chart", {}).get("result") or [None])[0]
-            if not res:
-                return None
-            ts = res.get("timestamp") or []
-            q = (res.get("indicators", {}).get("quote") or [{}])[0]
-            opens, highs, lows, closes, vols = q.get("open") or [], q.get("high") or [], q.get("low") or [], q.get("close") or [], q.get("volume") or []
-            bars = []
-            for i, t in enumerate(ts):
-                c = closes[i] if i < len(closes) else None
-                if t is None or c is None:
-                    continue
-                o = opens[i] if i < len(opens) and opens[i] is not None else c
-                h = highs[i] if i < len(highs) and highs[i] is not None else max(o, c)
-                l = lows[i] if i < len(lows) and lows[i] is not None else min(o, c)
-                v = vols[i] if i < len(vols) and vols[i] is not None else 0
-                bars.append([int(t), round(float(o), dec), round(float(h), dec), round(float(l), dec), round(float(c), dec), int(v)])
-            if len(bars) >= 5:
-                return code, {"bars": bars, "source": "Yahoo Finance 5分K快照", "ohlcMode": "ohlc", "completeness": "complete", "fetchedAt": fetched_at}
-        except Exception:
-            return None
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=6) as r:
+            j = json.loads(r.read().decode("utf-8"))
+        res = (j.get("chart", {}).get("result") or [None])[0]
+        if not res:
+            return []
+        ts = res.get("timestamp") or []
+        q = (res.get("indicators", {}).get("quote") or [{}])[0]
+        opens, highs, lows, closes, vols = q.get("open") or [], q.get("high") or [], q.get("low") or [], q.get("close") or [], q.get("volume") or []
+        bars = []
+        for i, t in enumerate(ts):
+            c = closes[i] if i < len(closes) else None
+            if t is None or c is None:
+                continue
+            o = opens[i] if i < len(opens) and opens[i] is not None else c
+            h = highs[i] if i < len(highs) and highs[i] is not None else max(o, c)
+            l = lows[i] if i < len(lows) and lows[i] is not None else min(o, c)
+            v = vols[i] if i < len(vols) and vols[i] is not None else 0
+            bars.append([int(t), round(float(o), dec), round(float(h), dec), round(float(l), dec), round(float(c), dec), int(v)])
+        return bars
+
+    def _one(item: tuple[str, str, int, bool]) -> tuple[str, dict] | None:
+        code, ys, dec, allow_two_fallback = item
+        candidates = [ys] + ([f"{code}.TWO"] if allow_two_fallback else [])
+        for sym in candidates:
+            try:
+                bars = _fetch_yahoo_5m(sym, dec)
+                if len(bars) >= 5:
+                    return code, {"bars": bars, "source": "Yahoo Finance 5分K快照", "ohlcMode": "ohlc", "completeness": "complete", "fetchedAt": fetched_at}
+            except Exception:
+                continue
         return None
 
     out: dict[str, dict] = {}
@@ -916,41 +963,75 @@ def fetch_watch_news(codes: list[str]) -> dict[str, list[dict]]:
     return out
 
 
-def fetch_night_prev(nc: dict | None = None) -> dict:
-    """Fetch latest TAIFEX night/day session reference rows for TX, CDF, NYF on valid near contract."""
-    nc = nc or near_contract()
-    tp_now = dt.datetime.now(TZ_TP)
-    q_start = (tp_now - dt.timedelta(days=10)).strftime("%Y/%m/%d")
-    q_end = tp_now.strftime("%Y/%m/%d")
+def fetch_night_prev(nc: dict | None = None, now: dt.datetime | None = None) -> dict:
+    """Fetch TAIFEX night/day session history (up to 22 nights) for TX, CDF, NYF while preserving latest near-contract compatibility."""
+    nc = nc or near_contract(now=now)
+    tp_now = (now or dt.datetime.now(TZ_TP)).astimezone(TZ_TP)
+    # TAIFEX futDataDown enforces ~30-day max range per request; query two 25-day windows (~50d) to cover >=22 trading nights across holidays/rollover.
+    windows = [
+        (tp_now - dt.timedelta(days=50), tp_now - dt.timedelta(days=26)),
+        (tp_now - dt.timedelta(days=25), tp_now),
+    ]
     out: dict[str, dict] = {}
     for cid in ("TX", "CDF", "NYF"):
         try:
-            payload = urllib.parse.urlencode({"down_type": "1", "commodity_id": cid, "queryStartDate": q_start, "queryEndDate": q_end}).encode()
-            req = urllib.request.Request("https://www.taifex.com.tw/cht/3/futDataDown", data=payload,
-                headers={"User-Agent": UA, "Referer": "https://www.taifex.com.tw/cht/3/futDailyMarketReport"})
-            txt = urllib.request.urlopen(req, timeout=10).read().decode("ms950", "ignore")
-            pos_rows, aft_rows = [], []
-            for line in txt.splitlines()[1:]:
-                cols = [c.strip() for c in line.split(",")]
-                if len(cols) < 18 or cols[1] != cid or cols[2] != nc["ym"]:
+            pos_near: dict[str, dict] = {}
+            aft_near: dict[str, dict] = {}
+            aft_active: dict[str, dict] = {}
+            for w_start, w_end in windows:
+                try:
+                    payload = urllib.parse.urlencode({
+                        "down_type": "1",
+                        "commodity_id": cid,
+                        "queryStartDate": w_start.strftime("%Y/%m/%d"),
+                        "queryEndDate": w_end.strftime("%Y/%m/%d"),
+                    }).encode()
+                    req = urllib.request.Request(
+                        "https://www.taifex.com.tw/cht/3/futDataDown",
+                        data=payload,
+                        headers={"User-Agent": UA, "Referer": "https://www.taifex.com.tw/cht/3/futDailyMarketReport"},
+                    )
+                    txt = urllib.request.urlopen(req, timeout=10).read().decode("ms950", "ignore")
+                except Exception:
                     continue
-                ds = cols[0].replace("/", "-")
-                c = _tw_num(cols[6])
-                if len(ds) != 10 or c is None:
-                    continue
-                row = {
-                    "date": ds, "open": _tw_num(cols[3]) or c, "high": _tw_num(cols[4]) or c,
-                    "low": _tw_num(cols[5]) or c, "close": c, "volume": int(round(_tw_num(cols[9]) or 0)),
-                    "settlement": _tw_num(cols[10]) or 0, "contract": nc["ym"], "oi": int(round(_tw_num(cols[11]) or 0)),
+                for line in txt.splitlines()[1:]:
+                    cols = [c.strip() for c in line.split(",")]
+                    if len(cols) < 18 or cols[1] != cid or "/" in cols[2]:
+                        continue
+                    ds = cols[0].replace("/", "-")
+                    c = _tw_num(cols[6])
+                    if len(ds) != 10 or c is None:
+                        continue
+                    row = {
+                        "date": ds, "open": _tw_num(cols[3]) or c, "high": _tw_num(cols[4]) or c,
+                        "low": _tw_num(cols[5]) or c, "close": c, "volume": int(round(_tw_num(cols[9]) or 0)),
+                        "settlement": _tw_num(cols[10]) or 0, "contract": cols[2], "oi": int(round(_tw_num(cols[11]) or 0)),
+                    }
+                    is_near = cols[2] == nc["ym"]
+                    if cols[17] == "一般" and is_near:
+                        pos_near[ds] = row
+                    elif cols[17] == "盤後":
+                        if is_near:
+                            aft_near[ds] = row
+                        prev_best = aft_active.get(ds)
+                        if prev_best is None or row["volume"] > prev_best["volume"] or (row["volume"] == prev_best["volume"] and is_near):
+                            aft_active[ds] = row
+            aft_merged = dict(aft_active)
+            aft_merged.update(aft_near)
+            aft_rows = [aft_merged[d] for d in sorted(aft_merged)][-22:]
+            pos_rows = [pos_near[d] for d in sorted(pos_near)][-22:]
+            hist_rows = [
+                {
+                    "date": r["date"],
+                    "close": r["close"],
+                    "vol": r["volume"],
+                    "volume": r["volume"],
+                    "contract": r["contract"],
                 }
-                if cols[17] == "一般":
-                    pos_rows.append(row)
-                elif cols[17] == "盤後":
-                    aft_rows.append(row)
-            pos_rows.sort(key=lambda x: x["date"])
-            aft_rows.sort(key=lambda x: x["date"])
+                for r in [aft_active[d] for d in sorted(aft_active)][-22:]
+            ]
             if pos_rows or aft_rows:
-                out[cid] = {"after": aft_rows[-3:], "position": pos_rows[-3:]}
+                out[cid] = {"after": aft_rows, "position": pos_rows, "history": hist_rows}
         except Exception:
             continue
     return out
@@ -993,8 +1074,23 @@ def fetch_index_fx_daily_bars() -> dict[str, list[list]]:
             out["TAIEX"] = [[ds, *ohlc_mp[ds], vol_mp.get(ds)] for ds in sorted(ohlc_mp)]
     except Exception:
         pass
-    # 2. TPEX from TPEX OpenAPI tpex_index
+    # 2. TPEX from TPEX OpenAPI tpex_index + official tradingIndex daily volume (lots * 1000 = shares)
     try:
+        tpex_vol_mp: dict[str, int] = {}
+        for ym in months:
+            try:
+                ym_slash = f"{ym[:4]}/{ym[4:6]}/01"
+                jv = json.loads(urllib.request.urlopen(urllib.request.Request(
+                    f"https://www.tpex.org.tw/www/zh-tw/afterTrading/tradingIndex?date={ym_slash}&response=json",
+                    headers={"User-Agent": UA}), timeout=8).read().decode("utf-8"))
+                for tbl in jv.get("tables") or []:
+                    for r in tbl.get("data") or []:
+                        ds = _roc_slash_to_iso(r[0]) if len(r) >= 2 else None
+                        lots = _tw_num(r[1]) if ds else None
+                        if ds and lots is not None:
+                            tpex_vol_mp[ds] = int(round(lots * 1000))
+            except Exception:
+                pass
         rows = json.loads(urllib.request.urlopen(urllib.request.Request(
             "https://www.tpex.org.tw/openapi/v1/tpex_index", headers={"User-Agent": UA}), timeout=8).read().decode("utf-8"))
         tpex_bars = []
@@ -1005,7 +1101,7 @@ def fetch_index_fx_daily_bars() -> dict[str, list[list]]:
             ds = f"{raw_d[:4]}-{raw_d[4:6]}-{raw_d[6:8]}"
             o, h, l, c = _tw_num(r.get("Open")), _tw_num(r.get("High")), _tw_num(r.get("Low")), _tw_num(r.get("Close"))
             if c is not None:
-                tpex_bars.append([ds, o or c, h or c, l or c, c, None])
+                tpex_bars.append([ds, o or c, h or c, l or c, c, tpex_vol_mp.get(ds)])
         if tpex_bars:
             out["TPEX"] = sorted(tpex_bars, key=lambda x: x[0])
     except Exception:
@@ -1073,25 +1169,38 @@ def fetch_twse_market_stats() -> list[dict] | None:
         j = json.loads(urllib.request.urlopen(req, timeout=10).read().decode("utf-8"))
         if j.get("stat") != "OK":
             return None
+        raw_d = str(j.get("date", "")).strip()
+        fmt_d = f"{raw_d[:4]}-{raw_d[4:6]}-{raw_d[6:8]}" if len(raw_d) == 8 else None
         out = []
         for t in j.get("tables") or []:
             title = str(t.get("title") or "")
             if ("大盤統計資訊" in title or "漲跌證券數合計" in title) and t.get("data"):
-                out.append({"title": title, "fields": t.get("fields") or [], "data": t["data"]})
+                item = {"title": title, "fields": t.get("fields") or [], "data": t["data"]}
+                if fmt_d:
+                    item["date"] = fmt_d
+                out.append(item)
         return out or None
     except Exception:
         return None
 
 
-def _fetch_taifex_foreign_oi_csv() -> dict | None:
-    """Fetch latest foreign institutional net TX futures OI from TAIFEX official CSV download."""
-    today = dt.datetime.now(TZ_TP).date()
-    # TAIFEX futContractsDateDown rejects non-trading queryEndDate (weekends/holidays); walk back up to 7 days.
-    for back in range(0, 8):
-        end_d = today - dt.timedelta(days=back)
-        if end_d.weekday() >= 5:
+def _fetch_taifex_foreign_oi_csv(cal: dict | None = None, today: dt.date | None = None) -> dict | None:
+    """Fetch foreign institutional net TX futures OI (latest + up to 20 trading-day history) from TAIFEX official CSV."""
+    base_today = today or dt.datetime.now(TZ_TP).date()
+    # TAIFEX futContractsDateDown rejects non-trading queryEndDate (weekends/holidays);
+    # walk back up to 20 calendar days using is_trading_day() (supports 9-11 day Lunar New Year breaks)
+    # and query a 30-day window so intermediate trading days are always filled.
+    tried = 0
+    for back in range(0, 21):
+        end_d = base_today - dt.timedelta(days=back)
+        ds_end = end_d.isoformat()
+        st = is_trading_day(ds_end, cal)
+        if st is False or (st is None and end_d.weekday() >= 5):
             continue
-        start_d = end_d - dt.timedelta(days=7)
+        tried += 1
+        if tried > 8:
+            break
+        start_d = end_d - dt.timedelta(days=30)
         try:
             body = urllib.parse.urlencode({
                 "queryStartDate": start_d.strftime("%Y/%m/%d"),
@@ -1106,25 +1215,26 @@ def _fetch_taifex_foreign_oi_csv() -> dict | None:
             raw = urllib.request.urlopen(req, timeout=12).read().decode("cp950", errors="replace")
             if raw.lstrip().startswith("<"):
                 continue
-            best: dict | None = None
+            by_date: dict[str, dict] = {}
             for line in raw.splitlines()[1:]:
                 cols = [c.strip() for c in line.split(",")]
                 if len(cols) >= 14 and cols[1] == "臺股期貨" and "外資" in cols[2]:
                     d_str = cols[0].replace("/", "-")
                     net = _tw_num(cols[13])
                     if len(d_str) == 10 and net is not None:
-                        if best is None or d_str > best["date"]:
-                            best = {"date": d_str, "net": int(round(net))}
-            if best:
-                return best
+                        by_date[d_str] = {"date": d_str, "net": int(round(net))}
+            if by_date:
+                history = [by_date[d] for d in sorted(by_date)][-20:]
+                latest = history[-1]
+                return {"date": latest["date"], "net": latest["net"], "history": history}
         except Exception:
             continue
     return None
 
 
-def fetch_taifex_foreign_oi() -> dict | None:
-    """Fetch latest foreign institutional net TX futures open interest (official CSV vs OpenAPI, pick newer date)."""
-    csv_res = _fetch_taifex_foreign_oi_csv()
+def fetch_taifex_foreign_oi(cal: dict | None = None, today: dt.date | None = None) -> dict | None:
+    """Fetch foreign institutional net TX futures OI (official 30d CSV history merged with OpenAPI latest)."""
+    csv_res = _fetch_taifex_foreign_oi_csv(cal=cal, today=today)
     oa_res: dict | None = None
     try:
         req = urllib.request.Request(
@@ -1142,9 +1252,18 @@ def fetch_taifex_foreign_oi() -> dict | None:
                     break
     except Exception:
         pass
-    if csv_res and oa_res:
-        return csv_res if csv_res["date"] >= oa_res["date"] else oa_res
-    return csv_res or oa_res
+    by_date: dict[str, dict] = {}
+    if csv_res:
+        for row in csv_res.get("history") or [csv_res]:
+            if isinstance(row, dict) and row.get("date") and row.get("net") is not None:
+                by_date[row["date"]] = {"date": row["date"], "net": int(round(row["net"]))}
+    if oa_res and oa_res.get("date") and oa_res.get("net") is not None:
+        by_date.setdefault(oa_res["date"], {"date": oa_res["date"], "net": int(round(oa_res["net"]))})
+    if not by_date:
+        return None
+    history = [by_date[d] for d in sorted(by_date)][-20:]
+    latest = history[-1]
+    return {"date": latest["date"], "net": latest["net"], "history": history}
 
 
 def fetch_twse_close_all(date_ymd: str | None = None) -> dict | None:

@@ -5,11 +5,33 @@
  */
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36';
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
+const CORS_BASE_HEADERS = {
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
+  Vary: 'Origin',
 };
+
+function isAllowedCorsOrigin(origin) {
+  if (!origin) return false;
+  if (origin === 'https://ohohohya.github.io' || origin === 'null') return true;
+  return /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(origin);
+}
+
+function corsHeadersForRequest(request) {
+  const origin = request?.headers?.get?.('Origin') || '';
+  if (isAllowedCorsOrigin(origin)) {
+    return { ...CORS_BASE_HEADERS, 'Access-Control-Allow-Origin': origin };
+  }
+  return { ...CORS_BASE_HEADERS };
+}
+
+function applyCorsHeaders(headers, request) {
+  headers.delete('Access-Control-Allow-Origin');
+  for (const [k, v] of Object.entries(corsHeadersForRequest(request))) {
+    headers.set(k, v);
+  }
+  return headers;
+}
 
 const FINMIND_DATASETS = new Set([
   'TaiwanStockPrice',
@@ -62,9 +84,9 @@ function dateStrInTimeZone(ms = Date.now(), timeZone = 'Asia/Taipei') {
   }
 }
 
-function jsonResp(data, status = 200, maxAge = 0, extraHeaders = {}) {
+function jsonResp(data, status = 200, maxAge = 0, extraHeaders = {}, request = null) {
   const headers = {
-    ...CORS_HEADERS,
+    ...corsHeadersForRequest(request),
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': maxAge > 0 ? `public, max-age=${maxAge}` : 'no-store',
     ...extraHeaders,
@@ -74,8 +96,10 @@ function jsonResp(data, status = 200, maxAge = 0, extraHeaders = {}) {
 
 function isCacheablePayload(payload) {
   if (!payload || typeof payload !== 'object') return false;
-  if (payload.ok === false || payload.error) return false;
+  if (payload.ok === false) return false;
   if (payload.status === 'error' || payload.status === 'unavailable') return false;
+  if (payload.status === 'degraded') return payload.ok === true;
+  if (payload.error) return false;
   return true;
 }
 
@@ -239,12 +263,17 @@ async function fetchWithTimeout(url, opts = {}, timeoutMs = 10000, retryOpts = {
         throw err;
       }
       return res;
-    } catch (err) {
+    } catch (rawErr) {
+      let err = rawErr;
       if (err && err.name === 'AbortError') {
-        err.code = 'TIMEOUT';
-        if (!err.httpStatus) err.httpStatus = 504;
+        const timeoutErr = new Error('Upstream timeout');
+        timeoutErr.name = 'TimeoutError';
+        timeoutErr.code = 'TIMEOUT';
+        timeoutErr.httpStatus = 504;
+        timeoutErr.cause = err;
+        err = timeoutErr;
       }
-      if (attempt < maxRetries && (!err.httpStatus || err.httpStatus >= 500)) {
+      if (attempt < maxRetries && (!err?.httpStatus || err.httpStatus >= 500)) {
         await new Promise(r => setTimeout(r, 250));
         continue;
       }
@@ -510,6 +539,7 @@ async function handleKline5m(code, tv, contractParam) {
         marketTimestamp: lastMs,
         dataDate: lastMs != null ? dateStrInTimeZone(lastMs, 'Asia/Taipei') : null,
         fetchedAt,
+        primaryError: misErr,
         error: misErr,
         bars: cBars,
       };
@@ -619,6 +649,7 @@ async function handleKline5m(code, tv, contractParam) {
         marketTimestamp: lastMs,
         dataDate: lastMs != null ? dateStrInTimeZone(lastMs, 'Asia/Taipei') : null,
         fetchedAt,
+        primaryError: cnyesErr,
         error: cnyesErr,
         bars,
       };
@@ -649,65 +680,82 @@ async function handleKline5m(code, tv, contractParam) {
     else if (/^\d/.test(code)) ys = `${code}.TW`;
     else ys = code;
   }
-  const defaultTz = (ys.endsWith('.TW') || ys.endsWith('.TWO') || ys === '^TWII' || ys === 'TWD=X')
-    ? 'Asia/Taipei'
-    : 'America/New_York';
   const dec = code === 'USDTWD' ? 3 : 2;
-  const res = await fetchWithTimeout(
-    `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ys)}?interval=5m&range=5d`,
-    {},
-    8000,
-    { retries: 1 },
-  );
-  const j = await res.json();
-  const r0 = j?.chart?.result?.[0];
-  if (!r0) {
-    return {
-      ok: false,
-      code,
-      source: 'Yahoo Finance 即時 5分K',
-      fallbackSource: null,
-      sourceTier: 'unavailable',
-      status: 'unavailable',
-      marketTimeZone: defaultTz,
-      marketTimestamp: null,
-      dataDate: null,
-      fetchedAt,
-      error: '無 5分K 資料',
-      bars: [],
-    };
+  const fetchYahoo5m = async (sym) => {
+    const defaultTz = (sym.endsWith('.TW') || sym.endsWith('.TWO') || sym === '^TWII' || sym === 'TWD=X')
+      ? 'Asia/Taipei'
+      : 'America/New_York';
+    const res = await fetchWithTimeout(
+      `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=5m&range=5d`,
+      {},
+      8000,
+      { retries: 1 },
+    );
+    const j = await res.json();
+    const r0 = j?.chart?.result?.[0];
+    if (!r0) return { bars: [], tz: defaultTz, lastMs: null };
+    const tz = r0.meta?.exchangeTimezoneName || defaultTz;
+    const ts = r0.timestamp || [];
+    const q = r0.indicators?.quote?.[0] || {};
+    const opens = q.open || [], highs = q.high || [], lows = q.low || [], closes = q.close || [], vols = q.volume || [];
+    const factor = 10 ** dec;
+    const roundDec = v => Math.round(v * factor) / factor;
+    const bars = [];
+    for (let i = 0; i < ts.length; i++) {
+      const t = ts[i], c = closes[i];
+      if (t == null || c == null || !Number.isFinite(c)) continue;
+      const o = opens[i] != null && Number.isFinite(opens[i]) ? opens[i] : c;
+      const h = highs[i] != null && Number.isFinite(highs[i]) ? highs[i] : Math.max(o, c);
+      const l = lows[i] != null && Number.isFinite(lows[i]) ? lows[i] : Math.min(o, c);
+      const v = vols[i] != null && Number.isFinite(vols[i]) ? vols[i] : 0;
+      bars.push([Math.round(t), roundDec(o), roundDec(h), roundDec(l), roundDec(c), Math.round(v)]);
+    }
+    const lastMs = bars.length ? bars[bars.length - 1][0] * 1000 : null;
+    return { bars, tz, lastMs };
+  };
+
+  let resObj = null;
+  let primaryErr = null;
+  try {
+    resObj = await fetchYahoo5m(ys);
+  } catch (e) {
+    if (ys === `${code}.TW`) {
+      primaryErr = e?.message || 'tw_5m_failed';
+      resObj = { bars: [], tz: 'Asia/Taipei', lastMs: null };
+    } else {
+      throw e;
+    }
   }
-  const tz = r0.meta?.exchangeTimezoneName || defaultTz;
-  const ts = r0.timestamp || [];
-  const q = r0.indicators?.quote?.[0] || {};
-  const opens = q.open || [], highs = q.high || [], lows = q.low || [], closes = q.close || [], vols = q.volume || [];
-  const factor = 10 ** dec;
-  const roundDec = v => Math.round(v * factor) / factor;
-  const bars = [];
-  for (let i = 0; i < ts.length; i++) {
-    const t = ts[i], c = closes[i];
-    if (t == null || c == null || !Number.isFinite(c)) continue;
-    const o = opens[i] != null && Number.isFinite(opens[i]) ? opens[i] : c;
-    const h = highs[i] != null && Number.isFinite(highs[i]) ? highs[i] : Math.max(o, c);
-    const l = lows[i] != null && Number.isFinite(lows[i]) ? lows[i] : Math.min(o, c);
-    const v = vols[i] != null && Number.isFinite(vols[i]) ? vols[i] : 0;
-    bars.push([Math.round(t), roundDec(o), roundDec(h), roundDec(l), roundDec(c), Math.round(v)]);
+  let usedTwoFallback = false;
+  if (!resObj.bars.length && ys === `${code}.TW`) {
+    try {
+      const twoRes = await fetchYahoo5m(`${code}.TWO`);
+      if (twoRes.bars.length) {
+        resObj = twoRes;
+        usedTwoFallback = true;
+      }
+    } catch (e) {
+      if (!primaryErr) primaryErr = e?.message || 'two_5m_failed';
+    }
   }
-  const lastMs = bars.length ? bars[bars.length - 1][0] * 1000 : null;
+  const bars = resObj.bars || [];
+  const tz = resObj.tz;
+  const lastMs = resObj.lastMs;
   return {
     ok: bars.length > 0,
     code,
     source: 'Yahoo Finance 即時 5分K',
-    fallbackSource: null,
-    sourceTier: bars.length ? 'primary' : 'unavailable',
-    status: bars.length ? 'ok' : 'unavailable',
+    fallbackSource: usedTwoFallback ? `${code}.TWO` : null,
+    sourceTier: bars.length ? (usedTwoFallback ? 'fallback' : 'primary') : 'unavailable',
+    status: bars.length ? (usedTwoFallback ? 'degraded' : 'ok') : 'unavailable',
     ohlcMode: 'ohlc',
     completeness: 'complete',
     marketTimeZone: tz,
     marketTimestamp: lastMs,
     dataDate: lastMs != null ? dateStrInTimeZone(lastMs, tz) : null,
     fetchedAt,
-    error: bars.length ? null : '無有效 5分K K棒',
+    ...(usedTwoFallback && primaryErr ? { primaryError: primaryErr } : {}),
+    error: bars.length ? null : (primaryErr || '無有效 5分K K棒'),
     bars,
   };
 }
@@ -812,10 +860,13 @@ async function handleEtfNav() {
           if (Number.isFinite(tsMs) && (latestMs == null || tsMs > latestMs)) latestMs = tsMs;
         }
       }
+      const tradePrice = twNum(msg.e);
       map[code] = {
         nav,
+        marketPrice: tradePrice,
+        navTime: tStr,
         premiumFile: twNum(msg.g),
-        tradePrice: twNum(msg.e),
+        tradePrice,
         prevNav: twNum(msg.h),
         units: unitsRaw != null && unitsRaw > 0 ? Math.round(unitsRaw) : null,
         unitsChange: uChgRaw != null ? Math.round(uChgRaw) : null,
@@ -865,7 +916,7 @@ async function handleTxDay(contractParam) {
         SortColumn: '',
         AscDesc: 'A',
       }),
-    }, 8000);
+    }, 5000);
     const j = await res.json();
     const rows = j?.RtData?.QuoteList || [];
     let row = rows.find(r => r.SymbolID === targetSym && twNum(r.CLastPrice) != null);
@@ -913,83 +964,193 @@ async function handleTxDay(contractParam) {
   } catch (err) {
     misErr = err?.message || 'taifex_mis_failed';
   }
-  let oaErr = null;
+  // Fallback 1: TAIFEX futDataDown CSV (lightweight TX-only query; replaces slow 798KB DailyMarketReportFut)
+  let csvErr = null;
   try {
-    const res = await fetchWithTimeout('https://openapi.taifex.com.tw/v1/DailyMarketReportFut', {}, 10000);
-    const rows = await res.json();
-    const row = (Array.isArray(rows) ? rows : []).find(r =>
-      String(r.Contract || '').trim() === 'TX'
-      && String(r['ContractMonth(Week)'] || '').trim() === nc.ym
-      && String(r.TradingSession || '').trim() === '一般'
-      && twNum(r.Last) != null
+    const todayYmd = tpNowParts().date;
+    const startYmd = addDaysYmd(todayYmd, -14);
+    const body = new URLSearchParams({
+      down_type: '1',
+      queryStartDate: startYmd.replace(/-/g, '/'),
+      queryEndDate: todayYmd.replace(/-/g, '/'),
+      commodity_id: 'TX',
+    }).toString();
+    const res = await fetchWithTimeout(
+      'https://www.taifex.com.tw/cht/3/futDataDown',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body,
+      },
+      6000,
     );
-    if (row) {
-      const close = twNum(row.Last);
-      const rawD = fmtDateYmd(row.Date);
-      const chgAbs = twNum(row.Change);
-      const refP = chgAbs != null ? Math.round((close - chgAbs) * 100) / 100 : twNum(row.SettlementPrice);
-      const chgPct = twNum(String(row['%'] || '').replace('%', ''));
-      const tsMs = rawD ? Date.parse(`${rawD}T13:45:00+08:00`) : null;
+    const buf = await res.arrayBuffer();
+    const text = new TextDecoder('big5', { fatal: false }).decode(buf);
+    if (!text.trimStart().startsWith('<')) {
+      let bestExact = null;
+      let bestAny = null;
+      for (const line of text.split(/\r?\n/).slice(1)) {
+        const cols = line.split(',').map(c => c.trim());
+        if (cols.length < 18) continue;
+        if (cols[1] !== 'TX' || cols[17] !== '一般') continue;
+        const contractYm = cols[2];
+        if (!contractYm || contractYm.includes('/')) continue;
+        const rawD = cols[0].replace(/\//g, '-');
+        const close = twNum(cols[6]);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(rawD) || close == null) continue;
+        const oi = twNum(cols[11]) ?? -1;
+        const cand = {
+          rawD,
+          contractYm,
+          close,
+          open: twNum(cols[3]) ?? close,
+          high: twNum(cols[4]) ?? close,
+          low: twNum(cols[5]) ?? close,
+          chgAbs: twNum(cols[7]),
+          chgPct: twNum(String(cols[8] || '').replace('%', '')),
+          volume: twNum(cols[9]) != null ? Math.round(twNum(cols[9])) : null,
+          settlement: twNum(cols[10]),
+          oi,
+        };
+        if (contractYm === nc.ym) {
+          if (!bestExact || cand.rawD > bestExact.rawD) bestExact = cand;
+        }
+        if (!bestAny || cand.rawD > bestAny.rawD || (cand.rawD === bestAny.rawD && cand.oi > bestAny.oi)) {
+          bestAny = cand;
+        }
+      }
+      const picked = bestExact || bestAny;
+      if (picked) {
+        const refP = picked.chgAbs != null
+          ? Math.round((picked.close - picked.chgAbs) * 100) / 100
+          : picked.settlement;
+        const tsMs = Date.parse(`${picked.rawD}T13:45:00+08:00`);
+        return {
+          ok: true,
+          found: true,
+          close: Math.round(picked.close * 100) / 100,
+          open: Math.round(picked.open * 100) / 100,
+          high: Math.round(picked.high * 100) / 100,
+          low: Math.round(picked.low * 100) / 100,
+          volume: picked.volume,
+          change: picked.chgPct,
+          change_abs: picked.chgAbs,
+          ref_price: refP,
+          update_time: Number.isFinite(tsMs) ? Math.round(tsMs / 1000) : null,
+          date: picked.rawD,
+          time: '13:45:00',
+          symbol: targetSym,
+          contract: picked.contractYm || nc.ym,
+          expiry: nc.expiry,
+          source: '期交所日盤（futDataDown）',
+          primarySource: '期交所日盤（MIS）',
+          fallbackSource: '期交所 futDataDown',
+          sourceTier: 'fallback',
+          status: 'degraded',
+          marketTimeZone: 'Asia/Taipei',
+          marketTimestamp: Number.isFinite(tsMs) ? tsMs : null,
+          dataDate: picked.rawD,
+          fetchedAt,
+          primaryError: misErr,
+          error: misErr,
+        };
+      }
+    }
+    csvErr = 'futDataDown 無日盤資料';
+  } catch (e) {
+    csvErr = e?.message || 'taifex_futdatadown_failed';
+  }
+  // Fallback 2: Cnyes TWF:TXF:FUTURES data.quote
+  let cnyesErr = null;
+  try {
+    const cRes = await fetchWithTimeout(
+      'https://ws.api.cnyes.com/ws/api/v1/charting/history?symbol=TWF:TXF:FUTURES&resolution=5&quote=1',
+      { headers: { Referer: 'https://www.cnyes.com/' } },
+      5000,
+    );
+    const cj = await cRes.json();
+    const d = cj?.data || {};
+    const q = d.quote || {};
+    const close = twNum(q['6']);
+    if (close != null) {
+      const chgAbs = twNum(q['11']);
+      const refP = twNum(q['21']) ?? (chgAbs != null ? Math.round((close - chgAbs) * 100) / 100 : null);
+      const chgPct = twNum(q['56']) ?? (refP && chgAbs != null ? Math.round((chgAbs / refP) * 1000000) / 10000 : null);
+      const vol = twNum(q['800001']);
+      const tsArr = Array.isArray(d.t) ? d.t : [];
+      const oArr = Array.isArray(d.o) ? d.o : [];
+      const lastSec = tsArr.length && Number.isFinite(Number(tsArr[tsArr.length - 1]))
+        ? Math.round(Number(tsArr[tsArr.length - 1]))
+        : null;
+      const tsMs = lastSec != null ? lastSec * 1000 : Date.now();
+      const tpParts = tpNowParts(tsMs);
+      const openVal = twNum(oArr[0]) ?? refP ?? close;
       return {
         ok: true,
         found: true,
         close: Math.round(close * 100) / 100,
-        open: twNum(row.Open) ?? close,
-        high: twNum(row.High) ?? close,
-        low: twNum(row.Low) ?? close,
-        volume: twNum(row.Volume) != null ? Math.round(twNum(row.Volume)) : null,
+        open: Math.round(openVal * 100) / 100,
+        high: Math.round((twNum(q['12']) ?? close) * 100) / 100,
+        low: Math.round((twNum(q['13']) ?? close) * 100) / 100,
+        volume: vol != null ? Math.round(vol) : null,
         change: chgPct,
         change_abs: chgAbs,
         ref_price: refP,
-        update_time: tsMs != null ? Math.round(tsMs / 1000) : null,
-        date: rawD,
-        time: '13:45:00',
+        update_time: Math.round(tsMs / 1000),
+        date: tpParts.date,
+        time: tpParts.stamp.slice(11),
         symbol: targetSym,
         contract: nc.ym,
         expiry: nc.expiry,
-        source: '期交所日盤（OpenAPI）',
+        source: '鉅亨網 台指期報價',
         primarySource: '期交所日盤（MIS）',
-        fallbackSource: '期交所 OpenAPI',
+        fallbackSource: '鉅亨網 TWF:TXF:FUTURES',
         sourceTier: 'fallback',
         status: 'degraded',
         marketTimeZone: 'Asia/Taipei',
-        marketTimestamp: Number.isFinite(tsMs) ? tsMs : null,
-        dataDate: rawD,
+        marketTimestamp: tsMs,
+        dataDate: tpParts.date,
         fetchedAt,
-        error: misErr,
+        primaryError: misErr,
+        error: [misErr, csvErr].filter(Boolean).join('; ') || null,
       };
     }
-    oaErr = 'OpenAPI 無日盤資料';
+    cnyesErr = '鉅亨網無台指期報價資料';
   } catch (e) {
-    oaErr = e?.message || 'taifex_openapi_failed';
+    cnyesErr = e?.message || 'cnyes_txf_failed';
   }
   return {
     ok: false,
     found: false,
     source: '期交所日盤（MIS）',
-    fallbackSource: '期交所 OpenAPI',
+    fallbackSource: '期交所 futDataDown / 鉅亨網',
     sourceTier: 'unavailable',
     status: 'unavailable',
     marketTimeZone: 'Asia/Taipei',
     marketTimestamp: null,
     dataDate: null,
     fetchedAt,
-    error: [misErr, oaErr].filter(Boolean).join('; '),
+    error: [misErr, csvErr, cnyesErr].filter(Boolean).join('; '),
   };
 }
 
 async function fetchTaifexForeignOiCsv() {
-  const now = new Date(Date.now() + 8 * 3600 * 1000);
-  const fmtSlash = (d) => `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCDate()).padStart(2, '0')}`;
-  // TAIFEX futContractsDateDown rejects non-trading queryEndDate (weekends/holidays); walk back up to 7 days.
-  for (let back = 0; back <= 7; back++) {
-    const endD = new Date(now.getTime() - back * 86400 * 1000);
-    const wd = endD.getUTCDay();
-    if (wd === 0 || wd === 6) continue;
-    const startD = new Date(endD.getTime() - 7 * 86400 * 1000);
+  const todayYmd = tpNowParts().date;
+  // Walk back using TWSE trading calendar (supports 11-day Lunar New Year holidays) with a 30-day query window
+  let tried = 0;
+  for (let back = 0; back <= 20 && tried < 5; back++) {
+    const endYmd = addDaysYmd(todayYmd, -back);
+    const tradingState = isTwTradingDay(endYmd);
+    if (tradingState === false) continue;
+    if (tradingState === null) {
+      const dow = new Date(`${endYmd}T00:00:00Z`).getUTCDay();
+      if (dow === 0 || dow === 6) continue;
+    }
+    tried++;
+    const startYmd = addDaysYmd(endYmd, -30);
     const body = new URLSearchParams({
-      queryStartDate: fmtSlash(startD),
-      queryEndDate: fmtSlash(endD),
+      queryStartDate: startYmd.replace(/-/g, '/'),
+      queryEndDate: endYmd.replace(/-/g, '/'),
       commodityId: 'TXF',
     }).toString();
     try {
@@ -1000,24 +1161,31 @@ async function fetchTaifexForeignOiCsv() {
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
           body,
         },
-        12000,
+        10000,
         { retries: 1 },
       );
       const buf = await res.arrayBuffer();
       const text = new TextDecoder('big5', { fatal: false }).decode(buf);
       if (text.trimStart().startsWith('<')) continue;
-      let best = null;
+      const byDate = new Map();
       for (const line of text.split(/\r?\n/).slice(1)) {
         const cols = line.split(',').map((c) => c.trim());
         if (cols.length >= 14 && cols[1] === '臺股期貨' && cols[2].includes('外資')) {
           const date = cols[0].replace(/\//g, '-');
           const net = twNum(cols[13]);
           if (/^\d{4}-\d{2}-\d{2}$/.test(date) && net != null) {
-            if (!best || date > best.date) best = { date, net: Math.round(net) };
+            byDate.set(date, Math.round(net));
           }
         }
       }
-      if (best) return best;
+      if (byDate.size > 0) {
+        const history = [...byDate.entries()]
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .map(([date, net]) => ({ date, net }))
+          .slice(-20);
+        const latest = history[history.length - 1];
+        return { date: latest.date, net: latest.net, history };
+      }
     } catch {
       continue;
     }
@@ -1036,7 +1204,7 @@ async function handleForeignOi() {
     fetchWithTimeout(
       'https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsBytheDate',
       {},
-      12000,
+      10000,
       { retries: 1 },
     ).then((res) => res.json()).then((rows) => {
       for (const r of Array.isArray(rows) ? rows : []) {
@@ -1054,10 +1222,21 @@ async function handleForeignOi() {
     : (csvHit ? { ...csvHit, source: '期交所官網未平倉 CSV', fallbackSource: null, sourceTier: 'primary' }
       : (oaHit ? { ...oaHit, source: '期交所 OpenAPI 未平倉', fallbackSource: null, sourceTier: 'fallback' } : null));
   if (chosen) {
+    const histMap = new Map();
+    for (const item of Array.isArray(csvHit?.history) ? csvHit.history : []) {
+      if (item?.date && Number.isFinite(item.net)) histMap.set(item.date, item.net);
+    }
+    if (oaHit?.date && Number.isFinite(oaHit.net)) histMap.set(oaHit.date, oaHit.net);
+    histMap.set(chosen.date, chosen.net);
+    const history = [...histMap.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([date, net]) => ({ date, net }))
+      .slice(-20);
     return {
       ok: true,
       date: chosen.date,
       net: chosen.net,
+      history,
       source: chosen.source,
       fallbackSource: chosen.fallbackSource,
       sourceTier: chosen.sourceTier,
@@ -1072,6 +1251,7 @@ async function handleForeignOi() {
   return {
     ok: false,
     found: false,
+    history: [],
     source: '期交所官網未平倉 CSV / OpenAPI',
     fallbackSource: null,
     sourceTier: 'unavailable',
@@ -1091,18 +1271,34 @@ function rocDateToIso(s) {
   return `${Number(m[1]) + 1911}-${m[2]}-${m[3]}`;
 }
 
-async function handleTpexSector(ds) {
-  const fetchedAt = new Date().toISOString();
-  const tpexHdr = { headers: { Referer: 'https://www.tpex.org.tw/' } };
-  // Try TPEX OpenAPI first (fast ~1s on Cloudflare edge; covers latest trading day)
-  const [oaInstRes, oaQuoRes] = await Promise.allSettled([
-    fetchWithTimeout('https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading', tpexHdr, 10000).then(r => r.json()),
-    fetchWithTimeout('https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes', tpexHdr, 10000).then(r => r.json()),
-  ]);
-  const oaInst = oaInstRes.status === 'fulfilled' && Array.isArray(oaInstRes.value) ? oaInstRes.value : [];
-  const oaQuo = oaQuoRes.status === 'fulfilled' && Array.isArray(oaQuoRes.value) ? oaQuoRes.value : [];
+function extractJsonPayload(rawText) {
+  const txt = String(rawText || '').trim();
+  if (!txt) return null;
+  try {
+    return JSON.parse(txt);
+  } catch (e) {}
+  const firstArr = txt.indexOf('[');
+  const firstObj = txt.indexOf('{');
+  let start = -1;
+  let end = -1;
+  if (firstArr >= 0 && (firstObj < 0 || firstArr < firstObj)) {
+    start = firstArr;
+    end = txt.lastIndexOf(']');
+  } else if (firstObj >= 0) {
+    start = firstObj;
+    end = txt.lastIndexOf('}');
+  }
+  if (start >= 0 && end > start) {
+    try {
+      return JSON.parse(txt.slice(start, end + 1));
+    } catch (e) {}
+  }
+  return null;
+}
+
+function parseTpexOpenApiRows(oaInst, oaQuo, ds) {
   const shares = {}, lots = {}, close = {}, ohlcv = {};
-  for (const r of oaInst) {
+  for (const r of Array.isArray(oaInst) ? oaInst : []) {
     if (rocDateToIso(r.Date) !== ds) continue;
     const code = String(r.SecuritiesCompanyCode || '').trim();
     if (!code) continue;
@@ -1112,7 +1308,7 @@ async function handleTpexSector(ds) {
     shares[code] = [f, t, d];
     lots[code] = [Math.round(f / 1000), Math.round(t / 1000), Math.round(d / 1000)];
   }
-  for (const r of oaQuo) {
+  for (const r of Array.isArray(oaQuo) ? oaQuo : []) {
     if (rocDateToIso(r.Date) !== ds) continue;
     const code = String(r.SecuritiesCompanyCode || '').trim();
     const c = twNum(r.Close);
@@ -1122,6 +1318,61 @@ async function handleTpexSector(ds) {
     ohlcv[code] = [o, h, l, c, v != null ? Math.round(v) : null];
   }
   if (Object.keys(shares).length > 0 && Object.keys(close).length > 0) {
+    return { shares, lots, close, ohlcv };
+  }
+  return null;
+}
+
+function parseTpexWebJson(instJson, quoJson, ymd) {
+  if (!instJson || String(instJson.date || '') !== ymd || !quoJson || String(quoJson.date || '') !== ymd) {
+    return null;
+  }
+  const shares = {}, lots = {}, close = {}, ohlcv = {};
+  for (const r of instJson.tables?.[0]?.data || []) {
+    if (!Array.isArray(r) || r.length < 24) continue;
+    const code = String(r[0] || '').trim();
+    if (!code) continue;
+    const f = twNum(r[10]) || 0, t = twNum(r[13]) || 0, d = twNum(r[22]) || 0;
+    shares[code] = [f, t, d];
+    lots[code] = [Math.round(f / 1000), Math.round(t / 1000), Math.round(d / 1000)];
+  }
+  for (const r of quoJson.tables?.[0]?.data || []) {
+    if (!Array.isArray(r) || r.length < 9) continue;
+    const code = String(r[0] || '').trim();
+    const c = twNum(r[2]);
+    if (!code || c == null) continue;
+    close[code] = c;
+    const o = twNum(r[4]) ?? c, h = twNum(r[5]) ?? Math.max(o, c), l = twNum(r[6]) ?? Math.min(o, c), v = twNum(r[8]);
+    ohlcv[code] = [o, h, l, c, v != null ? Math.round(v) : null];
+  }
+  if (Object.keys(shares).length > 0 && Object.keys(close).length > 0) {
+    return { shares, lots, close, ohlcv };
+  }
+  return null;
+}
+
+async function handleTpexSector(ds) {
+  const fetchedAt = new Date().toISOString();
+  const tpexHdr = { headers: { Referer: 'https://www.tpex.org.tw/' } };
+  const oaInstUrl = 'https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading';
+  const oaQuoUrl = 'https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes';
+  const ymd = ds.replace(/-/g, '');
+  const slash = ds.replace(/-/g, '/');
+  const webInstUrl = `https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?type=Daily&sect=EW&date=${slash}&id=&response=json`;
+  const webQuoUrl = `https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=${slash}&id=&response=json`;
+
+  // Stage 1: Direct TPEX OpenAPI (compressed timeout <= 3500ms so total stays well below frontend 12s abort)
+  const [oaInstRes, oaQuoRes] = await Promise.allSettled([
+    fetchWithTimeout(oaInstUrl, tpexHdr, 3500).then(r => r.json()),
+    fetchWithTimeout(oaQuoUrl, tpexHdr, 3500).then(r => r.json()),
+  ]);
+  const directReachable = oaInstRes.status === 'fulfilled' || oaQuoRes.status === 'fulfilled';
+  const directOa = parseTpexOpenApiRows(
+    oaInstRes.status === 'fulfilled' ? oaInstRes.value : [],
+    oaQuoRes.status === 'fulfilled' ? oaQuoRes.value : [],
+    ds,
+  );
+  if (directOa) {
     return {
       date: ds,
       ok: true,
@@ -1134,41 +1385,22 @@ async function handleTpexSector(ds) {
       dataDate: ds,
       fetchedAt,
       error: null,
-      shares,
-      lots,
-      close,
-      ohlcv,
+      ...directOa,
     };
   }
-  // Fallback: TPEX historical web JSON (for non-latest dates, short 5s timeout)
-  const ymd = ds.replace(/-/g, '');
-  const slash = ds.replace(/-/g, '/');
-  const [instRes, quoRes] = await Promise.allSettled([
-    fetchWithTimeout(`https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?type=Daily&sect=EW&date=${slash}&id=&response=json`, tpexHdr, 5000).then(r => r.json()),
-    fetchWithTimeout(`https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=${slash}&id=&response=json`, tpexHdr, 5000).then(r => r.json()),
-  ]);
-  const instJson = instRes.status === 'fulfilled' ? instRes.value : null;
-  const quoJson = quoRes.status === 'fulfilled' ? quoRes.value : null;
-  if (instJson && String(instJson.date || '') === ymd && quoJson && String(quoJson.date || '') === ymd) {
-    const wShares = {}, wLots = {}, wClose = {}, wOhlcv = {};
-    for (const r of instJson.tables?.[0]?.data || []) {
-      if (!Array.isArray(r) || r.length < 24) continue;
-      const code = String(r[0] || '').trim();
-      if (!code) continue;
-      const f = twNum(r[10]) || 0, t = twNum(r[13]) || 0, d = twNum(r[22]) || 0;
-      wShares[code] = [f, t, d];
-      wLots[code] = [Math.round(f / 1000), Math.round(t / 1000), Math.round(d / 1000)];
-    }
-    for (const r of quoJson.tables?.[0]?.data || []) {
-      if (!Array.isArray(r) || r.length < 9) continue;
-      const code = String(r[0] || '').trim();
-      const c = twNum(r[2]);
-      if (!code || c == null) continue;
-      wClose[code] = c;
-      const o = twNum(r[4]) ?? c, h = twNum(r[5]) ?? Math.max(o, c), l = twNum(r[6]) ?? Math.min(o, c), v = twNum(r[8]);
-      wOhlcv[code] = [o, h, l, c, v != null ? Math.round(v) : null];
-    }
-    if (Object.keys(wShares).length > 0 && Object.keys(wClose).length > 0) {
+
+  // Stage 2: Direct TPEX historical web JSON (only if www.tpex.org.tw was reachable on Stage 1)
+  if (directReachable) {
+    const [instRes, quoRes] = await Promise.allSettled([
+      fetchWithTimeout(webInstUrl, tpexHdr, 3500).then(r => r.json()),
+      fetchWithTimeout(webQuoUrl, tpexHdr, 3500).then(r => r.json()),
+    ]);
+    const directWeb = parseTpexWebJson(
+      instRes.status === 'fulfilled' ? instRes.value : null,
+      quoRes.status === 'fulfilled' ? quoRes.value : null,
+      ymd,
+    );
+    if (directWeb) {
       return {
         date: ds,
         ok: true,
@@ -1181,19 +1413,81 @@ async function handleTpexSector(ds) {
         marketTimestamp: null,
         dataDate: ds,
         fetchedAt,
+        primaryError: 'OpenAPI 無該日資料',
         error: 'OpenAPI 無該日資料，已切換至 tpex-www',
-        shares: wShares,
-        lots: wLots,
-        close: wClose,
-        ohlcv: wOhlcv,
+        ...directWeb,
       };
     }
   }
+
+  // Stage 3: r.jina.ai relay fallback (bypasses TPEX blocking Cloudflare edge IPs; timeout <= 4500ms)
+  const jinaHdr = { headers: { 'X-Return-Format': 'text' } };
+  const [jOaInstRes, jOaQuoRes] = await Promise.allSettled([
+    fetchWithTimeout(`https://r.jina.ai/${oaInstUrl}`, jinaHdr, 4500).then(r => r.text()).then(extractJsonPayload),
+    fetchWithTimeout(`https://r.jina.ai/${oaQuoUrl}`, jinaHdr, 4500).then(r => r.text()).then(extractJsonPayload),
+  ]);
+  const jinaOa = parseTpexOpenApiRows(
+    jOaInstRes.status === 'fulfilled' ? jOaInstRes.value : [],
+    jOaQuoRes.status === 'fulfilled' ? jOaQuoRes.value : [],
+    ds,
+  );
+  if (jinaOa) {
+    return {
+      date: ds,
+      ok: true,
+      source: 'tpex-openapi (r.jina.ai)',
+      primarySource: 'tpex-openapi',
+      fallbackSource: 'r.jina.ai tpex-openapi',
+      sourceTier: 'fallback',
+      status: 'degraded',
+      marketTimeZone: 'Asia/Taipei',
+      marketTimestamp: null,
+      dataDate: ds,
+      fetchedAt,
+      primaryError: directReachable ? 'OpenAPI 無該日資料' : '櫃買直連逾時或被拒',
+      error: '已切換至 r.jina.ai 櫃買 OpenAPI 備援',
+      ...jinaOa,
+    };
+  }
+
+  // Stage 3b: r.jina.ai relay for historical tpex-www JSON (only if r.jina.ai OpenAPI was reachable but lacked ds)
+  const jinaReachable = (jOaInstRes.status === 'fulfilled' && jOaInstRes.value != null)
+    || (jOaQuoRes.status === 'fulfilled' && jOaQuoRes.value != null);
+  if (jinaReachable) {
+    const [jWebInstRes, jWebQuoRes] = await Promise.allSettled([
+      fetchWithTimeout(`https://r.jina.ai/${webInstUrl}`, jinaHdr, 4000).then(r => r.text()).then(extractJsonPayload),
+      fetchWithTimeout(`https://r.jina.ai/${webQuoUrl}`, jinaHdr, 4000).then(r => r.text()).then(extractJsonPayload),
+    ]);
+    const jinaWeb = parseTpexWebJson(
+      jWebInstRes.status === 'fulfilled' ? jWebInstRes.value : null,
+      jWebQuoRes.status === 'fulfilled' ? jWebQuoRes.value : null,
+      ymd,
+    );
+    if (jinaWeb) {
+      return {
+        date: ds,
+        ok: true,
+        source: 'tpex-www (r.jina.ai)',
+        primarySource: 'tpex-openapi',
+        fallbackSource: 'r.jina.ai tpex-www',
+        sourceTier: 'fallback',
+        status: 'degraded',
+        marketTimeZone: 'Asia/Taipei',
+        marketTimestamp: null,
+        dataDate: ds,
+        fetchedAt,
+        primaryError: directReachable ? 'OpenAPI 無該日資料' : '櫃買直連逾時或被拒',
+        error: '已切換至 r.jina.ai 櫃買歷史 JSON 備援',
+        ...jinaWeb,
+      };
+    }
+  }
+
   return {
     date: ds,
     ok: false,
     source: 'tpex-none',
-    fallbackSource: 'tpex-www',
+    fallbackSource: 'r.jina.ai / tpex-www',
     sourceTier: 'unavailable',
     status: 'unavailable',
     marketTimeZone: 'Asia/Taipei',
@@ -1308,6 +1602,7 @@ async function handleCnn() {
     marketTimestamp: mMs,
     dataDate: mMs != null ? dateStrInTimeZone(mMs, 'America/New_York') : null,
     fetchedAt,
+    ...(usedFallback && primaryErr ? { primaryError: primaryErr } : {}),
     error: primaryErr,
   };
 }
@@ -1368,12 +1663,27 @@ function parsePopoActiveHtml(html, holdings) {
   return { date, prevDate, changes, summary };
 }
 
-async function handleEtfDetail(url) {
-  const raw = (url.searchParams.get('codes') || '0050,0052,00631L,00632R,00642U,00685L,00935,00981A,00403A').trim();
-  const codes = [...new Set(raw.split(',').map(s => s.trim().toUpperCase()).filter(c => /^[A-Z0-9]{4,8}$/.test(c)))].slice(0, 15);
+const DEFAULT_ETF_DETAIL_CODES = '0050,0052,00631L,00632R,00642U,00685L,00935,00981A,00403A';
+
+function parseEtfDetailCodes(url) {
+  const raw = (url.searchParams.get('codes') || DEFAULT_ETF_DETAIL_CODES).trim();
+  return [...new Set(raw.split(',').map(s => s.trim().toUpperCase()).filter(c => /^[A-Z0-9]{4,8}$/.test(c)))]
+    .slice(0, 15)
+    .sort();
+}
+
+function parseWatchNewsCodes(url) {
+  const raw = (url.searchParams.get('codes') || '').trim();
+  return [...new Set(raw.split(',').map(s => s.trim().toUpperCase()).filter(c => /^[A-Z0-9._-]{2,10}$/.test(c)))]
+    .slice(0, 18)
+    .sort();
+}
+
+async function handleEtfDetail(codesInput) {
+  const codes = Array.isArray(codesInput) ? codesInput : parseEtfDetailCodes(codesInput);
   const tpToday = tpNowParts().date;
   const map = {};
-  await Promise.allSettled(codes.map(async code => {
+  const settled = await Promise.allSettled(codes.map(async code => {
     const j = await fetchWithTimeout(`https://etfinfo.tw/api/etf/${encodeURIComponent(code)}`, {}, 8000).then(r => r.json());
     const info = j?.info || {}, lm = j?.latestMarket || {}, hObj = j?.holdings || {};
     const rawH = Array.isArray(hObj.holdings) ? hObj.holdings : (Array.isArray(hObj.stocks) ? hObj.stocks : []);
@@ -1415,7 +1725,7 @@ async function handleEtfDetail(url) {
       tsmcWeightPct: tsmc ? twNum(tsmc.weight) : null,
       holdings,
       industries,
-      aumYi: twNum(lm.aum) != null ? Math.round(twNum(lm.aum) / 1e7) / 10 : null,
+      aumYi: twNum(lm.aum) != null ? Math.round((twNum(lm.aum) / 1e8) * 100) / 100 : null,
       beneficiariesWan: twNum(lm.beneficiaries) != null ? Math.round(twNum(lm.beneficiaries) / 1e3) / 10 : null,
       dividends,
       nextExDate: futDiv?.exDate || null,
@@ -1423,26 +1733,28 @@ async function handleEtfDetail(url) {
     };
   }));
   const okCount = Object.keys(map).length;
+  const failedCount = settled.filter(r => r.status === 'rejected').length;
+  const partialFailed = okCount > 0 && (failedCount > 0 || okCount < codes.length);
   return {
     ok: okCount > 0,
     source: 'etfinfo.tw + popostock',
     fallbackSource: null,
     sourceTier: okCount > 0 ? 'primary' : 'unavailable',
-    status: okCount > 0 ? 'ok' : 'unavailable',
+    status: okCount > 0 ? (partialFailed ? 'degraded' : 'ok') : 'unavailable',
     marketTimeZone: 'Asia/Taipei',
     marketTimestamp: null,
     dataDate: tpToday,
     fetchedAt: new Date().toISOString(),
+    ...(partialFailed ? { primaryError: `部分 ETF 詳情取得失敗 (${codes.length - okCount}/${codes.length})` } : {}),
     error: okCount > 0 ? null : 'ETF 詳情取得失敗',
     map,
   };
 }
 
-async function handleWatchNews(url) {
-  const raw = (url.searchParams.get('codes') || '').trim();
-  const codes = [...new Set(raw.split(',').map(s => s.trim().toUpperCase()).filter(c => /^[A-Z0-9._-]{2,10}$/.test(c)))].slice(0, 18);
+async function handleWatchNews(codesInput) {
+  const codes = Array.isArray(codesInput) ? codesInput : parseWatchNewsCodes(codesInput);
   const map = {};
-  await Promise.allSettled(codes.map(async code => {
+  const settled = await Promise.allSettled(codes.map(async code => {
     const j = await fetchWithTimeout(
       `https://ess.api.cnyes.com/ess/api/v1/news/keyword?q=${encodeURIComponent(code)}&limit=3`,
       { headers: { Referer: 'https://news.cnyes.com/' } },
@@ -1457,16 +1769,19 @@ async function handleWatchNews(url) {
     if (items.length) map[code] = items;
   }));
   const count = Object.keys(map).length;
+  const failedCount = settled.filter(r => r.status === 'rejected').length;
+  const partialFailed = count > 0 && failedCount > 0;
   return {
     ok: count > 0,
     source: '鉅亨網關鍵字新聞',
     fallbackSource: null,
     sourceTier: count > 0 ? 'primary' : 'unavailable',
-    status: count > 0 ? 'ok' : 'unavailable',
+    status: count > 0 ? (partialFailed ? 'degraded' : 'ok') : 'unavailable',
     marketTimeZone: 'Asia/Taipei',
     marketTimestamp: null,
     dataDate: tpNowParts().date,
     fetchedAt: new Date().toISOString(),
+    ...(partialFailed ? { primaryError: `部分新聞取得失敗 (${failedCount}/${codes.length})` } : {}),
     error: count > 0 ? null : '無新聞資料',
     map,
   };
@@ -1556,7 +1871,7 @@ function createWorkerApp() {
       // L1: Isolate in-memory cache (fast, isolate-local only)
       const memHit = memCache.get(cacheKeyUrl);
       if (memHit && memHit.exp > Date.now()) {
-        const h = new Headers(memHit.headers);
+        const h = applyCorsHeaders(new Headers(memHit.headers), request);
         h.set('X-Cache', 'HIT');
         h.set('X-Cache-Layer', 'isolate-mem');
         h.set('X-Cache-Scope', 'isolate-local');
@@ -1570,8 +1885,7 @@ function createWorkerApp() {
           const edgeHit = await edgeCache.match(cacheKey);
           if (edgeHit) {
             const body = await edgeHit.text();
-            const h = new Headers(edgeHit.headers);
-            for (const [k, v] of Object.entries(CORS_HEADERS)) h.set(k, v);
+            const h = applyCorsHeaders(new Headers(edgeHit.headers), request);
             const ageSec = Number(edgeHit.headers.get('Age') || 0);
             const remSec = Math.max(1, ttlSec - (Number.isFinite(ageSec) && ageSec > 0 ? ageSec : 0));
             const storeHdrs = Object.fromEntries(h.entries());
@@ -1601,7 +1915,7 @@ function createWorkerApp() {
             const body = JSON.stringify(kvHit.payload);
             const remSec = Math.max(1, Math.ceil((Number(kvHit.exp) - Date.now()) / 1000));
             const hdrs = {
-              ...CORS_HEADERS,
+              ...corsHeadersForRequest(request),
               'Content-Type': 'application/json; charset=utf-8',
               'Cache-Control': `public, max-age=${remSec}`,
             };
@@ -1636,17 +1950,27 @@ function createWorkerApp() {
       isLeader = true;
       job = (async () => {
         const rawPayload = await loader();
-        const cacheable = ttlSec > 0 && isCacheablePayload(rawPayload);
+        const baseCacheable = ttlSec > 0 && isCacheablePayload(rawPayload);
+        let effectiveTtl = baseCacheable ? ttlSec : 0;
+        if (effectiveTtl > 0 && rawPayload?.status === 'degraded') {
+          effectiveTtl = Math.min(effectiveTtl, 60);
+        }
+        if (effectiveTtl > 0 && typeof opts.ttlResolver === 'function') {
+          const resolved = Number(opts.ttlResolver(rawPayload, effectiveTtl));
+          effectiveTtl = Number.isFinite(resolved) ? Math.max(0, Math.floor(resolved)) : 0;
+        }
+        const cacheable = effectiveTtl > 0;
+        const canWriteKv = Boolean(cacheable && kvKey && effectiveTtl >= 60 && rawPayload?.status !== 'degraded');
         const cacheScope = !cacheable
           ? 'none'
-          : (kvKey ? 'global-eventual' : (canUseEdgeCache ? 'pop-local' : 'isolate-local'));
+          : (canWriteKv ? 'global-eventual' : (canUseEdgeCache ? 'pop-local' : 'isolate-local'));
         const payload = {
           ...rawPayload,
-          cacheTtlSec: cacheable ? ttlSec : 0,
-          cachePersistent: Boolean(cacheable && kvKey),
+          cacheTtlSec: cacheable ? effectiveTtl : 0,
+          cachePersistent: canWriteKv,
           cacheScope,
         };
-        return { payload, cacheable, cacheScope };
+        return { payload, cacheable, effectiveTtl, canWriteKv, cacheScope };
       })();
       inFlight.set(cacheKeyUrl, job);
     }
@@ -1658,14 +1982,14 @@ function createWorkerApp() {
       if (isLeader) inFlight.delete(cacheKeyUrl);
     }
 
-    const { payload, cacheable, cacheScope } = result;
-    const res = jsonResp(payload, 200, cacheable ? ttlSec : 0, {
+    const { payload, cacheable, effectiveTtl, canWriteKv, cacheScope } = result;
+    const res = jsonResp(payload, 200, cacheable ? effectiveTtl : 0, {
       'X-Cache': 'MISS',
       'X-Cache-Layer': 'upstream',
       'X-Cache-Scope': cacheScope,
-    });
+    }, request);
     if (isLeader && cacheable) {
-      const expMs = Date.now() + ttlSec * 1000;
+      const expMs = Date.now() + effectiveTtl * 1000;
       const bodyStr = await res.clone().text();
       memCache.set(cacheKeyUrl, {
         exp: expMs,
@@ -1677,9 +2001,9 @@ function createWorkerApp() {
       if (canUseEdgeCache && ctx && typeof ctx.waitUntil === 'function') {
         ctx.waitUntil(Promise.resolve(edgeCache.put(cacheKey, res.clone())).catch(() => {}));
       }
-      if (kvKey && typeof kv.put === 'function') {
+      if (canWriteKv && typeof kv.put === 'function') {
         const kvPromise = Promise.resolve(
-          kv.put(kvKey, JSON.stringify({ exp: expMs, payload }), { expirationTtl: Math.max(60, ttlSec) }),
+          kv.put(kvKey, JSON.stringify({ exp: expMs, payload }), { expirationTtl: Math.max(60, effectiveTtl) }),
         ).catch(() => {});
         if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(kvPromise);
       }
@@ -1712,6 +2036,8 @@ function createWorkerApp() {
     const sp = new URLSearchParams({ dataset, start_date: startDate });
     if (dataId) sp.set('data_id', dataId);
     if (endDate) sp.set('end_date', endDate);
+    const fmToken = String(env?.FINMIND_TOKEN || '').trim();
+    if (fmToken) sp.set('token', fmToken);
     try {
       const res = await fetchWithTimeout(
         `https://api.finmindtrade.com/api/v4/data?${sp.toString()}`,
@@ -1829,8 +2155,11 @@ function createWorkerApp() {
       return until;
     };
     try {
+      let trUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=en%7Czh-TW`;
+      const mmEmail = String(env?.MYMEMORY_EMAIL || '').trim();
+      if (mmEmail) trUrl += `&de=${encodeURIComponent(mmEmail)}`;
       const res = await fetchWithTimeout(
-        `https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=en%7Czh-TW`,
+        trUrl,
         {},
         10000,
         { retries: 0 },
@@ -1838,13 +2167,14 @@ function createWorkerApp() {
       const j = await res.json();
       const t = String(j?.responseData?.translatedText || '').trim();
       if (!t || /MYMEMORY WARNING/i.test(t) || !/[\u4e00-\u9fff]/.test(t)) {
-        const isQuota = /MYMEMORY WARNING/i.test(t) || Number(j?.responseStatus) === 429;
-        const until = isQuota ? setBackoff() : null;
+        const respStatus = Number(j?.responseStatus);
+        const isQuotaOrBlock = /MYMEMORY WARNING/i.test(t) || respStatus === 429 || respStatus === 403;
+        const until = isQuotaOrBlock ? setBackoff() : null;
         return {
           ok: false,
           status: 'error',
           sourceTier: 'unavailable',
-          httpStatus: isQuota ? 429 : 502,
+          httpStatus: respStatus === 403 ? 403 : (isQuotaOrBlock ? 429 : 502),
           source: 'MyMemory Translate',
           fallbackSource: null,
           marketTimeZone: 'Asia/Taipei',
@@ -1852,7 +2182,7 @@ function createWorkerApp() {
           dataDate: null,
           fetchedAt,
           ...(until ? { cooldownUntil: new Date(until).toISOString() } : {}),
-          error: isQuota ? 'MyMemory 限流警示' : 'MyMemory 未回傳有效繁中翻譯',
+          error: respStatus === 403 ? 'MyMemory 拒絕存取 (HTTP 403)' : (isQuotaOrBlock ? 'MyMemory 限流警示' : 'MyMemory 未回傳有效繁中翻譯'),
           translatedText: null,
         };
       }
@@ -1873,7 +2203,7 @@ function createWorkerApp() {
       };
     } catch (err) {
       const httpStatus = err?.httpStatus || (err?.code === 'TIMEOUT' ? 504 : 502);
-      const until = (httpStatus === 429 || err?.code === 'TIMEOUT') ? setBackoff() : null;
+      const until = (httpStatus === 429 || httpStatus === 403 || err?.code === 'TIMEOUT') ? setBackoff() : null;
       return {
         ok: false,
         status: 'error',
@@ -1894,82 +2224,115 @@ function createWorkerApp() {
 
   async function fetch(request, env, ctx) {
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
+      return new Response(null, { status: 204, headers: corsHeadersForRequest(request) });
     }
     if (request.method !== 'GET') {
-      return jsonResp({ error: 'Method Not Allowed' }, 405);
+      return jsonResp({ error: 'Method Not Allowed' }, 405, 0, {}, request);
     }
     const url = new URL(request.url);
     try {
       switch (url.pathname) {
         case '/health':
-          return jsonResp({ ok: true, time: new Date().toISOString() }, 200, 0);
+          return jsonResp({ ok: true, time: new Date().toISOString() }, 200, 0, {}, request);
         case '/api/flash':
-          return await cachedHandler(request, env, ctx, 30, () => handleFlash());
+          return await cachedHandler(request, env, ctx, 30, () => handleFlash(), {
+            cacheKey: `${url.origin}/api/flash`,
+          });
         case '/api/kline5m': {
           const code = (url.searchParams.get('code') || '').trim();
           const tv = (url.searchParams.get('tv') || '').trim();
           const contractParam = (url.searchParams.get('contract') || '').trim().toUpperCase();
           if (!/^[A-Za-z0-9._^-]{1,20}$/.test(code)) {
-            return jsonResp({ error: 'Invalid code parameter', bars: [] }, 400);
+            return jsonResp({ error: 'Invalid code parameter', bars: [] }, 400, 0, {}, request);
           }
           if (contractParam && !/^[A-Z0-9]{4,8}$/.test(contractParam)) {
-            return jsonResp({ error: 'Invalid contract parameter', bars: [] }, 400);
+            return jsonResp({ error: 'Invalid contract parameter', bars: [] }, 400, 0, {}, request);
           }
-          return await cachedHandler(request, env, ctx, 15, () => handleKline5m(code, tv, contractParam));
+          const sp = new URLSearchParams({ code });
+          if (tv) sp.set('tv', tv);
+          if (contractParam) sp.set('contract', contractParam);
+          return await cachedHandler(request, env, ctx, 15, () => handleKline5m(code, tv, contractParam), {
+            cacheKey: `${url.origin}/api/kline5m?${sp.toString()}`,
+          });
         }
         case '/api/daily-bars': {
           const code = (url.searchParams.get('code') || '').trim().toUpperCase();
           const tv = (url.searchParams.get('tv') || '').trim().toUpperCase();
           if (!/^[A-Z0-9._^-]{1,12}$/.test(code)) {
-            return jsonResp({ error: 'Invalid code parameter', bars: [] }, 400);
+            return jsonResp({ error: 'Invalid code parameter', bars: [] }, 400, 0, {}, request);
           }
-          return await cachedHandler(request, env, ctx, 600, () => handleDailyBars(code, tv));
+          const sp = new URLSearchParams({ code });
+          if (tv) sp.set('tv', tv);
+          return await cachedHandler(request, env, ctx, 600, () => handleDailyBars(code, tv), {
+            cacheKey: `${url.origin}/api/daily-bars?${sp.toString()}`,
+          });
         }
         case '/api/etf-nav':
-          return await cachedHandler(request, env, ctx, 20, () => handleEtfNav());
+          return await cachedHandler(request, env, ctx, 20, () => handleEtfNav(), {
+            cacheKey: `${url.origin}/api/etf-nav`,
+          });
         case '/api/tx-day': {
           const contractParam = (url.searchParams.get('contract') || '').trim().toUpperCase();
-          return await cachedHandler(request, env, ctx, 15, () => handleTxDay(contractParam));
+          if (contractParam && !/^[A-Z0-9]{4,8}$/.test(contractParam)) {
+            return jsonResp({ error: 'Invalid contract parameter', ok: false, found: false }, 400, 0, {}, request);
+          }
+          const cacheKey = contractParam
+            ? `${url.origin}/api/tx-day?contract=${encodeURIComponent(contractParam)}`
+            : `${url.origin}/api/tx-day`;
+          return await cachedHandler(request, env, ctx, 15, () => handleTxDay(contractParam), { cacheKey });
         }
         case '/api/foreign-oi':
-          return await cachedHandler(request, env, ctx, 120, () => handleForeignOi());
+          return await cachedHandler(request, env, ctx, 120, () => handleForeignOi(), {
+            cacheKey: `${url.origin}/api/foreign-oi`,
+          });
         case '/api/tpex-sector': {
           const ds = (url.searchParams.get('date') || '').trim();
           if (!/^\d{4}-\d{2}-\d{2}$/.test(ds)) {
-            return jsonResp({ error: 'Invalid date parameter (expected YYYY-MM-DD)' }, 400);
+            return jsonResp({ error: 'Invalid date parameter (expected YYYY-MM-DD)' }, 400, 0, {}, request);
           }
-          return await cachedHandler(request, env, ctx, 120, () => handleTpexSector(ds));
+          return await cachedHandler(request, env, ctx, 120, () => handleTpexSector(ds), {
+            cacheKey: `${url.origin}/api/tpex-sector?date=${ds}`,
+          });
         }
         case '/api/yahoo-quote': {
           const sym = (url.searchParams.get('sym') || '').trim();
           if (!/^[A-Za-z0-9.^=-]{1,16}$/.test(sym)) {
-            return jsonResp({ error: 'Invalid sym parameter' }, 400);
+            return jsonResp({ error: 'Invalid sym parameter' }, 400, 0, {}, request);
           }
-          return await cachedHandler(request, env, ctx, 15, () => handleYahooQuote(sym));
+          return await cachedHandler(request, env, ctx, 15, () => handleYahooQuote(sym), {
+            cacheKey: `${url.origin}/api/yahoo-quote?sym=${encodeURIComponent(sym)}`,
+          });
         }
         case '/api/cnn':
-          return await cachedHandler(request, env, ctx, 120, () => handleCnn());
-        case '/api/etf-detail':
-          return await cachedHandler(request, env, ctx, 300, () => handleEtfDetail(url));
-        case '/api/watch-news':
-          return await cachedHandler(request, env, ctx, 180, () => handleWatchNews(url));
+          return await cachedHandler(request, env, ctx, 120, () => handleCnn(), {
+            cacheKey: `${url.origin}/api/cnn`,
+          });
+        case '/api/etf-detail': {
+          const codes = parseEtfDetailCodes(url);
+          const cacheKey = `${url.origin}/api/etf-detail?codes=${codes.join(',')}`;
+          return await cachedHandler(request, env, ctx, 300, () => handleEtfDetail(codes), { cacheKey });
+        }
+        case '/api/watch-news': {
+          const codes = parseWatchNewsCodes(url);
+          const cacheKey = `${url.origin}/api/watch-news?codes=${codes.join(',')}`;
+          return await cachedHandler(request, env, ctx, 180, () => handleWatchNews(codes), { cacheKey });
+        }
         case '/api/finmind': {
           const dataset = (url.searchParams.get('dataset') || '').trim();
           const dataId = (url.searchParams.get('data_id') || '').trim();
           const startDate = (url.searchParams.get('start_date') || '').trim();
           const endDate = (url.searchParams.get('end_date') || '').trim();
           if (!FINMIND_DATASETS.has(dataset)) {
-            return jsonResp({ error: 'Dataset not allowed' }, 400);
+            return jsonResp({ error: 'Dataset not allowed' }, 400, 0, {}, request);
           }
           if (dataId && !/^[A-Za-z0-9._^-]{1,16}$/.test(dataId)) {
-            return jsonResp({ error: 'Invalid data_id parameter' }, 400);
+            return jsonResp({ error: 'Invalid data_id parameter' }, 400, 0, {}, request);
           }
           if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
-            return jsonResp({ error: 'Invalid start_date parameter (expected YYYY-MM-DD)' }, 400);
+            return jsonResp({ error: 'Invalid start_date parameter (expected YYYY-MM-DD)' }, 400, 0, {}, request);
           }
           if (endDate && !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
-            return jsonResp({ error: 'Invalid end_date parameter (expected YYYY-MM-DD)' }, 400);
+            return jsonResp({ error: 'Invalid end_date parameter (expected YYYY-MM-DD)' }, 400, 0, {}, request);
           }
           const canon = new URLSearchParams({ dataset, start_date: startDate });
           if (dataId) canon.set('data_id', dataId);
@@ -1983,13 +2346,17 @@ function createWorkerApp() {
             ctx,
             1800,
             () => handleFinMind({ dataset, dataId, startDate, endDate }, env, ctx),
-            { cacheKey, kvKey },
+            {
+              cacheKey,
+              kvKey,
+              ttlResolver: (p, base) => (Array.isArray(p?.data) && p.data.length === 0 ? 0 : base),
+            },
           );
         }
         case '/api/translate': {
           const q = String(url.searchParams.get('q') || '').replace(/\s+/g, ' ').trim();
           if (!q || q.length > 450) {
-            return jsonResp({ error: 'Invalid q parameter (1..450 chars required)' }, 400);
+            return jsonResp({ error: 'Invalid q parameter (1..450 chars required)' }, 400, 0, {}, request);
           }
           const cacheKey = `${url.origin}/api/translate?q=${encodeURIComponent(q)}`;
           const kvKey = stableKvKey('tr:', q);
@@ -2003,10 +2370,10 @@ function createWorkerApp() {
           );
         }
         default:
-          return jsonResp({ error: 'Not Found', path: url.pathname }, 404);
+          return jsonResp({ error: 'Not Found', path: url.pathname }, 404, 0, {}, request);
       }
     } catch (err) {
-      return jsonResp({ error: err?.message || 'Upstream error' }, 502);
+      return jsonResp({ error: err?.message || 'Upstream error' }, 502, 0, {}, request);
     }
   }
 
@@ -2025,6 +2392,8 @@ export {
   resetWorkerState,
   dateStrInTimeZone,
   isWorkersDevHost,
+  isCacheablePayload,
+  isAllowedCorsOrigin,
   createWorkerApp,
 };
 

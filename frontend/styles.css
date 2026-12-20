@@ -1,5 +1,5 @@
-:root{color-scheme:light dark;--bg:#eef1f6;--surface:#fff;--surface-alt:#f6f8fb;--text:#17202b;--dim:#66738a;--border:#e3e8f0;--accent:#175cd3;--up:#d92d20;--down:#079455;--warn-bg:rgba(217,45,32,.12);--chip:#eef2f8;--night:#141c28;--night-text:#e8edf5;--gold:#f5b301}
-@media(prefers-color-scheme:dark){:root{--bg:#10151d;--surface:#1a212d;--surface-alt:#222b39;--text:#eef2f8;--dim:#98a4b8;--border:#2c3646;--accent:#6ea8fe;--chip:#232e3f;--warn-bg:rgba(217,45,32,.22)}}
+:root{color-scheme:light dark;--bg:#eef1f6;--surface:#fff;--surface-alt:#f6f8fb;--text:#17202b;--dim:#66738a;--border:#e3e8f0;--accent:#175cd3;--up:#d92d20;--down:#079455;--status-ok:#16a34a;--status-warn:#d97706;--status-err:#dc2626;--warn-bg:rgba(217,45,32,.12);--chip:#eef2f8;--night:#141c28;--night-text:#e8edf5;--gold:#f5b301}
+@media(prefers-color-scheme:dark){:root{--bg:#10151d;--surface:#1a212d;--surface-alt:#222b39;--text:#eef2f8;--dim:#98a4b8;--border:#2c3646;--accent:#6ea8fe;--status-ok:#22c55e;--status-warn:#f59e0b;--status-err:#ef4444;--chip:#232e3f;--warn-bg:rgba(217,45,32,.22)}}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
 button,select,input{min-height:36px;font:inherit;color:var(--text)}
@@ -22,7 +22,8 @@ section{scroll-margin-top:64px}
 .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 .btn.dark{background:var(--night);color:var(--gold);border-color:var(--night)}
 .btn:disabled{opacity:.5;cursor:default}
-select,input[type="search"],input[type="text"]{border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:0 10px;font-size:14px}
+select,input[type="search"],input[type="text"],input[type="url"]{border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:0 10px;font-size:14px}
+@media(max-width:639px){select,input[type="search"],input[type="text"],input[type="url"]{font-size:16px}}
 .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chips button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:13px}

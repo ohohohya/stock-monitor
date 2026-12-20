@@ -262,3 +262,245 @@ def test_refresh_snap_interrupted_leaves_build_incomplete():
             pass
     assert snap["buildCompletedAt"] is None
     assert snap["buildStatus"] == "in_progress"
+
+
+def test_fetch_taifex_foreign_oi_30d_history_and_lunar_new_year():
+    cal = json.loads((ROOT / "data" / "tw_calendar.json").read_text(encoding="utf-8"))
+    # 2026-02-12..2026-02-22 is Lunar New Year (11-day break); last trading day before it is 2026-02-11
+    captured_bodies: list[str] = []
+    csv_text = (
+        "日期,商品名稱,身份別,多方交易口數,多方交易契約金額,空方交易口數,空方交易契約金額,"
+        "多空交易口數淨額,多空交易契約金額淨額,多方未平倉口數,多方未平倉契約金額,空方未平倉口數,空方未平倉契約金額,多空未平倉口數淨額\n"
+        "2026/02/09,臺股期貨,外資及陸資,1,1,1,1,0,0,10,10,20,20,-31000\n"
+        "2026/02/10,臺股期貨,外資及陸資,1,1,1,1,0,0,10,10,20,20,-32000\n"
+        "2026/02/11,臺股期貨,外資及陸資,1,1,1,1,0,0,10,10,20,20,-33500\n"
+    )
+
+    class _RawResp:
+        def __init__(self, b: bytes):
+            self._b = b
+
+        def read(self) -> bytes:
+            return self._b
+
+    def _fake_urlopen(req, timeout=12):
+        url = req.full_url if hasattr(req, "full_url") else str(req)
+        if "futContractsDateDown" in url:
+            body = req.data.decode("utf-8")
+            captured_bodies.append(body)
+            return _RawResp(csv_text.encode("cp950"))
+        if "openapi.taifex.com.tw" in url:
+            return _FakeResp([])
+        raise AssertionError(f"Unexpected URL: {url}")
+
+    with mock.patch("urllib.request.urlopen", side_effect=_fake_urlopen):
+        res = sf.fetch_taifex_foreign_oi(cal=cal, today=dt.date(2026, 2, 20))
+
+    assert res is not None
+    assert res["date"] == "2026-02-11" and res["net"] == -33500
+    assert [r["date"] for r in res["history"]] == ["2026-02-09", "2026-02-10", "2026-02-11"]
+    # First query skipped holidays directly to 2026/02/11 with 30-day window starting 2026/01/12
+    assert len(captured_bodies) == 1
+    assert "queryEndDate=2026%2F02%2F11" in captured_bodies[0]
+    assert "queryStartDate=2026%2F01%2F12" in captured_bodies[0]
+
+
+def test_fetch_night_prev_keeps_22_nights_and_backward_compat():
+    nc = {"ym": "202701", "y": 2027, "m": 1, "taifexCode": "A", "tvMonth": "F", "expiry": "2027-01-20"}
+    base_d = dt.date(2026, 11, 16)
+    lines = ["交易日期,契約,到期月份(週別),開盤價,最高價,最低價,收盤價,漲跌價,漲跌%,成交量,結算價,未沖銷契約數,最後最佳買價,最後最佳賣價,歷史最高價,歷史最低價,是否因訊息面暫停交易,交易時段"]
+    trading_days = []
+    cur = base_d
+    while len(trading_days) < 25:
+        if cur.weekday() < 5:
+            trading_days.append(cur)
+        cur += dt.timedelta(days=1)
+    for idx, d in enumerate(trading_days):
+        ds = d.strftime("%Y/%m/%d")
+        # Rollover from 202612 to 202701 on the last 3 nights
+        contract = "202701" if idx >= 22 else "202612"
+        vol = 50000 + idx * 100
+        close = 38000 + idx * 10
+        lines.append(f"{ds},TX,{contract},{close-20},{close+30},{close-40},{close},10,0.03%,{vol},{close},90000,0,0,0,0,,盤後")
+        if contract == "202701":
+            lines.append(f"{ds},TX,{contract},{close-10},{close+20},{close-20},{close},10,0.03%,100000,{close},95000,0,0,0,0,,一般")
+    csv_bytes = "\n".join(lines).encode("ms950")
+
+    class _RawResp:
+        def read(self) -> bytes:
+            return csv_bytes
+
+    with mock.patch("urllib.request.urlopen", return_value=_RawResp()):
+        res = sf.fetch_night_prev(nc=nc, now=dt.datetime(2026, 12, 19, 8, 0, tzinfo=sf.TZ_TP))
+
+    assert "TX" in res
+    tx = res["TX"]
+    assert len(tx["after"]) == 22
+    assert len(tx["history"]) == 22
+    assert tx["after"][-1]["contract"] == "202701"
+    assert tx["after"][-1]["volume"] == 50000 + 24 * 100
+    assert tx["history"][-1]["vol"] == 50000 + 24 * 100
+    assert tx["history"][-1]["close"] == 38000 + 24 * 10
+    assert len(tx["position"]) == 3
+
+
+def test_fetch_index_fx_tpex_volume_populated():
+    def _fake_urlopen(req, timeout=8):
+        url = req.full_url if hasattr(req, "full_url") else str(req)
+        if "tradingIndex" in url:
+            return _FakeResp({
+                "stat": "ok",
+                "tables": [{"data": [["115/12/17", "800,123", "150,000,000", "900,000", 303.62, 1.2],
+                                     ["115/12/18", "936,303", "190,009,954", "980,678", 300.16, -3.46]]}],
+            })
+        if "tpex_index" in url:
+            return _FakeResp([
+                {"Date": "20261217", "Open": "302.0", "High": "305.0", "Low": "301.0", "Close": "303.62"},
+                {"Date": "20261218", "Open": "306.4", "High": "312.25", "Low": "296.4", "Close": "300.16"},
+            ])
+        raise RuntimeError("skip other endpoints")
+
+    with mock.patch("urllib.request.urlopen", side_effect=_fake_urlopen):
+        out = sf.fetch_index_fx_daily_bars()
+
+    assert "TPEX" in out
+    assert out["TPEX"][-1] == ["2026-12-18", 306.4, 312.25, 296.4, 300.16, 936303000]
+    assert out["TPEX"][-2][5] == 800123000
+
+
+def test_refresh_snap_gapless_merges_tx_protection_dynamic_tpex_and_stale():
+    cal = json.loads((ROOT / "data" / "tw_calendar.json").read_text(encoding="utf-8"))
+    snap = build.load_base_snap()
+    snap["foreignOi"] = [{"date": "2026-12-14", "net": -91932}, {"date": "2026-12-15", "net": -93429}]
+    snap["instTotal"] = [["2026-12-14", 459.58], ["2026-12-15", -596.85]]
+    snap["cards"]["2330"]["inst"] = [["2026-12-11", -7111, 70, -250], ["2026-12-14", 2186, -233, 1335]]
+    snap["cards"]["6488"] = {"bars": [], "quote": None}
+    snap["etf"]["0050"]["aumYi"] = 23353.3456
+
+    captured_tv_syms: list[str] = []
+    captured_5m_tpex: list[set[str]] = []
+
+    def _fake_bfi82u(date_ymd=None):
+        table = {
+            None: {"date": "2026-12-18", "foreignYi": 207.7, "trustYi": -10.8, "dealerYi": 17.8, "totalYi": 214.7},
+            "20261216": {"date": "2026-12-16", "foreignYi": 10.0, "trustYi": 5.0, "dealerYi": 2.0, "totalYi": 17.0},
+            "20261217": {"date": "2026-12-17", "foreignYi": -20.0, "trustYi": 8.0, "dealerYi": -3.0, "totalYi": -15.0},
+        }
+        return table.get(date_ymd)
+
+    def _fake_tv(syms):
+        captured_tv_syms.extend(syms)
+        return {}
+
+    def _fake_5m(codes, tpex_codes=None):
+        captured_5m_tpex.append(set(tpex_codes or ()))
+        return {"TAIEX": {"bars": [[int(dt.datetime(2026, 12, 18, 13, 30, tzinfo=sf.TZ_TP).timestamp()), 1, 2, 1, 2, 100]]}}
+
+    day_inst = {
+        "2026-12-15": {"2330": [100, 10, 5]},
+        "2026-12-16": {"2330": [200, 20, 6]},
+        "2026-12-17": {"2330": [300, 30, 7]},
+        "2026-12-18": {"2330": [400, 40, 8]},
+    }
+    tx_8col = ["2026-12-18", 38500, 38800, 38400, 38757, 88888, 38750, "202701"]
+
+    with (
+        mock.patch.object(build, "fetch_tw_trading_calendar", return_value=cal),
+        mock.patch.object(build, "fetch_directory", return_value=[["2330", "台積電", "twse"], ["6488", "環球晶", "tpex"]]),
+        mock.patch.object(build, "fetch_etf_nav", return_value={"0050": {"nav": 90.19, "date": "2026-12-18", "time": "17:09", "premiumFile": -0.21}}),
+        # T86 runs BEFORE rebuild_sector_exact_20d with 12-18: must NOT swallow 12-15..12-17
+        mock.patch.object(build, "fetch_twse_t86", return_value={"date": "2026-12-18", "map": {"2330": [400, 40, 8]}}),
+        mock.patch.object(build, "fetch_bfi82u", side_effect=_fake_bfi82u),
+        mock.patch.object(build, "fetch_twse_market_stats", return_value=[{"title": "115年12月18日 大盤統計資訊", "date": "2026-12-18", "fields": [], "data": [["x"]]}]),
+        # Deliberately stale foreignOi (12-17) to verify auto-stale marking + history merge
+        mock.patch.object(build, "fetch_taifex_foreign_oi", return_value={
+            "date": "2026-12-17", "net": -101935,
+            "history": [{"date": "2026-12-16", "net": -98000}, {"date": "2026-12-17", "net": -101935}],
+        }),
+        mock.patch.object(build, "rebuild_sector_exact_20d", return_value=({"latestDate": "2026-12-18"}, None, {}, day_inst, {})),
+        mock.patch.object(build, "fetch_twse_close_all", return_value=None),
+        mock.patch.object(build, "fetch_index_fx_daily_bars", return_value={"TX": [tx_8col]}),
+        mock.patch.object(build, "fetch_intraday_5m", side_effect=_fake_5m),
+        mock.patch.object(build, "fetch_tv_batch", side_effect=_fake_tv),
+        mock.patch.object(build, "fetch_taifex_tx_day", return_value={
+            "date": "2026-12-18", "open": 38500, "high": 38800, "low": 38400, "close": 38757,
+            "volume": 199999, "update_time": int(dt.datetime(2026, 12, 18, 13, 45, tzinfo=sf.TZ_TP).timestamp()),
+        }),
+        mock.patch.object(build, "fetch_twse_margin", return_value={"date": "2026-12-18", "balanceYi": 4220.0}),
+        mock.patch.object(build, "fetch_cnn_fg", return_value={"score": 40.4, "rating": "fear", "timestamp": "2026-12-18T23:59:51+00:00"}),
+        mock.patch.object(build, "fetch_flash_snapshot", return_value={"at": "2026-12-19 10:00", "jin": [{"time": "2026-12-19 09:55:00", "content": "x"}], "fj": []}),
+        mock.patch.object(build, "fetch_etf_details", return_value={"0050": {"holdingsDate": "2026-12-18", "aumYi": 23353.3456}}),
+        mock.patch.object(build, "fetch_twse_qfiis", return_value=None),
+        mock.patch.object(build, "fetch_twse_exdiv", return_value={}),
+        mock.patch.object(build, "fetch_watch_news", return_value={"2330": [{"title": "t", "date": "2026-12-18 17:12:00"}]}),
+        mock.patch.object(build, "fetch_night_prev", return_value={"TX": {"after": [{"date": "2026-12-18", "close": 39571, "volume": 90000}], "position": [], "history": []}}),
+    ):
+        out = build.refresh_snap(snap, now=dt.datetime(2026, 12, 19, 12, 0, tzinfo=sf.TZ_TP))
+
+    # 1. Gapless merges
+    assert [r["date"] for r in out["foreignOi"][-4:]] == ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17"]
+    assert all("history" not in r for r in out["foreignOi"])
+    assert [r[0] for r in out["instTotal"][-5:]] == ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"]
+    assert [r[0] for r in out["cards"]["2330"]["inst"][-5:]] == ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"]
+    # 2. TX 8-col pure day bar NOT overwritten by MIS CTotalVolume 199999
+    tx_18 = [b for b in out["cards"]["TX"]["bars"] if b[0] == "2026-12-18"][0]
+    assert len(tx_18) == 8 and tx_18[5] == 88888
+    # 3. Dynamic TPEX detection from directory
+    assert "TPEX:6488" in captured_tv_syms
+    assert captured_5m_tpex == [{"6488"}]
+    # 4. Real sourceMeta dates + aumYi rounded to 2 decimals + stale downgrade
+    meta = out["sourceMeta"]
+    assert meta["marketStats"]["dataDate"] == "2026-12-18"
+    assert meta["etfDetails"]["dataDate"] == "2026-12-18"
+    assert meta["nightPrev"]["dataDate"] == "2026-12-18"
+    assert meta["watchNews"]["dataDate"] == "2026-12-18"
+    assert meta["intraday5m"]["dataDate"] == "2026-12-18"
+    assert out["etf"]["0050"]["aumYi"] == 23353.35
+    assert meta["foreignOi"]["status"] == "stale"
+    assert out["buildStatus"] == "partial"
+
+
+def test_assert_snap_contract_pass_stale_gap_and_offline(tmp_path):
+    import assert_snap_contract as asc
+
+    cal = json.loads((ROOT / "data" / "tw_calendar.json").read_text(encoding="utf-8"))
+    dates5 = ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"]
+    snap = build.load_base_snap()
+    snap["cards"]["TAIEX"]["bars"] = [[d, 38000, 38500, 37900, 38437.38, 1000000] for d in dates5]
+    snap["cards"]["TX"]["bars"] = [[d, 38500, 38800, 38400, 38757, 88000, 38750, "202701"] for d in dates5]
+    snap["cards"]["2330"]["inst"] = [[d, 100, 10, 5] for d in dates5]
+    snap["instDetail"] = {"date": "2026-12-18", "foreignYi": 207.7, "trustYi": -10.8, "dealerYi": 17.8, "totalYi": 214.7}
+    snap["instTotal"] = [[d, 100.0] for d in dates5]
+    snap["foreignOi"] = [{"date": d, "net": -100000 - i * 1000} for i, d in enumerate(dates5)]
+    snap["sector"]["latestDate"] = "2026-12-18"
+
+    pub_html_path = build.build_target("public", snap, out_path=tmp_path / "pub_ok.html")
+    # 1. Weekend pass via CLI
+    rc_ok = asc.main(["--html", str(pub_html_path), "--now", "2026-12-19T12:00:00+08:00"])
+    assert rc_ok == 0
+
+    # 2. Stale foreignOi (12-17 vs expected 12-18) blocked
+    snap_stale = json.loads(json.dumps(snap))
+    snap_stale["foreignOi"] = snap_stale["foreignOi"][:-1]
+    res_stale = asc.validate_snap_contract(snap_stale, cal=cal, now=dt.datetime(2026, 12, 19, 12, 0, tzinfo=sf.TZ_TP))
+    assert not res_stale["ok"]
+    assert any("foreignOi=2026-12-17" in e for e in res_stale["errors"])
+
+    # 3. Gap in 2330.inst (missing 2026-12-16) blocked
+    snap_gap = json.loads(json.dumps(snap))
+    snap_gap["cards"]["2330"]["inst"] = [r for r in snap_gap["cards"]["2330"]["inst"] if r[0] != "2026-12-16"]
+    res_gap = asc.validate_snap_contract(snap_gap, cal=cal, now=dt.datetime(2026, 12, 19, 12, 0, tzinfo=sf.TZ_TP))
+    assert not res_gap["ok"]
+    assert any("2330.inst: trading-day gap" in e for e in res_gap["errors"])
+
+    # 4. Partial publish window (15:15 TPE on trading day): TAIEX/TX on 12-18, others on 12-17 -> PASS with warning
+    snap_mid = json.loads(json.dumps(snap))
+    snap_mid["instDetail"]["date"] = "2026-12-17"
+    snap_mid["foreignOi"] = snap_mid["foreignOi"][:-1]
+    snap_mid["sector"]["latestDate"] = "2026-12-17"
+    res_mid = asc.validate_snap_contract(snap_mid, cal=cal, now=dt.datetime(2026, 12, 18, 15, 15, tzinfo=sf.TZ_TP))
+    assert res_mid["ok"] and res_mid["warnings"]
+
+    # 5. Offline base_snap relaxed mode
+    rc_off = asc.main(["--snap", str(ROOT / "data" / "base_snap.json"), "--offline-base"])
+    assert rc_off == 0

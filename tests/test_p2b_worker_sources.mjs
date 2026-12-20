@@ -41,9 +41,41 @@ async function withMockEnv(fetchHandler, fn, fixedNowMs = null) {
   }
 }
 
-function callWorker(pathAndQuery, method = 'GET') {
-  const req = new Request(`https://worker.test${pathAndQuery}`, { method });
-  return worker.fetch(req, {}, { waitUntil() {} });
+function callWorker(pathAndQuery, method = 'GET', env = {}, headers = {}) {
+  const req = new Request(`https://worker.test${pathAndQuery}`, { method, headers });
+  return worker.fetch(req, env, { waitUntil() {} });
+}
+
+function encodeBig5TestStr(str) {
+  const tokens = {
+    '臺股期貨': [187, 79, 170, 209, 180, 193, 179, 102],
+    '外資': [165, 126, 184, 234],
+    '一般': [164, 64, 175, 235],
+  };
+  const bytes = [];
+  for (let i = 0; i < str.length; ) {
+    let matched = false;
+    for (const [k, arr] of Object.entries(tokens)) {
+      if (str.startsWith(k, i)) {
+        bytes.push(...arr);
+        i += k.length;
+        matched = true;
+        break;
+      }
+    }
+    if (!matched) {
+      bytes.push(str.charCodeAt(i) & 0xff);
+      i += 1;
+    }
+  }
+  return new Uint8Array(bytes);
+}
+
+function mkBig5Res(str, status = 200) {
+  return new Response(encodeBig5TestStr(str), {
+    status,
+    headers: { 'Content-Type': 'text/csv; charset=big5' },
+  });
 }
 
 test('P2-B.1 createSourceRecord separates primary lastSuccessAt vs fallbackSuccessAt and respects marketTimeZone', () => {
@@ -277,34 +309,55 @@ test('P2-B.4 /api/translate deduplicates identical/whitespace-variant text, cach
 });
 
 test('P2-B.5 & P2-B.6 Primary fail + fallback success vs both primary and fallback fail', async () => {
-  // Primary (TAIFEX MIS) fails, fallback (TAIFEX OpenAPI) succeeds -> degraded
+  // Primary (TAIFEX MIS) fails, fallback 1 (TAIFEX futDataDown CSV) succeeds -> degraded
   await withMockEnv(async url => {
-    if (url.includes('mis.taifex.com.tw')) return mkTextRes('Server Error', 502);
-    if (url.includes('openapi.taifex.com.tw/v1/DailyMarketReportFut')) {
-      return mkJsonRes([{
-        Date: '20261218',
-        Contract: 'TX',
-        'ContractMonth(Week)': '202701',
-        TradingSession: '一般',
-        Open: '38800',
-        High: '39050',
-        Low: '38750',
-        Last: '38980',
-        Change: '+180',
-        '%': '0.46%',
-        Volume: '92000',
-      }]);
+    if (url.includes('mis.taifex.com.tw')) return mkTextRes('Server Error', 520);
+    if (url.includes('www.taifex.com.tw/cht/3/futDataDown')) {
+      const csv = [
+        'Date,Contract,Month,Open,High,Low,Close,Change,Pct,Volume,Settle,OI,Bid,Ask,HMax,HMin,Halt,Session,SpreadVol',
+        '2026/12/18,TX,202701  ,38800,39050,38750,38980,+180,0.46%,92000,38980,85000,38979,38981,40000,25000,,一般,,',
+      ].join('\n');
+      return mkBig5Res(csv);
     }
     return mkTextRes('not mocked', 404);
   }, async () => {
+    // Invalid contract format -> 400
+    const bad = await callWorker('/api/tx-day?contract=bad$sym');
+    assert.equal(bad.status, 400);
+
     const res = await callWorker('/api/tx-day?contract=TXFA7');
     const j = await res.json();
     assert.equal(j.ok, true);
     assert.equal(j.found, true);
     assert.equal(j.status, 'degraded');
     assert.equal(j.sourceTier, 'fallback');
-    assert.equal(j.fallbackSource, '期交所 OpenAPI');
+    assert.equal(j.fallbackSource, '期交所 futDataDown');
     assert.equal(j.close, 38980);
+    assert.equal(j.date, '2026-12-18');
+  }, Date.parse('2026-12-18T14:00:00+08:00'));
+
+  // Primary (MIS) + fallback 1 (futDataDown) fail -> fallback 2 (Cnyes data.quote) succeeds
+  await withMockEnv(async url => {
+    if (url.includes('mis.taifex.com.tw')) return mkTextRes('Blocked', 520);
+    if (url.includes('futDataDown')) return mkTextRes('<html>error</html>', 200);
+    if (url.includes('ws.api.cnyes.com')) {
+      return mkJsonRes({
+        data: {
+          t: [Math.floor(Date.parse('2026-12-18T13:45:00+08:00') / 1000)],
+          o: [38810],
+          quote: { '6': 38990, '11': 190, '12': 39060, '13': 38740, '21': 38800, '56': 0.49, '800001': 93000 },
+        },
+      });
+    }
+    return mkTextRes('not mocked', 404);
+  }, async () => {
+    const j = await (await callWorker('/api/tx-day?contract=TXFA7')).json();
+    assert.equal(j.ok, true);
+    assert.equal(j.found, true);
+    assert.equal(j.status, 'degraded');
+    assert.equal(j.fallbackSource, '鉅亨網 TWF:TXF:FUTURES');
+    assert.equal(j.close, 38990);
+    assert.equal(j.ref_price, 38800);
   }, Date.parse('2026-12-18T14:00:00+08:00'));
 
   // Primary (Cnyes TPEX OHLC) fails, fallback (TWSE MIS close-only) succeeds -> degraded + close-only
@@ -372,6 +425,10 @@ test('P2-B.7 & P2-B.8 Concurrent dedup & cache expiration on /api/etf-nav', asyn
     assert.equal(upstream, 1, '5 concurrent /api/etf-nav calls must hit upstream once');
     const j0 = await resList[0].json();
     assert.equal(j0.map['0050'].nav, 91);
+    assert.equal(j0.map['0050'].marketPrice, 91);
+    assert.equal(j0.map['0050'].tradePrice, 91);
+    assert.equal(j0.map['0050'].navTime, '13:30:00');
+    assert.equal(j0.map['0050'].time, '13:30:00');
 
     // Within 20s TTL -> cached
     nowCtl.advance(10_000);
@@ -419,5 +476,196 @@ test('P2-B.9 & P2-B.10 Worker strict route whitelist, error statuses, and US vs 
     assert.equal(nvda.marketTimeZone, 'America/New_York');
     assert.equal(nvda.dataDate, '2026-12-18');
     assert.equal(nvda.bars[0][0], '2026-12-18');
+  });
+});
+
+test('P0.1 DOMException AbortError readonly .code does not crash fetchWithTimeout and restores retry/backoff', async () => {
+  let fmCalls = 0;
+  await withMockEnv(async () => {
+    fmCalls++;
+    throw new DOMException('The operation was aborted.', 'AbortError');
+  }, async () => {
+    const res = await callWorker('/api/finmind?dataset=TaiwanStockPrice&data_id=2330&start_date=2026-12-01');
+    const j = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(j.ok, false);
+    assert.equal(j.httpStatus, 504);
+    assert.equal(j.status, 'error');
+    assert.equal(fmCalls, 2, 'DOMException AbortError must cleanly convert to 504 and retry once');
+  });
+
+  let trCalls = 0;
+  await withMockEnv(async () => {
+    trCalls++;
+    throw new DOMException('The operation was aborted.', 'AbortError');
+  }, async () => {
+    const j1 = await (await callWorker('/api/translate?q=Rate%20cut%20ahead')).json();
+    assert.equal(j1.httpStatus, 504);
+    assert.ok(j1.cooldownUntil, 'DOMException timeout must activate translate backoff cooldown');
+    assert.equal(trCalls, 1);
+
+    const j2 = await (await callWorker('/api/translate?q=Another%20headline')).json();
+    assert.equal(j2.httpStatus, 429);
+    assert.equal(trCalls, 1, 'Subsequent call during timeout backoff must short-circuit');
+  });
+});
+
+test('P0.4 /api/foreign-oi uses 30-day window, skips Lunar New Year via isTwTradingDay, and returns full history', async () => {
+  let capturedBody = '';
+  await withMockEnv(async (url, opts) => {
+    if (url.includes('futContractsDateDown')) {
+      capturedBody = String(opts?.body || '');
+      const csv = [
+        'Date,Contract,Trader,LVol,LAmt,SVol,SAmt,NVol,NAmt,LOI,LOIAmt,SOI,SOIAmt,NetOI,NetOIAmt',
+        '2026/02/09,臺股期貨,外資,1,1,1,1,0,0,10,10,20,20,-31000,0',
+        '2026/02/10,臺股期貨,外資,1,1,1,1,0,0,10,10,20,20,-32500,0',
+        '2026/02/11,臺股期貨,外資,1,1,1,1,0,0,10,10,20,20,-34200,0',
+      ].join('\n');
+      return mkBig5Res(csv);
+    }
+    return mkJsonRes([]);
+  }, async () => {
+    const j = await (await callWorker('/api/foreign-oi')).json();
+    assert.equal(j.ok, true);
+    assert.equal(j.date, '2026-02-11');
+    assert.equal(j.net, -34200);
+    assert.ok(Array.isArray(j.history));
+    assert.equal(j.history.length, 3);
+    assert.deepEqual(j.history[0], { date: '2026-02-09', net: -31000 });
+    assert.deepEqual(j.history[2], { date: '2026-02-11', net: -34200 });
+    const sp = new URLSearchParams(capturedBody);
+    assert.equal(sp.get('queryEndDate'), '2026/02/11', 'Must jump over 2026-02-12..02-20 Lunar New Year holidays');
+    assert.equal(sp.get('queryStartDate'), '2026/01/12', 'Must query 30-day window');
+  }, Date.parse('2026-02-21T10:00:00+08:00'));
+});
+
+test('P0.5 /api/tpex-sector falls back to r.jina.ai when direct TPEX is blocked/timed out', async () => {
+  let directWebCalled = false;
+  await withMockEnv(async url => {
+    if (url.startsWith('https://www.tpex.org.tw/www/')) {
+      directWebCalled = true;
+      return mkTextRes('should skip', 504);
+    }
+    if (url.startsWith('https://www.tpex.org.tw/openapi/')) {
+      throw new DOMException('The operation was aborted.', 'AbortError');
+    }
+    if (url.includes('r.jina.ai/https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading')) {
+      const payload = JSON.stringify([{
+        Date: '1151218',
+        SecuritiesCompanyCode: '5274',
+        'ForeignInvestorsInclude MainlandAreaInvestors-Difference': '5000',
+        'SecuritiesInvestmentTrustCompanies-Difference': '2000',
+        'Dealers-Difference': '-1000',
+      }]);
+      return mkTextRes(`Title: TPEX\nMarkdown Content:\n${payload}`);
+    }
+    if (url.includes('r.jina.ai/https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes')) {
+      const payload = JSON.stringify([{
+        Date: '1151218',
+        SecuritiesCompanyCode: '5274',
+        Open: '4100',
+        High: '4200',
+        Low: '4050',
+        Close: '4180',
+        TradingShares: '321000',
+      }]);
+      return mkTextRes(payload);
+    }
+    return mkTextRes('not mocked', 404);
+  }, async () => {
+    const j = await (await callWorker('/api/tpex-sector?date=2026-12-18')).json();
+    assert.equal(j.ok, true);
+    assert.equal(j.status, 'degraded');
+    assert.equal(j.sourceTier, 'fallback');
+    assert.equal(j.close['5274'], 4180);
+    assert.deepEqual(j.shares['5274'], [5000, 2000, -1000]);
+    assert.deepEqual(j.lots['5274'], [5, 2, -1]);
+    assert.equal(directWebCalled, false, 'Must skip direct tpex-www when direct OpenAPI timed out');
+  });
+});
+
+test('P0.6 /api/translate triggers backoff on HTTP 403 and appends optional MYMEMORY_EMAIL', async () => {
+  let calls403 = 0;
+  await withMockEnv(async () => {
+    calls403++;
+    return mkTextRes('Forbidden', 403);
+  }, async () => {
+    const j1 = await (await callWorker('/api/translate?q=US%20CPI%20cools')).json();
+    assert.equal(j1.ok, false);
+    assert.equal(j1.httpStatus, 403);
+    assert.ok(j1.cooldownUntil, 'HTTP 403 must trigger backoff cooldown');
+    assert.equal(calls403, 1);
+
+    const j2 = await (await callWorker('/api/translate?q=Second%20news%20item')).json();
+    assert.equal(j2.ok, false);
+    assert.equal(j2.httpStatus, 429);
+    assert.equal(calls403, 1, '403 cooldown must prevent spamming MyMemory');
+  });
+
+  let seenUrl = '';
+  await withMockEnv(async url => {
+    seenUrl = url;
+    return mkJsonRes({ responseStatus: 200, responseData: { translatedText: '美國通膨降溫' } });
+  }, async () => {
+    const j = await (await callWorker('/api/translate?q=US%20CPI%20cools', 'GET', { MYMEMORY_EMAIL: 'ops@example.com' })).json();
+    assert.equal(j.ok, true);
+    assert.ok(seenUrl.includes('de=ops%40example.com'), 'Must forward MYMEMORY_EMAIL as &de=');
+  });
+});
+
+test('P1.1 /api/kline5m .TW -> .TWO fallback, /api/finmind token & empty data no-cache, /api/etf-detail aumYi 2 decimals', async () => {
+  // /api/kline5m .TW fails -> auto fallback .TWO
+  await withMockEnv(async url => {
+    if (url.includes('5274.TW?')) return mkJsonRes({ chart: { result: null } }, 404);
+    if (url.includes('5274.TWO?')) {
+      return mkJsonRes({
+        chart: {
+          result: [{
+            meta: { exchangeTimezoneName: 'Asia/Taipei' },
+            timestamp: [Math.floor(Date.parse('2026-12-18T09:05:00+08:00') / 1000)],
+            indicators: { quote: [{ open: [4100], high: [4150], low: [4090], close: [4140], volume: [100] }] },
+          }],
+        },
+      });
+    }
+    return mkTextRes('not mocked', 404);
+  }, async () => {
+    const j = await (await callWorker('/api/kline5m?code=5274')).json();
+    assert.equal(j.ok, true);
+    assert.equal(j.status, 'degraded');
+    assert.equal(j.fallbackSource, '5274.TWO');
+    assert.equal(j.bars.length, 1);
+    assert.equal(j.bars[0][4], 4140);
+  });
+
+  // /api/finmind optional FINMIND_TOKEN + empty data:[] must NOT be cached for 30m
+  let fmUrls = [];
+  await withMockEnv(async url => {
+    fmUrls.push(url);
+    return mkJsonRes({ status: 200, data: [] });
+  }, async () => {
+    const r1 = await callWorker('/api/finmind?dataset=TaiwanStockPrice&data_id=2330&start_date=2026-12-18', 'GET', { FINMIND_TOKEN: 'secret_tok_999' });
+    const j1 = await r1.json();
+    assert.equal(j1.ok, true);
+    assert.equal(j1.data.length, 0);
+    assert.equal(j1.cacheTtlSec, 0, 'Empty FinMind data:[] must not be cached for 30m');
+    assert.equal(j1.cachePersistent, false);
+    assert.ok(fmUrls[0].includes('token=secret_tok_999'), 'Must attach env.FINMIND_TOKEN to upstream request');
+    assert.ok(!JSON.stringify(j1).includes('secret_tok_999'), 'Must never leak FINMIND_TOKEN in response');
+
+    await callWorker('/api/finmind?dataset=TaiwanStockPrice&data_id=2330&start_date=2026-12-18', 'GET', { FINMIND_TOKEN: 'secret_tok_999' });
+    assert.equal(fmUrls.length, 2, 'Empty data:[] must not be served from cache');
+  });
+
+  // /api/etf-detail aumYi rounded to 2 decimal places
+  await withMockEnv(async () => mkJsonRes({
+    info: { issuer: '元大投信' },
+    latestMarket: { date: '2026-12-18', aum: 123456789000, beneficiaries: 500000 },
+    holdings: { snapshotDate: '2026-12-18', holdings: [] },
+    dividends: [],
+  }), async () => {
+    const j = await (await callWorker('/api/etf-detail?codes=0050')).json();
+    assert.equal(j.ok, true);
+    assert.equal(j.map['0050'].aumYi, 1234.57);
   });
 });

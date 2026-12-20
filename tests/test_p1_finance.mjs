@@ -296,3 +296,75 @@ test('P1-C. Exact independent validation of SMA5/10/20/60, EMA, MACD, KD(9,3,3),
   assert.equal(badInd.k[8], null);
   assert.equal(badInd.k[9], null);
 });
+
+test('P1-D. Same-source MIS ETF premium, 120s mixed-source skew guard, leveraged Delta & CDF->2330 normalization', () => {
+  const sesOpen = FC.sessionInfo(tpMs('2026-12-18T10:30:00'), REAL_CAL);
+
+  // 1. Same-source MIS marketPrice overrides delayed TV price & stays SYNCED
+  const misSame = FC.computeEtfPremium({
+    price: 95.0, // stale/delayed TV price
+    priceTimestamp: tpMs('2026-12-18T10:10:00'),
+    priceDate: '2026-12-18',
+    priceSource: 'tv',
+    etfNav: { nav: 90.0, marketPrice: 90.9, date: '20261218', time: '10:29:30' },
+    fetchedAt: tpMs('2026-12-18T10:30:00'),
+    session: sesOpen,
+    lastTradingDate: '2026-12-18',
+    fromRelay: true,
+  });
+  assert.equal(misSame.sameSourceMis, true);
+  assert.equal(misSame.usedPrice, 90.9);
+  assert.equal(misSame.timeSyncStatus, 'SYNCED');
+  assert.equal(misSame.canShowLivePremium, true);
+  approx(misSame.premiumPct, 1.0);
+
+  // 2. Mixed TV price + MIS iNAV with 180s skew (>120s) -> TIME_SKEW
+  const tvSkew180 = FC.computeEtfPremium({
+    price: 91.0,
+    priceTimestamp: tpMs('2026-12-18T10:26:00'),
+    priceDate: '2026-12-18',
+    priceSource: 'tv',
+    etfNav: { nav: 90.0, date: '2026-12-18', time: '10:29:00' },
+    fetchedAt: tpMs('2026-12-18T10:30:00'),
+    session: sesOpen,
+    lastTradingDate: '2026-12-18',
+    fromRelay: true,
+  });
+  assert.equal(tvSkew180.timeSyncStatus, 'TIME_SKEW');
+  assert.equal(tvSkew180.isDisplayable, false);
+  assert.equal(tvSkew180.premiumPct, null);
+
+  // 3. Leveraged ETF Delta exposure + YYYYMM+CDF -> 2330 + missing-price holding does not distort totalPnlPct
+  const lev = FC.computePortfolioExposure({
+    holdings: [
+      { code: '00631L', shares: 1000, cost: 200, hedge: false },   // 250k book, ~2x Delta = 500k
+      { code: '00632R', shares: 10000, cost: 10, hedge: true },    // 100k hedge, -1x Delta = -100k
+      { code: '9999', shares: 1000, cost: 50, hedge: false },      // missing price -> must NOT distort totalPnlPct
+    ],
+    cash: 150000,
+    priceMap: { '00631L': 250, '00632R': 10 },
+    nameMap: { '00631L': '元大台灣50正2', '00632R': '元大台灣50反1', '2330': '台積電' },
+    kindMap: { '00631L': 'etf', '00632R': 'etf' },
+    etfDetails: {
+      '00631L': {
+        holdingsDate: '2026-12-18',
+        holdings: [
+          { code: '202612CDF', name: '台積電期貨', weightPct: 120 },
+          { code: '202612TX', name: '台指期貨', weightPct: 80 },
+        ],
+      },
+    },
+  });
+  approx(lev.longMarketValue, 250000);
+  approx(lev.grossLongDeltaValue, 500000);
+  approx(lev.netDeltaExposure, 400000);
+  approx(lev.totalAsset, 500000);
+  approx(lev.netDeltaPctOfAsset, 80.0);
+  const tsmcExp = lev.exposures.find(x => x.code === '2330');
+  assert.ok(tsmcExp, 'YYYYMM+CDF must be normalized into 2330');
+  approx(tsmcExp.value, 300000);
+  // PnL: 00631L (+50k on 200k cost) + 00632R (0 on 100k cost) => +50k / 300k = +16.6667% (9999 50k cost excluded)
+  approx(lev.totalPnl, 50000);
+  approx(lev.pricedCost, 300000);
+  approx(lev.totalPnlPct, (50000 / 300000) * 100, 1e-6);
+});

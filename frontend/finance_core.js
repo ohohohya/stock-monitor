@@ -39,6 +39,60 @@
     };
   }
 
+  const NY_FMT = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    hour12: false,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    weekday: 'short',
+  });
+
+  function nyParts(ms = Date.now()) {
+    const p = Object.fromEntries(NY_FMT.formatToParts(new Date(ms)).map(x => [x.type, x.value]));
+    const dowMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    return {
+      year: Number(p.year),
+      month: Number(p.month),
+      day: Number(p.day),
+      hour: Number(p.hour) % 24,
+      minute: Number(p.minute),
+      second: Number(p.second),
+      weekday: p.weekday,
+      dow: dowMap[p.weekday] ?? 0,
+    };
+  }
+
+  function isUsOrFxWeekendClosed(ms, kind) {
+    const ny = nyParts(ms);
+    const nyMins = ny.hour * 60 + ny.minute;
+    if (kind === 'fx') {
+      if (ny.dow === 6) return true;
+      if (ny.dow === 5 && nyMins >= 1020) return true; // Fri >= 17:00 ET
+      if (ny.dow === 0 && nyMins < 1020) return true;  // Sun < 17:00 ET
+      return false;
+    }
+    if (kind === 'us') {
+      if (ny.dow === 6 || ny.dow === 0) return true;
+      if (ny.dow === 5 && nyMins >= 1200) return true; // Fri >= 20:00 ET
+      if (ny.dow === 1 && nyMins < 240) return true;   // Mon < 04:00 ET
+      return false;
+    }
+    return false;
+  }
+
+  function usRefTradingDate(ms) {
+    const ny = nyParts(ms);
+    const nyToday = `${ny.year}-${pad2(ny.month)}-${pad2(ny.day)}`;
+    if (ny.dow === 6) return addDaysYmd(nyToday, -1);
+    if (ny.dow === 0) return addDaysYmd(nyToday, -2);
+    if (ny.dow === 1 && (ny.hour * 60 + ny.minute) < 240) return addDaysYmd(nyToday, -3);
+    return nyToday;
+  }
+
   function pad2(n) {
     return String(n).padStart(2, '0');
   }
@@ -306,10 +360,11 @@
     }
 
     const futActive = sessionType === 'day' ? ses.futDay : (sessionType === 'night' ? ses.night : (ses.futDay || ses.night));
+    const usFxWeekendClosed = isUsOrFx && isUsOrFxWeekendClosed(fetchedAt, kind);
     const inActiveSession =
       (isTwSpot && ses.twOpen) ||
       (isFut && futActive) ||
-      isUsOrFx;
+      (isUsOrFx && !usFxWeekendClosed);
 
     if (inActiveSession) {
       if (!hasMktTs || !tradingDate) {
@@ -336,13 +391,18 @@
     if (!tradingDate) {
       return { freshnessStatus: 'STALE', ageSec, reason: '缺少行情交易日期' };
     }
-    if (refTradeDay && tradingDate >= refTradeDay) {
-      return { freshnessStatus: 'RECENT', ageSec, reason: '非盤中時段正常收盤基準' };
+    const effectiveRefDay = usFxWeekendClosed ? usRefTradingDate(fetchedAt) : refTradeDay;
+    if (effectiveRefDay && tradingDate >= effectiveRefDay) {
+      return {
+        freshnessStatus: 'RECENT',
+        ageSec,
+        reason: usFxWeekendClosed ? '週末休市時段正常收盤基準' : '非盤中時段正常收盤基準',
+      };
     }
     return {
       freshnessStatus: 'STALE',
       ageSec,
-      reason: `報價停在 ${tradingDate}，落後應有交易日 ${refTradeDay}`,
+      reason: `報價停在 ${tradingDate}，落後應有交易日 ${effectiveRefDay}`,
     };
   }
 
@@ -811,6 +871,8 @@
       price = null,
       priceTimestamp = null,
       priceDate = null,
+      priceSource = null,
+      mixedSource = false,
       etfNav = null,
       fetchedAt = Date.now(),
       session = null,
@@ -818,18 +880,28 @@
       fromRelay = false,
     } = opts || {};
 
-    const pNum = validNum(price) ? Number(price) : null;
     const navNum = etfNav && validNum(etfNav.nav) ? Number(etfNav.nav) : null;
-    const pDate = normalizeYmd(priceDate) || (validNum(priceTimestamp) ? tpDateStr(priceTimestamp) : null);
     const navDate = normalizeYmd(etfNav?.date);
     const navTime = etfNav?.time != null ? String(etfNav.time).trim() : '';
     const navTimestamp = parseTwDateTimeMs(navDate, navTime);
+    const misMktPrice = etfNav && validNum(etfNav.marketPrice) && Number(etfNav.marketPrice) > 0
+      ? Number(etfNav.marketPrice)
+      : null;
+    const sameSourceMis = misMktPrice != null && navNum != null && navNum > 0;
+    const pNum = sameSourceMis ? misMktPrice : (validNum(price) ? Number(price) : null);
+    const effPriceTimestamp = sameSourceMis ? navTimestamp : priceTimestamp;
+    const effPriceDate = sameSourceMis
+      ? navDate
+      : (normalizeYmd(priceDate) || (validNum(priceTimestamp) ? tpDateStr(priceTimestamp) : null));
+    const priceSourceUsed = sameSourceMis ? 'MIS' : (priceSource || 'external');
     const source = etfNav?.source || (fromRelay ? '證交所 MIS（中繼）' : '證交所 MIS（快照）');
 
     if (pNum == null || !(pNum > 0)) {
       return {
         premiumPct: null, rawPremiumPct: null, nav: navNum, navDate, navTime, navTimestamp,
-        priceDate: pDate, priceTimestamp, navStatus: 'UNAVAILABLE', statusLabel: '暫缺',
+        priceDate: effPriceDate, priceTimestamp: effPriceTimestamp, usedPrice: null,
+        sameSourceMis: false, priceSourceUsed,
+        navStatus: 'UNAVAILABLE', statusLabel: '暫缺',
         timeSyncStatus: 'MISSING_TIME', canShowLivePremium: false, isDisplayable: false,
         reason: '缺少有效市價', source,
       };
@@ -837,7 +909,9 @@
     if (navNum == null || !(navNum > 0)) {
       return {
         premiumPct: null, rawPremiumPct: null, nav: null, navDate, navTime, navTimestamp,
-        priceDate: pDate, priceTimestamp, navStatus: 'UNAVAILABLE', statusLabel: '暫缺',
+        priceDate: effPriceDate, priceTimestamp: effPriceTimestamp, usedPrice: pNum,
+        sameSourceMis: false, priceSourceUsed,
+        navStatus: 'UNAVAILABLE', statusLabel: '暫缺',
         timeSyncStatus: 'MISSING_TIME', canShowLivePremium: false, isDisplayable: false,
         reason: '缺少有效預估淨值', source,
       };
@@ -861,7 +935,7 @@
         navReason = '盤中淨值缺少時間戳';
       } else if (navAgeSec <= 180 && fromRelay) {
         navStatus = 'LIVE';
-        navReason = '盤中即時預估淨值';
+        navReason = sameSourceMis ? '盤中同源同秒 MIS 市價／預估淨值' : '盤中即時預估淨值';
       } else if (navAgeSec <= 900) {
         navStatus = 'DELAYED';
         navReason = `盤中預估淨值延遲 ${Math.round(navAgeSec / 60)} 分`;
@@ -879,17 +953,23 @@
       }
     }
 
+    const isMixedTvSource = !sameSourceMis && (priceSource === 'tv' || mixedSource === true || navStatus === 'LIVE');
+    const maxSkewMs = isMixedTvSource ? 120000 : 900000;
+
     let timeSyncStatus = 'SYNCED';
-    let syncReason = '市價與淨值日期一致';
-    if (!navDate || !pDate) {
+    let syncReason = sameSourceMis ? 'MIS 同源同秒市價與淨值' : '市價與淨值日期一致';
+    if (!navDate || !effPriceDate) {
       timeSyncStatus = 'MISSING_TIME';
       syncReason = '市價或淨值缺少交易日期';
-    } else if (pDate !== navDate) {
+    } else if (effPriceDate !== navDate) {
       timeSyncStatus = 'DATE_MISMATCH';
-      syncReason = `市價日期 ${pDate} 與淨值日期 ${navDate} 不一致`;
-    } else if (ses.twOpen && validNum(priceTimestamp) && validNum(navTimestamp) && Math.abs(Number(priceTimestamp) - navTimestamp) > 900000) {
+      syncReason = `市價日期 ${effPriceDate} 與淨值日期 ${navDate} 不一致`;
+    } else if (!sameSourceMis && ses.twOpen && validNum(effPriceTimestamp) && validNum(navTimestamp) && Math.abs(Number(effPriceTimestamp) - navTimestamp) > maxSkewMs) {
+      const diffSec = Math.round(Math.abs(Number(effPriceTimestamp) - navTimestamp) / 1000);
       timeSyncStatus = 'TIME_SKEW';
-      syncReason = `盤中市價與淨值時間差達 ${Math.round(Math.abs(Number(priceTimestamp) - navTimestamp) / 60000)} 分`;
+      syncReason = diffSec < 180
+        ? `盤中跨源市價與淨值時間差達 ${diffSec} 秒（超過 120 秒門檻）`
+        : `盤中市價與淨值時間差達 ${Math.round(diffSec / 60)} 分`;
     }
 
     const rawPremiumPct = ((pNum - navNum) / navNum) * 100;
@@ -904,8 +984,11 @@
       navDate,
       navTime,
       navTimestamp,
-      priceDate: pDate,
-      priceTimestamp,
+      priceDate: effPriceDate,
+      priceTimestamp: effPriceTimestamp,
+      usedPrice: pNum,
+      sameSourceMis,
+      priceSourceUsed,
       navAgeSec,
       navStatus,
       statusLabel,
@@ -934,8 +1017,35 @@
       return Number.isFinite(n) ? n : null;
     };
 
+    const normalizeConstituent = (rawCode, rawName) => {
+      const c = String(rawCode || '').trim().toUpperCase();
+      if (/^\d{6}CDF$/.test(c)) {
+        return { code: '2330', name: nameMap['2330'] || '台積電' };
+      }
+      return { code: String(rawCode || '').trim(), name: rawName || nameMap[rawCode] || rawCode };
+    };
+
+    const inferDeltaMultiplier = (code, dispName, isHedge, fund) => {
+      if (isHedge) return -1;
+      const list = Array.isArray(fund?.holdings) ? fund.holdings : [];
+      if (list.length) {
+        const wSum = list.reduce((s, part) => {
+          const w = toNum(part?.weightPct ?? part?.weight ?? part?.weight_pct);
+          return s + (w != null && w > 0 ? w : 0);
+        }, 0);
+        if (wSum > 105) return wSum / 100;
+      }
+      const cu = String(code || '').toUpperCase();
+      const nm = String(dispName || '');
+      if (/^00\d+L$/.test(cu) || nm.includes('正2')) return 2;
+      if (/^00\d+R$/.test(cu) || nm.includes('反1')) return -1;
+      return 1;
+    };
+
     const rows = (Array.isArray(holdings) ? holdings : []).map((h, i) => {
       const code = String(h?.code || '').trim();
+      const dispName = h?.name || nameMap[code] || code;
+      const hedge = Boolean(h?.hedge);
       const price = validNum(priceMap[code]) ? Number(priceMap[code]) : toNum(h?.price);
       const shares = toNum(h?.shares) || 0;
       const cost = toNum(h?.cost);
@@ -943,11 +1053,13 @@
       const costAmt = cost != null ? cost * shares : null;
       const pnl = value != null && costAmt != null ? value - costAmt : null;
       const pnlPct = pnl != null && costAmt ? (pnl / costAmt) * 100 : null;
+      const deltaMultiplier = inferDeltaMultiplier(code, dispName, hedge, etfDetails[code]);
+      const effectiveExposure = value != null ? value * deltaMultiplier : null;
       return {
         ...h,
         i,
         code,
-        dispName: h?.name || nameMap[code] || code,
+        dispName,
         price,
         shares,
         cost,
@@ -955,7 +1067,9 @@
         costAmt,
         pnl,
         pnlPct,
-        hedge: Boolean(h?.hedge),
+        hedge,
+        deltaMultiplier,
+        effectiveExposure,
       };
     });
 
@@ -967,8 +1081,12 @@
     const cashValue = toNum(cash) || 0;
     const totalAsset = totalMarketValue + cashValue;
     const totalCost = rows.reduce((s, r) => s + (r.costAmt || 0), 0);
+    const pricedCost = rows.reduce((s, r) => s + (r.pnl != null && r.costAmt != null ? r.costAmt : 0), 0);
     const totalPnl = rows.some(r => r.pnl != null) ? rows.reduce((s, r) => s + (r.pnl || 0), 0) : null;
-    const totalPnlPct = totalPnl != null && totalCost ? (totalPnl / totalCost) * 100 : null;
+    const totalPnlPct = totalPnl != null && pricedCost > 0 ? (totalPnl / pricedCost) * 100 : null;
+    const grossLongDeltaValue = longRows.reduce((s, r) => s + (r.effectiveExposure != null && r.effectiveExposure > 0 ? r.effectiveExposure : 0), 0);
+    const hedgeDeltaValue = rows.reduce((s, r) => s + (r.effectiveExposure != null && r.effectiveExposure < 0 ? r.effectiveExposure : 0), 0);
+    const netDeltaExposure = rows.reduce((s, r) => s + (r.effectiveExposure || 0), 0);
 
     const lookMap = new Map();
     let coveredLongValue = 0;
@@ -982,14 +1100,16 @@
       if (holdingsList.length) {
         let wSum = 0;
         for (const part of holdingsList) {
-          const pCode = String(part?.code || part?.stock_id || '').trim();
+          const rawPCode = String(part?.code || part?.stock_id || '').trim();
           const w = toNum(part?.weightPct ?? part?.weight ?? part?.weight_pct);
-          if (!pCode || w == null || !(w > 0)) continue;
+          if (!rawPCode || w == null || !(w > 0)) continue;
+          const norm = normalizeConstituent(rawPCode, part?.name);
+          const pCode = norm.code;
           wSum += w;
           const addVal = h.value * (w / 100);
           const cur = lookMap.get(pCode) || {
             code: pCode,
-            name: part?.name || nameMap[pCode] || pCode,
+            name: norm.name,
             value: 0,
             sources: [],
           };
@@ -1006,6 +1126,8 @@
           code: h.code,
           name: h.dispName,
           value: h.value,
+          effectiveExposure: h.effectiveExposure,
+          deltaMultiplier: h.deltaMultiplier,
           weightSumPct: wSum,
           componentCount: holdingsList.length,
           partial: wSum < 99.5,
@@ -1018,6 +1140,8 @@
           code: h.code,
           name: h.dispName,
           value: h.value,
+          effectiveExposure: h.effectiveExposure,
+          deltaMultiplier: h.deltaMultiplier,
           weightSumPct: 0,
           componentCount: 0,
           partial: true,
@@ -1043,6 +1167,8 @@
       .map(x => ({
         ...x,
         pctOfLong: longMarketValue > 0 ? (x.value / longMarketValue) * 100 : 0,
+        pctOfGrossDelta: grossLongDeltaValue > 0 ? (x.value / grossLongDeltaValue) * 100 : 0,
+        pctOfAsset: totalAsset > 0 ? (x.value / totalAsset) * 100 : 0,
       }));
 
     return {
@@ -1052,11 +1178,17 @@
       longMarketValue,
       hedgeMarketValue,
       totalMarketValue,
+      grossLongDeltaValue,
+      hedgeDeltaValue,
+      netDeltaExposure,
       cashValue,
       totalAsset,
       longExposurePctOfAsset: totalAsset > 0 ? (longMarketValue / totalAsset) * 100 : 0,
       totalExposurePctOfAsset: totalAsset > 0 ? (totalMarketValue / totalAsset) * 100 : 0,
+      grossDeltaPctOfAsset: totalAsset > 0 ? (grossLongDeltaValue / totalAsset) * 100 : 0,
+      netDeltaPctOfAsset: totalAsset > 0 ? (netDeltaExposure / totalAsset) * 100 : 0,
       totalCost,
+      pricedCost,
       totalPnl,
       totalPnlPct,
       coveredLongValue,
@@ -1388,8 +1520,9 @@
       lockBlockedReason = '非交易日 08:30–08:59 鎖定窗口（禁止盤中或盤後補造）';
     }
 
+    const allowAutoLock = opts?.allowAutoLock !== false;
     let changed = false;
-    if (enableScenarioLock && inLockWindow && pred && Array.isArray(pred.probs) && pred.probs.length === 3) {
+    if (enableScenarioLock && allowAutoLock && inLockWindow && pred && Array.isArray(pred.probs) && pred.probs.length === 3) {
       if (!nextLocks.some((x) => x.date === ses.today)) {
         nextLocks.push({
           date: ses.today,
@@ -1420,11 +1553,16 @@
           const prevC = Number(bars[idx - 1][4]);
           const curC = Number(bars[idx][4]);
           if (!(prevC > 0) || !Number.isFinite(curC)) continue;
+          const volRaw = bars[idx][5];
+          const hasVol = volRaw != null && Number.isFinite(Number(volRaw)) && Number(volRaw) > 0;
           const avg20 = bars.slice(idx - 20, idx).reduce((s, b) => s + (Number(b[5]) || 0), 0) / 20;
           const ret = (curC / prevC - 1) * 100;
+          if (ret >= 0.5 && !hasVol && avg20 > 0) {
+            continue;
+          }
           let act = 1;
           if (ret <= -0.5) act = 0;
-          else if (ret >= 0.5 && (!avg20 || (Number(bars[idx][5]) || 0) >= 0.9 * avg20)) act = 2;
+          else if (ret >= 0.5 && (!avg20 || Number(volRaw) >= 0.9 * avg20)) act = 2;
           row.actual = act;
           row.verifiedAt = stampFn(nowMs);
           changed = true;
@@ -1449,13 +1587,6 @@
   function logisticUnitCdf(z) {
     const t = Math.max(-35, Math.min(35, z * Math.PI / Math.sqrt(3)));
     return 1 / (1 + Math.exp(-t));
-  }
-
-  function thirdWednesdayYmd(year, month) {
-    const d1 = new Date(Date.UTC(year, month - 1, 1));
-    const off = (3 - d1.getUTCDay() + 7) % 7;
-    const day = 1 + off + 14;
-    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
   }
 
   function deriveScenarioFeaturesV2(baseValues = {}, ctx = {}) {
@@ -1576,12 +1707,12 @@
     const totImp = imp.reduce((a, b) => a + b, 0) || 1;
     let presImp = 0;
     let presCnt = 0;
-    const missingKeys = [];
+    const missingMuKeys = [];
     const contributions = muKeys.map((key, j) => {
       const val = values[key];
       const fMeta = values.__meta?.[key] || null;
       if (val == null || !Number.isFinite(Number(val))) {
-        missingKeys.push(key);
+        missingMuKeys.push(key);
         return { key, value: null, z: null, effect: null, meta: fMeta };
       }
       presImp += imp[j];
@@ -1595,6 +1726,22 @@
       };
     });
 
+    const missingSigKeys = [];
+    for (let j = 0; j < sigKeys.length; j++) {
+      if (!modelV2.sact?.[j]) continue;
+      const k = sigKeys[j];
+      const v = values[k];
+      if (v == null || !Number.isFinite(Number(v))) missingSigKeys.push(k);
+    }
+    const missingH2Keys = [];
+    for (let j = 0; j < h2Keys.length; j++) {
+      if (!modelV2.h2act?.[j]) continue;
+      const k = h2Keys[j];
+      const v = values[k];
+      if (v == null || !Number.isFinite(Number(v))) missingH2Keys.push(k);
+    }
+    const missingKeys = [...new Set([...missingMuKeys, ...missingSigKeys, ...missingH2Keys])];
+
     return {
       probs,
       mu: m,
@@ -1604,6 +1751,9 @@
       presentCount: presCnt,
       totalCount: muKeys.length,
       missingKeys,
+      missingMuKeys,
+      missingSigKeys,
+      missingH2Keys,
       contributions,
     };
   }

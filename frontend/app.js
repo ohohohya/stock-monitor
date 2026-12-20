@@ -40,21 +40,33 @@ function normalizeProxyUrl(raw){
 function urlProxyParam(){
   try{return normalizeProxyUrl(new URLSearchParams(location.search).get('proxy'));}catch(e){return '';}
 }
+function isTrustedDefaultProxy(u){
+  if(!u)return false;
+  const def=normalizeProxyUrl(CFG.proxyBase||'');
+  if(def&&u===def)return true;
+  if(/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/.*)?$/.test(u))return true;
+  try{return sessionStorage.getItem('tw-stock-approved-proxy')===u;}catch(e){return false;}
+}
 function loadPrefs(){try{return JSON.parse(localStorage.getItem(PREF_KEY)||'{}');}catch(e){return {};}}
 function savePrefs(){try{localStorage.setItem(PREF_KEY,JSON.stringify({gridCols:state.gridCols,cardScale:state.cardScale,proxyBase:state.proxyBase}));}catch(e){}}
 const _p0=loadPrefs();
+const _urlProxyRaw=urlProxyParam();
+const _pendingUrlProxy=_urlProxyRaw&&!isTrustedDefaultProxy(_urlProxyRaw)?_urlProxyRaw:'';
 const state = {
   watch: loadWatch(), cards:{}, risk:{}, night:{}, flash:null, sector:SNAP.sector, chip:SNAP.chip||{},
   etfDetail:SNAP.etf||{}, intraday5m:{...(SNAP.intraday5m||{})}, intraday5mAt:{},
   margin:SNAP.margin||null, foreignOi:SNAP.foreignOi||[], instTotal:SNAP.instTotal||[], instDetail:SNAP.instDetail||null, marketStats:SNAP.marketStats||null,
   intervalSec:15, filter:'all', sort:'default', tab:'cards', flipped:new Set(), colorMode:'tw',
   gridCols:_p0.gridCols||'auto', cardScale:_p0.cardScale||'1', proxyBase:normalizeProxyUrl(_p0.proxyBase||''),
+  pendingUrlProxy:_pendingUrlProxy,
   lastQuoteAt:null, lastQuoteCheckAt:null, lastFullAt:null, lastRelayAt:0, errors:{}, sourceStatus:{}, directory:null, tdcc:null,
   sectorKind:'official', sectorPeriod:'5', sectorZoom:1, openAux:{compare:false,etf:false,news:true,verify:false,portfolio:!!CFG.defaultPortfolioOpen},
   undo:null, editMode:false, scenario:null, verifyOpen:false, riskDetail:false,
 };
 function proxyBase(){
-  return urlProxyParam()||normalizeProxyUrl(state.proxyBase)||normalizeProxyUrl(CFG.proxyBase||'');
+  const u=urlProxyParam();
+  if(u&&isTrustedDefaultProxy(u))return u;
+  return normalizeProxyUrl(state.proxyBase)||normalizeProxyUrl(CFG.proxyBase||'');
 }
 function loadWatch(){
   try{const raw=localStorage.getItem(LS_KEY);if(raw){const j=JSON.parse(raw);
@@ -70,6 +82,7 @@ function saveWatch(){try{localStorage.setItem(LS_KEY,JSON.stringify({watch:state
 /* ---------- utils ---------- */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function safeUrl(u){const s=String(u||'').trim();return /^https?:\/\//i.test(s)?s:'#';}
 const num=v=>{if(v==null||v==='')return null;const n=Number(String(v).replace(/,/g,''));return Number.isFinite(n)?n:null};
 const r2=n=>n==null?null:Math.round(n*100)/100;
 function fmt(v,dec=2){if(v==null||!Number.isFinite(v))return '—';
@@ -86,9 +99,23 @@ function tpNow(){const p=tpParts();return new Date(p.year,p.month-1,p.day,p.hour
 function tpDateStr(d=tpNow()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 function latestRefDate(){return state.cards['TAIEX']?.quoteDate||expectedLatestTradeDay()||tpDateStr();}
 function normDateStr(v){if(!v)return '';const s=String(v).trim();if(/^\d{8}/.test(s))return `${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}`;return s.slice(0,10);}
-function dateSpan(v,label){
+function dateSpan(v,label,opts){
   const d=normDateStr(v),txt=label!=null?String(label):(d||'暫缺'),ref=latestRefDate();
-  if(!d||d<ref)return `<span class="date-stale">${esc(txt)}</span>`;
+  if(!d)return `<span class="date-stale">${esc(txt)}</span>`;
+  if(opts?.kind==='tdcc'){
+    const age=(Date.parse(ref+'T00:00:00Z')-Date.parse(d+'T00:00:00Z'))/864e5;
+    if(Number.isFinite(age)&&age<=7)return esc(txt);
+    return `<span class="date-stale">${esc(txt)}</span>`;
+  }
+  let effRef=ref;
+  if(opts?.kind==='postclose'||opts?.kind==='margin'){
+    const ses=sessionInfo();
+    const cutoffMins=opts.kind==='margin'?1260:900;
+    if(ses.isTradingDay&&ses.mins<cutoffMins&&ref===ses.today){
+      effRef=FC.prevTradingDay(ses.today,SNAP.calendar||null)||ref;
+    }
+  }
+  if(d<effRef)return `<span class="date-stale">${esc(txt)}</span>`;
   return esc(txt);
 }
 function stampOf(ms){const p=tpParts(ms);return `${p.year}-${String(p.month).padStart(2,'0')}-${String(p.day).padStart(2,'0')} ${String(p.hour).padStart(2,'0')}:${String(p.minute).padStart(2,'0')}:${String(p.second).padStart(2,'0')}`;}
@@ -251,23 +278,31 @@ function isNightStamp(q,kind){
   const tp=tpParts(q.update_time*1000);
   const mins=tp.hour*60+tp.minute;
   const start=kind==='futures'?900:1045;
-  return mins>=start||mins<300;
+  return mins>=start||mins<=300;
 }
 function deriveCard(code){
   const c=state.cards[code];if(!c)return;
   const w=c.watch;
   const ses0=sessionInfo();
-  const txNightFront=w.kind==='futures'&&ses0.night&&isNightStamp(c.futQuote,'futures');
-  let q=w.kind==='futures'?(txNightFront?(c.quote?.close!=null?c.quote:null):c.futQuote):c.quote;
+  const futIsNight=isNightStamp(c.futQuote,'futures');
+  const isClosedNonTradingDay=ses0.calendarStatus==='confirmed'&&!ses0.isTradingDay&&!ses0.night;
+  const txKeepDayFront=w.kind==='futures'&&futIsNight&&(ses0.night||isClosedNonTradingDay);
+  const txNightFront=txKeepDayFront;
+  let q=w.kind==='futures'?(txKeepDayFront?(c.quote?.close!=null?c.quote:null):c.futQuote):c.quote;
   const taiexDate=w.kind==='futures'?state.cards['TAIEX']?.quoteDate:null;
   const frontDate=q?.update_time?stampOf(q.update_time*1000).slice(0,10):(c.bars[c.bars.length-1]?.[0]||null);
-  if(txNightFront&&taiexDate&&(!frontDate||frontDate<taiexDate)&&c.futQuote?.close!=null&&c.futQuote?.change_abs!=null){
+  if(w.kind==='futures'&&ses0.night&&futIsNight&&taiexDate&&(!frontDate||frontDate<taiexDate)&&c.futQuote?.close!=null&&c.futQuote?.change_abs!=null){
     const dayRef=Math.round(c.futQuote.close-c.futQuote.change_abs);
     const tsMs=Date.parse(taiexDate+'T13:45:00+08:00');
     q={close:dayRef,open:null,high:null,low:null,volume:null,change:null,change_abs:null,ref_price:null,update_time:Math.round(tsMs/1000)};
     c.frontQuoteAt=tsMs;c.quoteAt=tsMs;c.marketTimestamp=tsMs;c.quoteSource='日盤結算基準（夜盤反推）';
   }
-  const qDate=q?.update_time?stampOf(q.update_time*1000).slice(0,10):null;
+  const rawQDate=q?.update_time
+    ?(w.kind==='us'?FC.dateStrInTimeZone(q.update_time*1000,'America/New_York'):stampOf(q.update_time*1000).slice(0,10))
+    :null;
+  const qDate=(w.kind==='futures'&&rawQDate&&ses0.calendarStatus==='confirmed'&&!FC.isTradingDay(rawQDate,SNAP.calendar||null))
+    ?null
+    :rawQDate;
   const bars=FC.mergeDailyAndLiveBar(c.bars,q,w.kind,qDate);
   c.barsEff=bars;
   c.ind=bars.length>=10?indicators(bars):null;
@@ -280,18 +315,18 @@ function deriveCard(code){
   c.changePct=q?.change??(c.change!=null&&c.prevClose?c.change/c.prevClose*100:null);
   c.open=q?.open??lastBar?.[1]??null;c.high=q?.high??lastBar?.[2]??null;c.low=q?.low??lastBar?.[3]??null;
   c.volume=q?.volume??lastBar?.[5]??null;
-  c.tradingDate=q?.update_time?stampOf(q.update_time*1000).slice(0,10):lastBar?.[0]??null;
+  c.tradingDate=qDate||lastBar?.[0]||null;
   c.quoteDate=c.tradingDate;
-  const mktTs=q?.update_time?q.update_time*1000:(c.marketTimestamp??(lastBar?.[0]?Date.parse(lastBar[0]+'T13:30:00+08:00'):null));
+  const mktTs=q?.update_time?q.update_time*1000:((w.kind==='futures'&&txKeepDayFront&&lastBar?.[0])?Date.parse(lastBar[0]+'T13:45:00+08:00'):(c.marketTimestamp??(lastBar?.[0]?Date.parse(lastBar[0]+'T13:30:00+08:00'):null)));
   c.marketTimestamp=mktTs;
-  if(w.kind==='futures'&&txNightFront)c.frontQuoteAt=mktTs;
+  if(w.kind==='futures'&&txKeepDayFront)c.frontQuoteAt=mktTs;
   c.quoteAt=mktTs;
   c.source=c.quoteSource||'';
   const fresh=FC.classifyFreshness({
     kind:w.kind,price:c.price,marketTimestamp:mktTs,
     fetchedAt:c.fetchedAt||Date.now(),tradingDate:c.tradingDate,
     session:ses0,lastTradingDate:latestRefDate(),error:c.error,
-    sessionType:(w.kind==='futures'&&txNightFront)?'day':'auto',
+    sessionType:(w.kind==='futures'&&txKeepDayFront)?'day':'auto',
   });
   c.freshnessStatus=fresh.freshnessStatus;
   c.freshnessReason=fresh.reason;
@@ -302,6 +337,7 @@ function etfPremiumOf(c){
   if(!c||c.watch?.kind!=='etf')return null;
   return FC.computeEtfPremium({
     price:c.price,priceTimestamp:c.marketTimestamp,priceDate:c.quoteDate,
+    priceSource:'tv',
     etfNav:c.etfNav,fetchedAt:c.etfNav?.fetchedAt||c.fetchedAt||Date.now(),
     session:sessionInfo(),lastTradingDate:latestRefDate(),
     fromRelay:Boolean(c.etfNav?.fromRelay),
@@ -473,27 +509,27 @@ function renderPrevDay(){
     </div>
     <div class="prevday-grid">
       <div class="prevday-cell">
-        <div class="tiny dim">三大法人買賣超（上市・${dateSpan(instDate)}）</div>
+        <div class="tiny dim">三大法人買賣超（上市・${dateSpan(instDate,null,{kind:'postclose'})}）</div>
         <div class="num ${dirClass(instSum)}" style="font-size:17px;font-weight:800">${instSum!=null?`${signed(instSum,2)} 億`:'暫缺'}</div>
         <div class="tiny dim">${instSub?esc(instSub):'來源 FinMind / 證交所'}</div>
       </div>
       <div class="prevday-cell">
-        <div class="tiny dim">外資台指期未平倉（${dateSpan(oiLast?.date)}）</div>
+        <div class="tiny dim">外資台指期未平倉（${dateSpan(oiLast?.date,null,{kind:'postclose'})}）</div>
         <div class="num ${dirClass(oiLast?.net)}" style="font-size:17px;font-weight:800">${oiLast?`${signed(oiLast.net,0)} 口`:'暫缺'}</div>
         <div class="tiny ${dirClass(oiDiff)}">${oiDiff!=null?`較前日 ${signed(oiDiff,0)} 口`:'來源 FinMind / 期交所'}</div>
       </div>
       <div class="prevday-cell">
-        <div class="tiny dim">融資餘額（${dateSpan(m?.date)}）</div>
+        <div class="tiny dim">融資餘額（${dateSpan(m?.date,null,{kind:'margin'})}）</div>
         <div class="num" style="font-size:17px;font-weight:800">${m?.balanceYi!=null?`${fmt(m.balanceYi,0)} 億`:'暫缺'}</div>
         <div class="tiny ${dirClass(m?.balanceChg1Yi)}">${m?.balanceChg1Yi!=null?`較前日 ${signed(m.balanceChg1Yi,1)} 億`:'來源 FinMind'}</div>
       </div>
       <div class="prevday-cell">
-        <div class="tiny dim">大盤融資維持率（上市實算・${dateSpan(m?.date)}）</div>
-        <div class="num" style="font-size:17px;font-weight:800;color:${m?.maintenancePct!=null&&m.maintenancePct<140?'var(--down)':'var(--text)'}">${m?.maintenancePct!=null?`${fmt(m.maintenancePct,1)}%`:'暫缺'}</div>
+        <div class="tiny dim">大盤融資維持率（上市實算・${dateSpan(m?.date,null,{kind:'margin'})}）</div>
+        <div class="num" style="font-size:17px;font-weight:800;color:${m?.maintenancePct!=null&&m.maintenancePct<140?'var(--status-err)':'var(--text)'}">${m?.maintenancePct!=null?`${fmt(m.maintenancePct,1)}%`:'暫缺'}</div>
         <div class="tiny dim">${m?.method==='twse-exact'?'Σ(個股資餘額×收盤)÷融資餘額（140%↓警戒）':'上市融資維持率（非官方；140%↓警戒）'}</div>
       </div>
       <div class="prevday-cell">
-        <div class="tiny dim">融券餘額（${dateSpan(m?.date)}）</div>
+        <div class="tiny dim">融券餘額（${dateSpan(m?.date,null,{kind:'margin'})}）</div>
         <div class="num" style="font-size:17px;font-weight:800">${m?.shortLots!=null?`${fmt(m.shortLots,0)} 張`:'暫缺'}</div>
         <div class="tiny dim">來源 FinMind / 證交所信用交易</div>
       </div>
@@ -568,31 +604,49 @@ const FEATURES=[['txNight','台指期夜盤漲跌','%'],['txSpreadSpot','台指�
   ['realVol20','加權20日波動（日報酬標準差）','%']];
 function scenarioFactors(ses = sessionInfo()){
   const tx=state.cards['TX'],taiex=state.cards['TAIEX'],tsmc=state.cards['2330'],fx=state.cards['USDTWD'];
-  const nq=tx?.futQuote,cdf=tsmc?.futQuote;
+  const nq=isNightStamp(tx?.futQuote,'futures')?tx.futQuote:(isNightStamp(tx?.lastNightQuote,'futures')?tx.lastNightQuote:null);
+  const cdf=isNightStamp(tsmc?.futQuote,'stock')?tsmc.futQuote:(isNightStamp(tsmc?.lastNightQuote,'stock')?tsmc.lastNightQuote:null);
   const v={};const meta={};
   const ncNow=nearContract();
   const isSessionClosed=Boolean(ses.calendarStatus==='confirmed'&&ses.isTradingDay===true&&ses.mins>=815);
+  const completedTaiex=(taiex?.bars||[]).filter(b=>Array.isArray(b)&&b[0]&&b[4]!=null&&(isSessionClosed?b[0]<=ses.today:b[0]<ses.today)).sort((a,b)=>a[0].localeCompare(b[0]));
+  const prevTwDate=completedTaiex.at(-1)?.[0]||null;
+  const targetDate=(ses.isTradingDay&&!isSessionClosed)?ses.today:FC.nextTradingDay(ses.today,SNAP.calendar||null);
+  const completedSpotClose=completedTaiex.at(-1)?.[4]??taiex?.price??null;
   const pickNightRow=(code)=>{
     const p=SNAP.nightPrev?.[code];
     const aftList=Array.isArray(p?.after)?p.after:(p?.after?[p.after]:[]);
     const posList=Array.isArray(p?.position)?p.position:(p?.position?[p.position]:[]);
-    const a=aftList.at(-1);
-    if(!a||a.contract!==ncNow.ym||!a.date)return null;
-    const ageDays=(Date.parse(tpDateStr()+'T00:00:00Z')-Date.parse(a.date+'T00:00:00Z'))/864e5;
-    if(!(ageDays>=0&&ageDays<=5))return null;
+    const matched=aftList.filter(r=>r&&r.contract===ncNow.ym&&r.date&&(!targetDate||(r.targetDate||r.date)===targetDate));
+    const a=matched.at(-1);
+    if(!a)return null;
     const posMatch=posList.filter(r=>r&&r.date<a.date).at(-1)||posList.at(-2)||posList.at(-1);
     const settle=posMatch?.settlement||posMatch?.close||null;
-    return {a,settle};
+    return {a,settle,aftList};
   };
   const prevNightChange=(code)=>{
     const hit=pickNightRow(code);
     return hit&&hit.settle?(hit.a.close/hit.settle-1)*100:null;
   };
-  v.txNight=isNightStamp(nq,'futures')?nq.change:prevNightChange('TX');
   const txPrev=pickNightRow('TX');
-  v.txSpreadSpot=isNightStamp(nq,'futures')&&taiex?.price?(nq.close/taiex.price-1)*100
-    :(txPrev&&taiex?.price?(txPrev.a.close/taiex.price-1)*100:null);
-  v.cdfNight=isNightStamp(cdf,'stock')?cdf.change:prevNightChange('CDF');
+  const computeNightVolRatio=()=>{
+    const p=SNAP.nightPrev?.TX;
+    const aftList=(Array.isArray(p?.after)?p.after:(p?.after?[p.after]:[]))
+      .filter(r=>r&&r.date&&r.volume!=null&&Number.isFinite(Number(r.volume))&&Number(r.volume)>0)
+      .sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+    const curVol=nq?.volume!=null&&Number(nq.volume)>0?Number(nq.volume):(txPrev?.a?.volume!=null&&Number(txPrev.a.volume)>0?Number(txPrev.a.volume):null);
+    if(curVol==null)return null;
+    const curDate=targetDate||txPrev?.a?.date||ses.today;
+    const hist=aftList.filter(r=>(r.targetDate||r.date)<curDate).slice(-20);
+    if(hist.length<5)return null;
+    const avg=hist.reduce((s,r)=>s+Number(r.volume),0)/hist.length;
+    return avg>0?(curVol/avg):null;
+  };
+  const nightVolRatio=computeNightVolRatio();
+  v.txNight=nq?nq.change:prevNightChange('TX');
+  v.txSpreadSpot=nq&&completedSpotClose?(nq.close/completedSpotClose-1)*100
+    :(txPrev&&completedSpotClose?(txPrev.a.close/completedSpotClose-1)*100:null);
+  v.cdfNight=cdf?cdf.change:prevNightChange('CDF');
   v.soxRet=state.risk.sox?.change??null;
   const tsm=state.risk.tsm;
   const completed2330=(tsmc?.bars||[]).filter(b=>Array.isArray(b)&&b[0]&&b[4]!=null&&(isSessionClosed?b[0]<=ses.today:b[0]<ses.today)).sort((a,b)=>a[0].localeCompare(b[0])).at(-1);
@@ -605,7 +659,7 @@ function scenarioFactors(ses = sessionInfo()){
     tsm:tsm?{price:tsm.close,marketTimestampMs:tsm.update_time?tsm.update_time*1000:null}:null,
     fx:fx?{price:fx.price,marketTimestampMs:fx.marketTimestamp??(fx.quote?.update_time?fx.quote.update_time*1000:null),date:fx.tradingDate}:null,
     tsmc2330:tsmcCompleted,
-    cutoffMs:Date.now()+1,
+    cutoffMs:Date.now()+60000,
     maxAgeDays:10,
   });
   v.adrGap=adrRes.value;
@@ -614,27 +668,33 @@ function scenarioFactors(ses = sessionInfo()){
   v.dxyRet=state.risk.dxy?.change??null;
   v.fxRet=fx?.changePct??null;
   v.oilRet=state.risk.wti?.change??null;
-  const oi=state.foreignOi;
+  const oi=(state.foreignOi||[]).filter(r=>r&&r.date&&r.net!=null).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   v.oiNet=oi.length?oi.at(-1).net/10000:null;
-  v.oiChange=oi.length>1?(oi.at(-1).net-oi.at(-2).net)/1000:null;
+  if(oi.length>1){
+    const lastOi=oi.at(-1),prevOi=oi.at(-2);
+    const expectedPrev=SNAP.calendar?FC.prevTradingDay(lastOi.date,SNAP.calendar):null;
+    const adjOk=expectedPrev?(prevOi.date===expectedPrev):((Date.parse(lastOi.date+'T00:00:00Z')-Date.parse(prevOi.date+'T00:00:00Z'))/864e5<=4);
+    v.oiChange=adjOk?(lastOi.net-prevOi.net)/1000:null;
+  }else v.oiChange=null;
   v.instTotal=state.instTotal.length?state.instTotal.at(-1)[1]:null;
   const y10=state.risk.y10;
   v.tnxBp=y10&&y10.change!=null?(y10.close-y10.close/(1+y10.change/100))*100:null;
   const vrRes=FC.computeVolRatioPrev({dailyBars:taiex?.bars||[],todayYmd:ses.today,isSessionClosed});
   v.volRatioPrev=vrRes.value;
   meta.volRatioPrev=vrRes;
-  const bars=taiex?.barsEff||[];
-  v.bias20=taiex?.judge?.bias20??null;
-  if(bars.length>6){const c=bars.map(b=>b[4]);v.ret5=(c.at(-1)/c.at(-6)-1)*100;
-    const rets=[];for(let i=c.length-20;i<c.length;i++)if(c[i-1])rets.push((c[i]/c[i-1]-1)*100);
+  const compCloses=completedTaiex.map(b=>b[4]);
+  if(compCloses.length>=20){
+    const ma20=compCloses.slice(-20).reduce((a,b)=>a+b,0)/20;
+    v.bias20=ma20>0?(compCloses.at(-1)/ma20-1)*100:null;
+  }else v.bias20=null;
+  if(compCloses.length>6){
+    v.ret5=compCloses.at(-6)>0?(compCloses.at(-1)/compCloses.at(-6)-1)*100:null;
+    const rets=[];for(let i=Math.max(1,compCloses.length-20);i<compCloses.length;i++)if(compCloses[i-1])rets.push((compCloses[i]/compCloses[i-1]-1)*100);
     if(rets.length){const mean=rets.reduce((a,b)=>a+b,0)/rets.length;
       v.realVol20=Math.sqrt(rets.reduce((a,b)=>a+(b-mean)**2,0)/rets.length);}
   }
   v.__meta=meta;
-  const completedTaiex=(taiex?.bars||[]).filter(b=>Array.isArray(b)&&b[0]&&b[4]!=null&&(isSessionClosed?b[0]<=ses.today:b[0]<ses.today)).sort((a,b)=>a[0].localeCompare(b[0]));
-  const prevTwDate=completedTaiex.at(-1)?.[0]||null;
-  const targetDate=(ses.isTradingDay&&!isSessionClosed)?ses.today:FC.nextTradingDay(ses.today,SNAP.calendar||null);
-  return FC.deriveScenarioFeaturesV2(v,{targetDate,prevTwDate,taiexCompletedBars:completedTaiex});
+  return FC.deriveScenarioFeaturesV2(v,{targetDate,prevTwDate,taiexCompletedBars:completedTaiex,nightVolRatio});
 }
 function predictScenario(values,extraShrink=0){
   return FC.predictScenarioV2(values,MODEL_V2,extraShrink);
@@ -684,6 +744,7 @@ function syncScenarioLocks(today,pred,ses){
     taiexBars:state.cards['TAIEX']?.barsEff||[],
     pred,
     enableScenarioLock:!!CFG.enableScenarioLock,
+    allowAutoLock:state.lastQuoteAt!=null,
     stampFn:stampOf,
   });
   if(CFG.enableScenarioLock&&lockEval.changed)saveScenarioLocks(lockEval.locks);
@@ -710,7 +771,8 @@ function renderScenario(){
   const hits=verified.filter(x=>x.probs.indexOf(Math.max(...x.probs))===x.actual).length;
   const brier=verified.length?verified.reduce((s,x)=>s+[0,1,2].reduce((a,k)=>a+((x.probs[k]/100)-(x.actual===k?1:0))**2,0),0)/verified.length:null;
   const scenNames=['弱勢回測','區間震盪','補量上攻'];
-  const missingNames=pred.missingKeys.map(k=>FEATURES.find(([fk])=>fk===k)?.[1]||k);
+  const EXTRA_FEAT_LABELS={nightVolRatio:'夜盤量比（對20晚均量）',upGapNightVol:'夜盤跳空×夜盤量比',vol5Ratio:'近5日量比',rvRatio:'近5日/20日波動比',logVolRatioPrev:'昨日量比對數'};
+  const missingNames=pred.missingKeys.map(k=>FEATURES.find(([fk])=>fk===k)?.[1]||EXTRA_FEAT_LABELS[k]||k);
   const vrMeta=values.__meta?.volRatioPrev;
   const adrMeta=values.__meta?.adrGap;
   const oc=P3B_VALIDATION_REF.overconfidence;
@@ -763,9 +825,9 @@ function renderScenario(){
         <td class="num ${dirClass(c.effect)}">${c.effect==null?'—':signed(c.effect,3)}</td></tr>`).join('')}</tbody></table></div>
       ${CFG.enableScenarioLock?`<h4>每日鎖定與收盤核對紀錄（近 ${locks.length} 筆）</h4>
       <div class="tscroll"><table class="tbl"><thead><tr><th>鎖定日</th><th>目標日</th><th>鎖定時間</th><th>上攻%</th><th>震盪%</th><th>回測%</th><th>實際結果</th></tr></thead>
-      <tbody>${locks.slice(-15).reverse().map(x=>`<tr><td>${x.date}</td><td>${x.targetDate||x.date}</td><td>${x.lockedAt.slice(11)}</td>
-        <td class="num">${x.probs[2]}%</td><td class="num">${x.probs[1]}%</td><td class="num">${x.probs[0]}%</td>
-        <td>${x.actual!=null?scenNames[x.actual]:'待收盤核對'}</td></tr>`).join('')||'<tr><td colspan="7" class="dim">尚無官方交易日 08:30–08:59 鎖定紀錄</td></tr>'}</tbody></table></div>`:''}
+      <tbody>${locks.slice(-15).reverse().map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.targetDate||x.date)}</td><td>${esc(String(x.lockedAt||'').slice(11))}</td>
+        <td class="num">${esc(x.probs?.[2])}%</td><td class="num">${esc(x.probs?.[1])}%</td><td class="num">${esc(x.probs?.[0])}%</td>
+        <td>${x.actual!=null?esc(scenNames[x.actual]):'待收盤核對'}</td></tr>`).join('')||'<tr><td colspan="7" class="dim">尚無官方交易日 08:30–08:59 鎖定紀錄</td></tr>'}</tbody></table></div>`:''}
       <p class="tiny dim">缺失因子以 z=0 代入（不代表中性實測）並觸發完整度懲罰收縮 α=min(0.5, 0.1+0.25×(1−completeness)) 向歷史基準率（回測 25.9%／震盪 49.4%／上攻 24.8%）靠攏；上述研究對照亦未將 Candidate 係數取代正式 V1。</p>
     </details>`;
   if(CFG.enableScenarioLock){
@@ -815,17 +877,17 @@ function cardFront(c){
   if(w.kind==='fx')extra.push(c.change>0?'美元升值（台幣貶）':c.change<0?'美元貶值（台幣升）':'匯率持平');
   if(w.kind==='futures'&&c.futQuote){const unconf=c.futQuote.calendarConfirmed===false?'（待確認）':'';extra.push(`合約 ${c.futQuote.contract||''}・到期 ${c.futQuote.expiry||''}${unconf}・基準結算價 ${fmt(c.prevClose,0)}`);}
   return `<div class="card stockcard">
-    ${state.editMode?`<button class="delbtn" data-del="${w.code}" aria-label="刪除 ${w.code} ${esc(w.name)}">✕</button>`:''}
+    ${state.editMode?`<button class="delbtn" data-del="${esc(w.code)}" aria-label="刪除 ${esc(w.code)} ${esc(w.name)}">✕</button>`:''}
     <h2><span class="drag-grip" title="拖曳可調整卡片順序">⠿</span><span class="dim num">${esc(w.code==='TAIEX'||w.code==='TPEX'||w.code==='USDTWD'?'':w.code)}</span> ${esc(w.name)}
       ${w.kind==='etf'?'<span class="pill">ETF</span>':''}</h2>
-    <div class="tiny dim">${stale?`<span style="color:var(--up);font-weight:800">⚠ 盤中行情過時（${esc(c.freshnessReason||c.quoteDate||'暫缺')}）</span>・`:''}
+    <div class="tiny dim">${stale?`<span style="color:var(--status-err);font-weight:800">⚠ 盤中行情過時（${esc(c.freshnessReason||c.quoteDate||'暫缺')}）</span>・`:''}
       <span class="fresh-tag" title="${esc(c.freshnessReason||'')}">${esc(freshSt)}</span>・
       ${c.quoteAt?dateSpan(c.quoteDate,stampOf(c.quoteAt)):'<span class="date-stale">成交時間暫缺</span>'}・${esc(c.quoteSource||'快照')}${c.error?`・<span style="font-weight:600">${esc(c.error)}</span>`:''}</div>
     <div class="price num js-front-price ${dirClass(c.change)}" data-tick-sig="${esc(frontTickSig)}">${fmt(c.price,w.dec)}
       <span style="font-size:16px">${signed(c.change,w.dec)}（${signed(c.changePct,2)}%）</span></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">${ratingPill(j)}${signalPill(j)}
       ${w.kind==='etf'&&premium!=null?`<span class="pill ${dirClass(premium)}">${esc(premTitle)} ${signed(premium,2)}%（${premium>=0?'溢價':'折價'}）</span>`:''}
-      ${c.exDiv?`<span class="pill">除息 ${c.exDiv.date?.slice(5)}${c.exDiv.cash!=null?' $'+c.exDiv.cash:''}</span>`:''}</div>
+      ${c.exDiv?`<span class="pill">除息 ${esc(String(c.exDiv.date||'').slice(5))}${c.exDiv.cash!=null?' $'+esc(c.exDiv.cash):''}</span>`:''}</div>
     ${sparkSVG(c.barsEff||[],w.dec)}
     <div class="kv num">
       <div><span>開/高/低</span><span>${fmt(c.open,w.dec)} / ${fmt(c.high,w.dec)} / ${fmt(c.low,w.dec)}</span></div>
@@ -838,22 +900,22 @@ function cardFront(c){
       <div><span>%B</span><span>${j&&j.pctB!=null?fmt(j.pctB,2):'暫缺'}</span></div>
       ${(w.kind==='stock'||w.kind==='etf')?`
       <div><span>外資/投信</span><span>${instLast?`${signed(instLast[1],0)} / ${signed(instLast[2],0)} 張`:'暫缺'}</span></div>
-      <div><span>法人日期</span><span>${instLast?dateSpan(instLast[0]):'<span class="date-stale">暫缺</span>'}</span></div>
+      <div><span>法人日期</span><span>${instLast?dateSpan(instLast[0],null,{kind:'postclose'}):'<span class="date-stale">暫缺</span>'}</span></div>
       <div><span>千張大戶</span><span>${c.bigHolder?fmt(c.bigHolder.pct,2)+'%':'暫缺'}</span></div>
-      <div><span>大戶日期</span><span>${c.bigHolder?dateSpan(c.bigHolder.date,String(c.bigHolder.date).replace(/(\d{4})(\d{2})(\d{2})/,'$1-$2-$3')):'<span class="date-stale">暫缺</span>'}</span></div>`:''}
+      <div><span>大戶日期</span><span>${c.bigHolder?dateSpan(c.bigHolder.date,String(c.bigHolder.date).replace(/(\d{4})(\d{2})(\d{2})/,'$1-$2-$3'),{kind:'tdcc'}):'<span class="date-stale">暫缺</span>'}</span></div>`:''}
       ${w.kind==='etf'?`
       <div><span>預估淨值</span><span>${ep&&ep.nav!=null?`${fmt(ep.nav,2)} <span class="fresh-tag">${esc(ep.statusLabel)}</span>`:'暫缺'}</span></div>
       <div><span>${esc(premTitle)}</span><span class="${dirClass(premium)}">${premium!=null?`${signed(premium,2)}%（${premium>=0?'溢':'折'}）`:`<span class="date-stale">暫缺${ep?.reason?`・${esc(ep.reason)}`:''}</span>`}</span></div>
       <div style="grid-column:1/-1"><span>淨值基準時間</span><span>${ep&&ep.navDate?`${dateSpan(ep.navDate)} ${esc(ep.navTime||'')} vs 市價 ${esc(ep.priceDate||'暫缺')}（${esc(ep.source)}）`:'<span class="date-stale">暫缺</span>'}</span></div>`:''}
       ${extra.map(e=>`<div style="grid-column:1/-1"><span></span><span class="dim" style="font-weight:400">${esc(e)}</span></div>`).join('')}
     </div>
-    ${news?`<div class="small" style="margin-top:8px;line-height:1.5">📰 <a href="${esc(news.link)}" target="_blank" rel="noopener">${esc(news.title)}</a>
+    ${news?`<div class="small" style="margin-top:8px;line-height:1.5">📰 <a href="${esc(safeUrl(news.link))}" target="_blank" rel="noopener">${esc(news.title)}</a>
       <span class="tiny dim">${esc(news.date?.slice(0,10)||'')}・${esc(news.source||'FinMind')}</span></div>`:''}
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn" data-detail="${w.code}">點看詳情</button>
-      ${state.editMode?`<button class="btn" data-up="${w.code}" aria-label="上移 ${w.code}">↑</button>
-      <button class="btn" data-down="${w.code}" aria-label="下移 ${w.code}">↓</button>
-      <button class="btn" data-rename="${w.code}">改名</button>`:''}
+      <button class="btn" data-detail="${esc(w.code)}">點看詳情</button>
+      ${state.editMode?`<button class="btn" data-up="${esc(w.code)}" aria-label="上移 ${esc(w.code)}">↑</button>
+      <button class="btn" data-down="${esc(w.code)}" aria-label="下移 ${esc(w.code)}">↓</button>
+      <button class="btn" data-rename="${esc(w.code)}">改名</button>`:''}
     </div>
   </div>`;
 }
@@ -1407,8 +1469,12 @@ function mountKlineChart(host,code){
       ctx.restore();
     }else{
       vis.forEach((b,i)=>{
-        const x=cx(i),up=b.c>=b.o,col=up?colUp:colDown;
-        const yH=yP(b.h),yL=yP(b.l),yO=yP(b.o),yC=yP(b.c);
+        if(b.c==null||!Number.isFinite(b.c))return;
+        const o=b.o!=null&&Number.isFinite(b.o)?b.o:b.c;
+        const h=b.h!=null&&Number.isFinite(b.h)?Math.max(b.h,o,b.c):Math.max(o,b.c);
+        const l=b.l!=null&&Number.isFinite(b.l)?Math.min(b.l,o,b.c):Math.min(o,b.c);
+        const x=cx(i),up=b.c>=o,col=up?colUp:colDown;
+        const yH=yP(h),yL=yP(l),yO=yP(o),yC=yP(b.c);
         ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(Math.round(x)+0.5,yH);ctx.lineTo(Math.round(x)+0.5,yL);ctx.stroke();
         const top=Math.min(yO,yC),bh=Math.max(1.5,Math.abs(yC-yO));
         ctx.fillStyle=col;ctx.fillRect(x-cw/2,top,cw,bh);
@@ -1626,18 +1692,28 @@ function mountKlineChart(host,code){
     const idx=start+Math.max(0,Math.min(len-1,Math.floor(rx/plotW*len)));
     if(idx!==st.hoverIdx){st.hoverIdx=idx;draw();}
   };
-  wrapEl.addEventListener('pointerdown',e=>{if(st.tf==='tv'||!dataset.bars.length)return;st.dragX=e.clientX;st.dragOff=st.offset;});
+  wrapEl.addEventListener('pointerdown',e=>{
+    if(st.tf==='tv'||!dataset.bars.length)return;
+    st.dragX=e.clientX;st.dragOff=st.offset;st.dragMoved=false;
+  });
   wrapEl.addEventListener('pointermove',e=>{
     if(st.tf==='tv'||!dataset.bars.length)return;
     if(st.dragX!=null){
-      const pxPerBar=Math.max(4,((wrapEl.clientWidth||320)-8-curPadR)/Math.min(st.count,dataset.bars.length));
-      st.offset=st.dragOff+Math.round((e.clientX-st.dragX)/pxPerBar);draw();return;
+      if(Math.abs(e.clientX-st.dragX)>6)st.dragMoved=true;
+      if(st.dragMoved){
+        const pxPerBar=Math.max(4,((wrapEl.clientWidth||320)-8-curPadR)/Math.min(st.count,dataset.bars.length));
+        st.offset=st.dragOff+Math.round((e.clientX-st.dragX)/pxPerBar);draw();
+      }
+      return;
     }
     setHoverFromX(e.clientX);
   });
-  const endDrag=()=>{st.dragX=null;};
-  wrapEl.addEventListener('pointerup',endDrag);wrapEl.addEventListener('pointercancel',endDrag);
-  wrapEl.addEventListener('pointerleave',()=>{st.dragX=null;if(st.hoverIdx!=null){st.hoverIdx=null;draw();}});
+  const endDrag=e=>{
+    if(st.dragX!=null&&!st.dragMoved&&e&&e.clientX!=null)setHoverFromX(e.clientX);
+    st.dragX=null;st.dragMoved=false;
+  };
+  wrapEl.addEventListener('pointerup',endDrag);wrapEl.addEventListener('pointercancel',()=>{st.dragX=null;st.dragMoved=false;});
+  wrapEl.addEventListener('pointerleave',()=>{st.dragX=null;st.dragMoved=false;if(st.hoverIdx!=null){st.hoverIdx=null;draw();}});
   wrapEl.addEventListener('wheel',e=>{
     if(st.tf==='tv'||!dataset.bars.length)return;
     e.preventDefault();st.count=Math.max(20,Math.min(180,st.count+(e.deltaY>0?8:-8)));draw();
@@ -1663,11 +1739,11 @@ function mountKlineChart(host,code){
     if(['5m','15m','60m'].includes(st.tf)&&proxyBase()){
       fetchLiveKline5m(code,true).then(updated=>{
         if(updated&&document.body.contains(host)&&['5m','15m','60m'].includes(st.tf)){
-          canvas=null;dataset=aggregateBars(code,st.tf);ind=klineIndicators(dataset.bars,{closeOnly:dataset.closeOnly});draw();
+          dataset=aggregateBars(code,st.tf);ind=klineIndicators(dataset.bars,{closeOnly:dataset.closeOnly});draw();
         }
       });
-    }else if(st.tf==='1d'){
-      canvas=null;dataset=aggregateBars(code,'1d');ind=klineIndicators(dataset.bars,{closeOnly:false});draw();
+    }else if(['1d','1w','1M'].includes(st.tf)){
+      dataset=aggregateBars(code,st.tf);ind=klineIndicators(dataset.bars,{closeOnly:false});draw();
     }
   };
   detailChartCleanup=()=>{ro.disconnect();detailChartRefreshFn=null;};
@@ -1699,20 +1775,20 @@ function openDetail(code){
         <div><span>MA20乖離</span><span>${c.judge?signed(c.judge.bias20,2)+'%':'暫缺'}</span></div>
         <div><span>60日高/低</span><span>${c.judge?fmt(c.judge.hi60,w.dec)+' / '+fmt(c.judge.lo60,w.dec):'暫缺'}</span></div>
         <div><span>成交量</span><span>${c.volume!=null?fmt(c.volume,0):'暫缺'}</span></div>
-        ${c.bigHolder?`<div><span>千張大戶</span><span>${fmt(c.bigHolder.pct,2)}%（${dateSpan(c.bigHolder.date)}）</span></div>`:''}
-        ${c.exDiv?`<div><span>除息</span><span>${c.exDiv.date}${c.exDiv.cash!=null?' $'+c.exDiv.cash:''}</span></div>`:''}
+        ${c.bigHolder?`<div><span>千張大戶</span><span>${fmt(c.bigHolder.pct,2)}%（${dateSpan(c.bigHolder.date,null,{kind:'tdcc'})}）</span></div>`:''}
+        ${c.exDiv?`<div><span>除息</span><span>${esc(c.exDiv.date)}${c.exDiv.cash!=null?' $'+esc(c.exDiv.cash):''}</span></div>`:''}
         ${state.chip[code]?`<div><span>法人連買賣</span><span>${state.chip[code].streak>0?'連買 '+state.chip[code].streak+' 日':state.chip[code].streak<0?'連賣 '+Math.abs(state.chip[code].streak)+' 日':'—'}・外資持股 ${state.chip[code].foreignHoldPct!=null?fmt(state.chip[code].foreignHoldPct,2)+'%':'暫缺'}</span></div>`:''}
       </div>
       ${c.inst.length?`<h3>法人買賣超（近${Math.min(5,c.inst.length)}日，單位：張）</h3>
       <div class="tscroll"><table class="tbl"><thead><tr><th>日期</th><th>外資</th><th>投信</th><th>自營商</th></tr></thead>
-      <tbody>${c.inst.slice(-5).map(r=>`<tr><td>${dateSpan(r[0])}</td><td class="num ${dirClass(r[1])}">${signed(r[1],0)}</td>
+      <tbody>${c.inst.slice(-5).map(r=>`<tr><td>${dateSpan(r[0],null,{kind:'postclose'})}</td><td class="num ${dirClass(r[1])}">${signed(r[1],0)}</td>
         <td class="num ${dirClass(r[2])}">${signed(r[2],0)}</td><td class="num ${dirClass(r[3])}">${signed(r[3],0)}</td></tr>`).join('')}</tbody></table></div>
       <p class="tiny dim">來源 證交所 T86・櫃買中心法人資料</p>`:''}
       <h3>信號判定理由</h3>
       <ul class="small" style="line-height:1.8;padding-left:18px">${(c.judge?.reasons||['資料暫缺']).map(r=>`<li>${esc(r)}</li>`).join('')}</ul>
       ${etf?etfDetailHtml(code,etf):''}
       ${c.news.length?`<h3>最新新聞</h3>${c.news.map(n=>`<div class="flashitem">
-        <a class="title" href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>
+        <a class="title" href="${esc(safeUrl(n.link))}" target="_blank" rel="noopener">${esc(n.title)}</a>
         <div class="tiny dim">${n.date?dateSpan(String(n.date).slice(0,10),n.date):'日期暫缺'}・${esc(n.source||'鉅亨網')}</div></div>`).join('')}`:''}
       <h3>查核明細</h3>
       <ul class="small" style="line-height:1.8;padding-left:18px">
@@ -1727,15 +1803,15 @@ function etfDetailHtml(code,d){
   return `<h3>${esc(code)} ETF 詳情</h3>
   <div class="kv num">
     <div><span>類型/發行人</span><span>${esc(d.type||'暫缺')}／${esc(d.issuer||'暫缺')}</span></div>
-    <div><span>上市日</span><span>${d.listingDate||'暫缺'}</span></div>
+    <div><span>上市日</span><span>${esc(d.listingDate||'暫缺')}</span></div>
     <div><span>追蹤指數</span><span>${esc(d.benchmark||'暫缺')}</span></div>
     <div><span>管理費/保管費</span><span>${d.managementFeePct!=null?fmt(d.managementFeePct,2)+'%':'暫缺'} / ${d.custodyFeePct!=null?fmt(d.custodyFeePct,2)+'%':'暫缺'}</span></div>
     <div><span>配息頻率</span><span>${esc(d.distributionFrequency||'暫缺')}</span></div>
     <div><span>規模</span><span>${d.aumYi!=null?fmt(d.aumYi,1)+' 億':'暫缺'}${aumCross?`（單位數×淨值核對 ${fmt(aumCross,1)} 億）`:''}</span></div>
     <div><span>受益人次</span><span>${d.beneficiariesWan!=null?fmt(d.beneficiariesWan,1)+' 萬人':'暫缺'}</span></div>
-    <div><span>成分股數/前十大</span><span>${d.holdingsCount} 檔 / ${d.top10WeightPct!=null?fmt(d.top10WeightPct,1)+'%':'暫缺'}</span></div>
+    <div><span>成分股數/前十大</span><span>${esc(d.holdingsCount)} 檔 / ${d.top10WeightPct!=null?fmt(d.top10WeightPct,1)+'%':'暫缺'}</span></div>
     <div><span>台積電占比</span><span>${d.tsmcWeightPct!=null?fmt(d.tsmcWeightPct,2)+'%':'—'}</span></div>
-    <div><span>下次除息</span><span>${d.nextExDate||'未公告/暫缺'}</span></div>
+    <div><span>下次除息</span><span>${esc(d.nextExDate||'未公告/暫缺')}</span></div>
   </div>
   ${d.industries?.length?`<p class="small dim">產業分布：${d.industries.map(i=>`${esc(i.name)} ${fmt(i.weightPct,1)}%`).join('、')}</p>`:''}
   <h4>成分股（${dateSpan(d.holdingsDate)} 快照，前 ${Math.min(15,d.holdings.length)} 大）</h4>
@@ -1751,7 +1827,7 @@ function etfDetailHtml(code,d){
     :'<p class="small dim">當日無加減碼明細</p>'}`:''}
   ${d.dividends?.length?`<h4>配息紀錄</h4><div class="tscroll"><table class="tbl">
     <thead><tr><th>除息日</th><th>金額</th><th>發放日</th></tr></thead>
-    <tbody>${d.dividends.slice(0,8).map(x=>`<tr><td>${x.exDate}</td><td class="num">${fmt(x.amount,3)}</td><td>${x.payDate||'—'}</td></tr>`).join('')}</tbody></table></div>`:''}
+    <tbody>${d.dividends.slice(0,8).map(x=>`<tr><td>${esc(x.exDate)}</td><td class="num">${fmt(x.amount,3)}</td><td>${esc(x.payDate||'—')}</td></tr>`).join('')}</tbody></table></div>`:''}
   ${d.navSeries?.length?`<h4>近${d.navSeries.length}日淨值走勢（最新 ${fmt(d.navSeries.at(-1).nav,4)}，${dateSpan(d.navSeries.at(-1).date)}）</h4>
     ${sparkSVG(d.navSeries.map(p=>[p.date,0,0,0,p.nav]),2,520,70)}`:''}
   <p class="tiny dim">來源：ETF資訊網（投信揭露成分股快照/基本資料，配息源自基金資訊觀測站）、證交所 ETF e添富（規模/淨值）${d.active?'、波波流（主動式加減碼）':''}。
@@ -1861,7 +1937,7 @@ function renderSector(){
     <h3>法人動向排行（${state.sectorKind==='official'?'官方產業':'主題'}，近${p}日，億元）</h3>
     <div class="tscroll"><table class="tbl"><thead><tr><th>板塊</th><th>象限</th><th>合計</th><th>外資</th><th>投信</th><th>自營商</th><th>動能/日</th><th>檔數</th></tr></thead>
     <tbody>${ranked.map(x=>`<tr><td><button data-sector="${esc(x.name)}" style="min-height:36px;font-weight:700">${esc(x.name)}</button></td>
-      <td>${x.quadrant}</td><td class="num ${dirClass(x[amtKey])}">${signed(x[amtKey],1)}</td>
+      <td>${esc(x.quadrant)}</td><td class="num ${dirClass(x[amtKey])}">${signed(x[amtKey],1)}</td>
       <td class="num ${dirClass(x['foreign'+p+'Yi'])}">${signed(x['foreign'+p+'Yi'],1)}</td>
       <td class="num ${dirClass(x['trust'+p+'Yi'])}">${signed(x['trust'+p+'Yi'],1)}</td>
       <td class="num ${dirClass(x['dealer'+p+'Yi'])}">${signed(x['dealer'+p+'Yi'],1)}</td>
@@ -1872,10 +1948,10 @@ function renderSector(){
       ${stockRank.slice(0,10).map(c=>`<div><span>${esc(c.code)} ${esc(c.name)}</span><span class="${dirClass(c[amtKey])}">${signed(c[amtKey],2)} 億（${signed(c['lots'+p],0)} 張）</span></div>`).join('')}
       ${stockRank.slice(-5).reverse().map(c=>`<div><span>${esc(c.code)} ${esc(c.name)}</span><span class="${dirClass(c[amtKey])}">${signed(c[amtKey],2)} 億（${signed(c['lots'+p],0)} 張）</span></div>`).join('')}
     </div>
-    <h3>自選股籌碼異動（${dateSpan(s.latestDate)}）</h3>
+    <h3>自選股籌碼異動（${dateSpan(s.latestDate,null,{kind:'postclose'})}）</h3>
     <div class="tscroll"><table class="tbl"><thead><tr><th>代號 名稱</th><th>今日法人</th><th>金額（億）</th><th>連買賣</th><th>外資連買賣</th><th>異常倍數</th><th>外資持股</th></tr></thead>
     <tbody>${state.watch.filter(w=>state.chip[w.code]).map(w=>{const c=state.chip[w.code];
-      return `<tr><td>${esc(w.code)} ${esc(w.name)}${c.flag?` <span class="pill" style="background:rgba(245,179,1,.25)">${c.flag}</span>`:''}</td>
+      return `<tr><td>${esc(w.code)} ${esc(w.name)}${c.flag?` <span class="pill" style="background:rgba(245,179,1,.25)">${esc(c.flag)}</span>`:''}</td>
       <td class="num ${dirClass(c.todayLots)}">${signed(c.todayLots,0)} 張</td>
       <td class="num ${dirClass(c.todayAmtYi)}">${signed(c.todayAmtYi,2)}</td>
       <td class="num">${c.streak>0?'連買 '+c.streak+' 日':c.streak<0?'連賣 '+Math.abs(c.streak)+' 日':'—'}</td>
@@ -1907,7 +1983,7 @@ async function refreshSectorLive(){
       const base=proxyBase();
       const [t86,cls,tpex]=await Promise.all([
         fetchJson(`https://www.twse.com.tw/rwd/zh/fund/T86?date=${ymd}&selectType=ALLBUT0999&response=json`,14000),
-        fetchJson(`https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=${ymd}&type=ALLBUT0999&response=json`,14000),
+        fetchMiIndexShared(ymd),
         base?fetchJson(`${base}/api/tpex-sector?date=${ds}`,12000).catch(()=>null):Promise.resolve(null),
       ]);
       const tDate=String(t86?.date||'');
@@ -2369,7 +2445,8 @@ async function fetchJin10(){
     if(!Number.isFinite(ms))continue;
     const zh=s2t(content);
     const isEnglish=!/[一-鿿]/.test(content);
-    out.push({title:zh,displayTitle:isEnglish?'翻譯暫缺':zh,originalTitle:isEnglish?content:null,
+    const cached=isEnglish?transCache.get(normTransKey(content)):null;
+    out.push({title:zh,displayTitle:isEnglish?(cached||'翻譯中…'):zh,originalTitle:isEnglish?content:null,
       url:'https://www.jin10.com/flash/'+r.id,source:'金十數據',ms,important:r.important===1});
     if(out.length>=18)break;
   }
@@ -2430,7 +2507,9 @@ function normalizeFlashLists(raw){
   for(const r of (raw?.jin||[])){
     if(r.title!=null&&r.url!=null&&r.ms!=null){
       const zh=s2t(r.title);const hasCjk=/[一-鿿]/.test(zh);
-      jinItems.push({...r,title:zh,displayTitle:hasCjk?zh:'翻譯暫缺',originalTitle:r.originalTitle||(hasCjk?null:r.title)});
+      const orig=r.originalTitle||(hasCjk?null:r.title);
+      const cached=!hasCjk?transCache.get(normTransKey(orig)):null;
+      jinItems.push({...r,url:safeUrl(r.url),title:zh,displayTitle:hasCjk?zh:(cached||'翻譯中…'),originalTitle:orig});
       continue;
     }
     const content=String(r.content||'').trim();if(!content)continue;
@@ -2438,29 +2517,31 @@ function normalizeFlashLists(raw){
     const ms=Date.parse(String(r.time||'').replace(' ','T')+'+08:00');
     if(!Number.isFinite(ms))continue;
     const zh=s2t(content),isEnglish=!/[一-鿿]/.test(content);
-    jinItems.push({title:zh,displayTitle:isEnglish?'翻譯暫缺':zh,originalTitle:isEnglish?content:null,
+    const cached=isEnglish?transCache.get(normTransKey(content)):null;
+    jinItems.push({title:zh,displayTitle:isEnglish?(cached||'翻譯中…'):zh,originalTitle:isEnglish?content:null,
       url:'https://www.jin10.com/flash/'+r.id,source:'金十數據',ms,important:!!r.important});
     if(jinItems.length>=18)break;
   }
   for(const r of (raw?.fj||[])){
     if(r.url!=null&&r.ms!=null){
       const cached=transCache.get(normTransKey(r.originalTitle||r.title));
-      fjItems.push({...r,displayTitle:cached||(r.displayTitle&&r.displayTitle!=='翻譯中…'?r.displayTitle:'翻譯暫缺')});
+      fjItems.push({...r,url:safeUrl(r.url),displayTitle:cached||(r.displayTitle&&r.displayTitle!=='翻譯中…'?r.displayTitle:'翻譯暫缺')});
       continue;
     }
     const title=String(r.title||'').trim(),link=String(r.link||'').trim();
     const ms=r.pubDate?Date.parse(r.pubDate):NaN;
     if(!title||!link.startsWith('http')||!Number.isFinite(ms))continue;
     const cached=transCache.get(normTransKey(title));
-    fjItems.push({title,displayTitle:cached||'翻譯中…',originalTitle:title,url:link,source:'FinancialJuice',ms});
+    fjItems.push({title,displayTitle:cached||'翻譯中…',originalTitle:title,url:safeUrl(link),source:'FinancialJuice',ms});
     if(fjItems.length>=8)break;
   }
   return {jinItems,fjItems};
 }
 async function translateFjItems(fjItems,jinItems){
+  const toTranslate=[...fjItems,...(jinItems||[]).filter(i=>i.originalTitle&&(i.displayTitle==='翻譯中…'||i.displayTitle==='翻譯暫缺'))];
   const groups=new Map();
   let changed=false;
-  for(const item of fjItems){
+  for(const item of toTranslate){
     if(item.displayTitle&&item.displayTitle!=='翻譯中…'&&item.displayTitle!=='翻譯暫缺')continue;
     const key=normTransKey(item.originalTitle||item.title);
     if(!key){item.displayTitle='翻譯暫缺';changed=true;continue;}
@@ -2470,11 +2551,11 @@ async function translateFjItems(fjItems,jinItems){
   }
   if(changed){buildFlash(jinItems,fjItems);renderFlash();}
   if(!groups.size){
-    if(fjItems.length){
-      const miss=fjItems.filter(i=>i.displayTitle==='翻譯暫缺').length;
-      setSource('translate','快訊繁中翻譯（MyMemory）',miss===0?'ok':(miss<fjItems.length?'degraded':'error'),
+    if(toTranslate.length){
+      const miss=toTranslate.filter(i=>i.displayTitle==='翻譯暫缺').length;
+      setSource('translate','快訊繁中翻譯（MyMemory）',miss===0?'ok':(miss<toTranslate.length?'degraded':'error'),
         miss===0?'全部已命中快取':`${miss} 則翻譯暫缺（不顯示英文標題）`,
-        {primarySource:'MyMemory Translate',effectiveData:miss<fjItems.length});
+        {primarySource:'MyMemory Translate',effectiveData:miss<toTranslate.length});
     }
     return;
   }
@@ -2503,8 +2584,8 @@ async function translateFjItems(fjItems,jinItems){
   }
   if(aborted||changed){
     buildFlash(jinItems,fjItems);renderFlash();
-    const okCount=fjItems.filter(i=>i.displayTitle&&i.displayTitle!=='翻譯暫缺'&&i.displayTitle!=='翻譯中…').length;
-    const missCount=fjItems.length-okCount;
+    const okCount=toTranslate.filter(i=>i.displayTitle&&i.displayTitle!=='翻譯暫缺'&&i.displayTitle!=='翻譯中…').length;
+    const missCount=toTranslate.length-okCount;
     const st=missCount===0?'ok':(okCount>0?'degraded':'error');
     setSource('translate',proxyBase()?'快訊繁中翻譯（MyMemory 中繼）':'快訊繁中翻譯（MyMemory）',st,
       missCount===0?`已完成 ${okCount} 則繁中翻譯`:`${missCount} 則翻譯暫缺（不顯示英文標題${lastErr?'；'+lastErr:''}）`,
@@ -2516,13 +2597,23 @@ async function refreshFlash(){
   if(base){
     try{
       const j=await fetchJson(base+'/api/flash',12000);
-      const {jinItems,fjItems}=normalizeFlashLists(j);
+      let {jinItems,fjItems}=normalizeFlashLists(j);
+      const fjErr=j?.errors?.fj||null;
+      let fjFallback=false;
+      if(!fjItems.length&&fjErr){
+        const prevFj=state.flashFjCache||(SNAP.flash?.fj?normalizeFlashLists({jin:[],fj:SNAP.flash.fj}).fjItems:[]);
+        if(prevFj.length){fjItems=prevFj;fjFallback=true;}
+      }else if(fjItems.length){
+        state.flashFjCache=fjItems;
+      }
       setSource('jin10','金十數據快訊（中繼）',jinItems.length>0,
-        jinItems.length?jinItems.length+' 則相關':'無符合篩選項目');
-      setSource('fj','FinancialJuice RSS（中繼）',fjItems.length>0,
-        fjItems.length?fjItems.length+' 則':'無項目');
+        jinItems.length?jinItems.length+' 則相關':(j?.errors?.jin?'失敗：'+j.errors.jin:'無符合篩選項目'));
+      setSource('fj','FinancialJuice RSS（中繼）',
+        fjFallback?'degraded':(fjItems.length>0?'ok':'error'),
+        fjFallback?`即時失敗（${fjErr}），保留快照 ${fjItems.length} 則`:(fjItems.length?fjItems.length+' 則':(fjErr?'失敗：'+fjErr:'無項目')),
+        {error:fjErr,effectiveData:fjItems.length>0});
       if(jinItems.length||fjItems.length){
-        buildFlash(jinItems,fjItems);renderFlash();
+        buildFlash(jinItems,fjItems);renderFlash(fjFallback?`FinancialJuice 即時失敗（${fjErr}），保留快照`:undefined);
         await translateFjItems(fjItems,jinItems);
         return;
       }
@@ -2613,12 +2704,12 @@ function renderFlash(note){
         ${tag(i)}
         ${i.topic?`<span class="tag neu">${esc(i.topic)}</span>`:''}
         <span class="tiny dim">${esc(i.source)}・${dateSpan(String(i.time||'').slice(0,10),i.time)}</span></div>
-      <a class="title" href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a>
+      <a class="title" href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener">${esc(i.title)}</a>
       ${i.originalTitle&&i.title!=='翻譯中…'?`<details><summary class="tiny dim">原文（查核用）</summary>
         <div class="small dim">${esc(i.originalTitle)}</div></details>`:''}
       ${i.relatedCount?`<details><summary class="tiny dim">另有 ${i.relatedCount} 則相關</summary>
         ${i.related.map(r=>`<div class="small" style="padding:4px 0">
-          <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>
+          <a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener">${esc(r.title)}</a>
           <span class="tiny dim">${esc(r.source)}・${dateSpan(String(r.time||'').slice(0,10),r.time)}</span></div>`).join('')}</details>`:''}
     </div>`).join('')}`;
   renderWatchNews();
@@ -2635,20 +2726,32 @@ function renderWatchNews(){
       <span class="tag ${sent.sentiment==='bullish'?'bull':sent.sentiment==='bearish'?'bear':'neu'}">
       ${sent.sentiment==='bullish'?'利多':sent.sentiment==='bearish'?'利空':'中性'}</span>
       <span class="tag neu">${esc(n.code)} ${esc(n.name)}</span>
-      <a class="title" href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>
+      <a class="title" href="${esc(safeUrl(n.link))}" target="_blank" rel="noopener">${esc(n.title)}</a>
       <div class="tiny dim">${n.date?dateSpan(String(n.date).slice(0,10),n.date):'日期暫缺'}・${esc(n.source||'鉅亨網')}</div></div>`;}).join('')
     :'<p class="dim small">自選新聞暫缺</p>';
 }
 /* ---------- verification panel ---------- */
 function renderRelayBar(){
   const box=$('#relay-bar');if(!box)return;
-  const cur=proxyBase(),fromUrl=urlProxyParam();
+  const cur=proxyBase(),fromUrl=urlProxyParam(),pending=state.pendingUrlProxy;
   box.innerHTML=`
-    <span class="small">即時中繼：${cur?`<b style="color:var(--down)">✓ 已連線</b> <span class="tiny dim num">${esc(cur)}</span>`:'<span class="dim">未設定（僅瀏覽器直連＋建置快照）</span>'}</span>
+    <span class="small">即時中繼：${cur?`<b style="color:var(--status-ok)">✓ 已連線</b> <span class="tiny dim num">${esc(cur)}</span>`:'<span class="dim">未設定（僅瀏覽器直連＋建置快照）</span>'}</span>
     <input type="url" id="relay-input" value="${esc(cur)}" placeholder="貼上 Cloudflare Worker 網址（如 https://tw-stock-relay.xxx.workers.dev）"
       style="flex:1;min-width:240px;max-width:460px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)" aria-label="即時中繼網址">
     <button class="btn" id="relay-save">儲存並立即刷新</button>
-    ${state.proxyBase&&!fromUrl?'<button class="btn" id="relay-clear">清除自訂</button>':''}`;
+    ${state.proxyBase&&!fromUrl?'<button class="btn" id="relay-clear">清除自訂</button>':''}
+    ${pending?`<div class="alert" style="width:100%;margin-top:6px;color:var(--status-warn)">⚠ 偵測到非預設網址參數 <code>?proxy=${esc(pending)}</code>，為防資料外洩或惡意注入，預設不自動連線。
+      <button class="btn" id="relay-approve-url" style="margin-left:8px">確認允許此次連線</button>
+      <button class="btn" id="relay-dismiss-url">略過</button></div>`:''}`;
+  if(pending){
+    $('#relay-approve-url').onclick=()=>{
+      try{sessionStorage.setItem('tw-stock-approved-proxy',pending);}catch(e){}
+      state.pendingUrlProxy='';renderRelayBar();toast('已允許此次中繼連線，同步資料中…');
+      refreshQuotes(true);refreshFlash();refreshFull();refreshSectorLive();
+      if(detailChartRefreshFn)detailChartRefreshFn();
+    };
+    $('#relay-dismiss-url').onclick=()=>{state.pendingUrlProxy='';renderRelayBar();};
+  }
   $('#relay-save').onclick=async()=>{
     const raw=$('#relay-input').value.trim();
     if(!raw){
@@ -2679,7 +2782,7 @@ function renderVerify(){
     ${hasRelay?'目前透過即時中繼同步 ETF 預估淨值、期交所日盤/外資未平倉、5分K 與快訊。':'未設定即時中繼時，證交所/櫃買/期交所 MIS 與 ETF 淨值檔受瀏覽器 CORS 限制，改以建置快照呈現並標註日期。'}</p>
     <h3>來源狀態（5 態：正常 / 降級 / 過期 / 暫缺 / 錯誤・最後成功時間）</h3>
     ${Object.values(state.sourceStatus).map(s=>{
-      const badgeMap={ok:['✓ 正常','var(--up)'],degraded:['△ 降級','#d97706'],stale:['⏱ 過期','#d97706'],unavailable:['○ 暫缺','#98a4b8'],error:['✕ 錯誤','var(--down)']};
+      const badgeMap={ok:['✓ 正常','var(--status-ok)'],degraded:['△ 降級','var(--status-warn)'],stale:['⏱ 過期','var(--status-warn)'],unavailable:['○ 暫缺','var(--dim)'],error:['✕ 錯誤','var(--status-err)']};
       const [badge,col]=badgeMap[s.status]||badgeMap.unavailable;
       const subParts=[s.detail||''];
       if(s.dataDate)subParts.push('資料日 '+s.dataDate+(s.marketTimeZone&&s.marketTimeZone!=='Asia/Taipei'?'（'+s.marketTimeZone+'）':''));
@@ -2764,7 +2867,11 @@ async function refreshQuotes(force=false){
             const futIn={price:q.close,marketTimestamp:incomingTs,tradingDate:incomingTs?stampOf(incomingTs).slice(0,10):null};
             const curFut=c.futQuote?{price:c.futQuote.close,marketTimestamp:c.futQuote.update_time?c.futQuote.update_time*1000:null,tradingDate:null}:null;
             if(FC.shouldAcceptQuote(curFut,futIn)){
+              if(isNightStamp(c.futQuote,'futures')&&!isNightStamp(q,'futures')){
+                c.lastNightQuote=c.futQuote;
+              }
               c.futQuote={...q,symbol:`TXF${nc.tvMonth}${nc.y}`,contract:nc.ym,expiry:nc.expiry,calendarConfirmed:nc.calendarConfirmed};
+              if(isNightStamp(q,'futures'))c.lastNightQuote=c.futQuote;
             }
             const nowMs=Date.now();
             if(!isNightStamp(q,'futures')){
@@ -2795,7 +2902,11 @@ async function refreshQuotes(force=false){
       const night=NIGHT_MAP[w.code];
       if(night){
         entries.push({sym:`TAIFEX:${night.fut}${nc.tvMonth}${nc.y}`,
-          apply:q=>{c.futQuote={...q,symbol:`${night.fut}${nc.tvMonth}${nc.y}`,contract:nc.ym,expiry:nc.expiry,calendarConfirmed:nc.calendarConfirmed};},
+          apply:q=>{
+            if(isNightStamp(c.futQuote,'stock')&&!isNightStamp(q,'stock'))c.lastNightQuote=c.futQuote;
+            c.futQuote={...q,symbol:`${night.fut}${nc.tvMonth}${nc.y}`,contract:nc.ym,expiry:nc.expiry,calendarConfirmed:nc.calendarConfirmed};
+            if(isNightStamp(q,'stock'))c.lastNightQuote=c.futQuote;
+          },
           onFail:()=>{/* keep snapshot night quote, labelled by time */}});
       }
     }
@@ -2856,7 +2967,9 @@ async function refreshQuotes(force=false){
             const curFrontTs=txc.frontQuoteAt??txc.marketTimestamp;
             if(!txc.quote?.date||j.date>txc.quote.date||(j.date===txc.quote.date&&(!incTs||!curFrontTs||incTs>=curFrontTs))){
               txc.quote=j;
-              if(incTs){txc.frontQuoteAt=incTs;if(sessionInfo().night){txc.quoteAt=incTs;txc.marketTimestamp=incTs;txc.fetchedAt=Date.now();txc.quoteSource=j.source||'期交所日盤';}}
+              const sNow=sessionInfo();
+              const useDayFront=sNow.night||(sNow.calendarStatus==='confirmed'&&!sNow.isTradingDay);
+              if(incTs){txc.frontQuoteAt=incTs;if(useDayFront){txc.quoteAt=incTs;txc.marketTimestamp=incTs;txc.fetchedAt=Date.now();txc.quoteSource=j.source||'期交所日盤';}}
             }
             const bars=txc.bars||[];
             const row=[j.date,j.open??j.close,j.high??j.close,j.low??j.close,j.close,j.volume??null];
@@ -2879,6 +2992,18 @@ async function refreshQuotes(force=false){
     if(detailChartRefreshFn)detailChartRefreshFn();
   }finally{quoteInFlight=false;}
 }
+const miIndexCache=new Map();
+function fetchMiIndexShared(dateYmd=''){
+  const key=String(dateYmd||'latest');
+  const cached=miIndexCache.get(key);
+  if(cached&&(Date.now()-cached.at)<60000)return cached.promise;
+  const url=dateYmd
+    ?`https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=${encodeURIComponent(dateYmd)}&type=ALLBUT0999&response=json`
+    :'https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json';
+  const promise=fetchJson(url,14000).catch(e=>{miIndexCache.delete(key);throw e;});
+  miIndexCache.set(key,{at:Date.now(),promise});
+  return promise;
+}
 async function crossCheck(){
   // FX second source
   try{
@@ -2893,7 +3018,7 @@ async function crossCheck(){
   // Official CORS-open TWSE MI_INDEX close check (no broken public proxies)
   let twOk=0;
   try{
-    const cls=await fetchJson('https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json',12000);
+    const cls=await fetchMiIndexShared('');
     const rawD=String(cls?.date||''),fmtD=rawD.length===8?`${rawD.slice(0,4)}-${rawD.slice(4,6)}-${rawD.slice(6,8)}`:rawD;
     const tbl=cls?.stat==='OK'?(cls.tables||[]).find(t=>t.data?.length>500):null;
     if(tbl){
@@ -2976,7 +3101,13 @@ async function refreshFull(){
               const d=await FM(`dataset=TaiwanStockPrice&data_id=${id}&start_date=${start}`);
               const bars=d.map(r=>[r.date,r.open,r.max,r.min,r.close,r.Trading_Volume]);
               if(bars.length>20){
-                c.bars=bars.slice(-140);
+                if(w.code==='TAIEX'){
+                  const mp=new Map((c.bars||[]).map(b=>[b[0],b]));
+                  for(const b of bars){if(!mp.has(b[0]))mp.set(b[0],b);}
+                  c.bars=[...mp.values()].sort((a,b)=>a[0].localeCompare(b[0])).slice(-145);
+                }else{
+                  c.bars=bars.slice(-140);
+                }
                 const lastBar=bars.at(-1);
                 if(!c.cross&&lastBar)c.cross={price:lastBar[4],source:'FinMind 日線收盤',time:lastBar[0]};
               }
@@ -3053,10 +3184,14 @@ async function refreshFull(){
       try{
         const j=await fetchJson(base+'/api/foreign-oi',10000);
         if(j?.date&&j.net!=null){
-          const foi=state.foreignOi||[];
-          if(!foi.length||foi.at(-1).date<j.date)foi.push({date:j.date,net:j.net});
-          else if(foi.at(-1).date===j.date)foi[foi.length-1]={date:j.date,net:j.net};
-          state.foreignOi=foi;
+          const byDate=new Map((state.foreignOi||[]).filter(r=>r&&r.date&&r.net!=null).map(r=>[r.date,r]));
+          if(Array.isArray(j.history)){
+            for(const h of j.history){
+              if(h?.date&&h.net!=null)byDate.set(h.date,{date:h.date,net:h.net});
+            }
+          }
+          byDate.set(j.date,{date:j.date,net:j.net});
+          state.foreignOi=[...byDate.values()].sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(-10);
           twFallbackOk=true;
           setSource('foreignoi','外資台指期未平倉（期交所中繼）',true,'已更新至 '+j.date,{dataDate:j.date});
         }
@@ -3130,7 +3265,7 @@ async function refreshFull(){
           const stkRows=j.tables?.[1]?.data||[];
           if(stkRows.length&&balK>0&&(maint==null||ds>state.margin?.date)){
             try{
-              const cls=await fetchJson(`https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=${ds.replace(/-/g,'')}&type=ALLBUT0999&response=json`,14000);
+              const cls=await fetchMiIndexShared(ds.replace(/-/g,''));
               const tbl=cls?.stat==='OK'?(cls.tables||[]).find(t=>t.data?.length>500):null;
               if(tbl){
                 const px=new Map();for(const r of tbl.data){const c=num(r[8]);if(r[0]&&c!=null)px.set(String(r[0]).trim(),c);}
@@ -3260,15 +3395,31 @@ async function refreshFull(){
   refreshTdcc();crossCheck();refreshSectorLive().catch(()=>{});
 }
 async function refreshTdcc(){
+  const snapDate=normDateStr(SNAP.tdccDate||state.watch.map(w=>state.cards[w.code]?.bigHolder?.date).find(Boolean)||'');
+  if(snapDate){
+    const ageDays=(Date.parse(latestRefDate()+'T00:00:00Z')-Date.parse(snapDate+'T00:00:00Z'))/864e5;
+    if(Number.isFinite(ageDays)&&ageDays<6){
+      setSource('tdcc','集保千張大戶（TDCC）',true,`快照已最新 ${snapDate}（距今 ${Math.max(0,Math.round(ageDays))} 天，略過 10MB 下載）`,{dataDate:snapDate});
+      return;
+    }
+  }
   try{
     const d=await fetchJson('https://openapi.tdcc.com.tw/v1/opendata/1-5',60000);
     state.tdcc=d;
+    const lvl15=new Map();
+    for(const x of d){
+      if(x['持股分級']==='15'){
+        const code=String(x['證券代號']||'').trim();
+        if(code)lvl15.set(code,x);
+      }
+    }
     for(const w of state.watch){
-      const r=d.find(x=>String(x['證券代號']).trim()===w.code&&x['持股分級']==='15');
+      const r=lvl15.get(w.code);
       if(r&&state.cards[w.code]){state.cards[w.code].bigHolder={pct:num(r['占集保庫存數比例%']),date:r['資料日期']||r['\ufeff資料日期']};
         deriveCard(w.code);}
     }
-    setSource('tdcc','集保千張大戶（TDCC）',true,'資料日期 '+(d[0]?.['資料日期']||d[0]?.['\ufeff資料日期']||''));
+    const tdDate=d[0]?.['資料日期']||d[0]?.['\ufeff資料日期']||'';
+    setSource('tdcc','集保千張大戶（TDCC）',true,'資料日期 '+tdDate,{dataDate:normDateStr(tdDate)});
     renderCards();
   }catch(e){setSource('tdcc','集保千張大戶（TDCC）',false,'失敗：'+e.message+'（顯示快照）');}
 }
@@ -3405,9 +3556,11 @@ function renderPortfolio(){
   const target=portfolio.targetExposurePct||[75,85];
   const pct=exp.longExposurePctOfAsset;
   const partialEtfs=exp.etfCoverages.filter(e=>e.partial);
+  const hasLevOrHedge=Math.abs((exp.netDeltaExposure??exp.longMarketValue)-exp.longMarketValue)>1;
   root.innerHTML=`<div class="portfolio-summary">
       <span>總資產 <b class="num">${fmt(exp.totalAsset,0)}</b> 元</span>
-      <span>多頭市值 <b class="num">${fmt(exp.longMarketValue,0)}</b> 元（多頭水位 <b>${fmt(pct,1)}%</b>，目標 ${target[0]}–${target[1]}%）</span>
+      <span>多頭帳面市值 <b class="num">${fmt(exp.longMarketValue,0)}</b> 元（1x 水位 <b>${fmt(pct,1)}%</b>，目標 ${target[0]}–${target[1]}%）</span>
+      ${hasLevOrHedge?`<span>實質 Delta 曝險 <b class="num">${fmt(exp.grossLongDeltaValue,0)}</b> 元（淨 Delta <b class="num">${fmt(exp.netDeltaExposure,0)}</b> 元・<b>${fmt(exp.netDeltaPctOfAsset,1)}%</b>）</span>`:''}
       <span>避險市值 <b class="num">${fmt(exp.hedgeMarketValue,0)}</b> 元（不計入多頭分母）</span>
       <span>可用現金 <b class="num">${fmt(exp.cashValue,0)}</b> 元（${fmt(exp.totalAsset?exp.cashValue/exp.totalAsset*100:0,1)}%）</span>
       <span>未實現損益 <b class="num ${dirClass(exp.totalPnl)}">${exp.totalPnl!=null?`${signed(exp.totalPnl,0)} 元（${signed(exp.totalPnlPct,2)}%）`:'—'}</b></span>
@@ -3614,7 +3767,21 @@ function init(){
   };
   $$('.tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
   $$('[data-aux]').forEach(b=>b.onclick=()=>setAuxOpen(b.dataset.aux,!state.openAux[b.dataset.aux]));
-  $('#portfolio-file').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const v=JSON.parse(await f.text());if(!Array.isArray(v.holdings))throw new Error('Invalid portfolio JSON');portfolio={holdings:v.holdings,cash:num(v.cash),targetExposurePct:v.targetExposurePct||[75,85]};savePortfolio();renderPortfolio();toast('Portfolio imported');}catch(err){toast('Import failed: '+err.message);}e.target.value='';};
+  document.addEventListener('change',async e=>{
+    if(e.target?.id!=='portfolio-file')return;
+    const f=e.target.files?.[0];if(!f)return;
+    try{const v=JSON.parse(await f.text());if(!Array.isArray(v.holdings))throw new Error('Invalid portfolio JSON');
+      portfolio={holdings:v.holdings,cash:num(v.cash),targetExposurePct:v.targetExposurePct||[75,85]};
+      savePortfolio();renderPortfolio();toast('已匯入持股 JSON');
+    }catch(err){toast('匯入失敗：'+err.message);}
+    e.target.value='';
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&$('#drawer')?.innerHTML){
+      if(detailChartCleanup){detailChartCleanup();detailChartCleanup=null;}
+      $('#drawer').innerHTML='';
+    }
+  });
   $('#verify-summary').onclick=()=>{state.verifyOpen=!state.verifyOpen;renderVerify();};
   $('#risk-detail-btn').onclick=()=>{state.riskDetail=!state.riskDetail;
     $('#risk-detail-btn').textContent=state.riskDetail?'收合風險儀表來源與查核':'風險儀表來源/時間/查核';

@@ -1,15 +1,44 @@
 """Playwright end-to-end verification for Private and Public builds."""
 from __future__ import annotations
 
-import argparse, functools, http.server, re, socketserver, threading, time, urllib.parse
+import argparse, datetime as dt, functools, http.server, json, re, socketserver, threading, time, urllib.parse
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
+TZ_TP = dt.timezone(dt.timedelta(hours=8))
 EXPECTED_ORDER = [
     "TAIEX", "TX", "TPEX", "USDTWD", "2330", "2454", "3037", "5274", "2317",
     "0050", "0052", "00935", "00631L", "00685L", "00981A", "00403A", "00642U", "00632R",
 ]
+
+
+def expected_last_trading_day(now: dt.datetime | None = None, cutoff_hm: tuple[int, int] = (16, 30)) -> str:
+    """Compute the latest expected TWSE post-market trading day from data/tw_calendar.json."""
+    cal_path = ROOT / "data" / "tw_calendar.json"
+    cal = json.loads(cal_path.read_text(encoding="utf-8")) if cal_path.exists() else {}
+    holidays = cal.get("holidays") or {}
+    ad_hoc = cal.get("adHocClosures") or {}
+    special = cal.get("specialTradingDays") or {}
+
+    def _is_trading(d: dt.date) -> bool:
+        ds = d.isoformat()
+        if ds in special:
+            return True
+        if ds in holidays or ds in ad_hoc:
+            return False
+        return d.weekday() < 5
+
+    tp_now = (now or dt.datetime.now(TZ_TP)).astimezone(TZ_TP)
+    cur = tp_now.date()
+    if _is_trading(cur) and (tp_now.hour, tp_now.minute) >= cutoff_hm:
+        return cur.isoformat()
+    cur -= dt.timedelta(days=1)
+    for _ in range(30):
+        if _is_trading(cur):
+            return cur.isoformat()
+        cur -= dt.timedelta(days=1)
+    return tp_now.date().isoformat()
 
 
 def serve_dir(directory: Path):
@@ -59,6 +88,7 @@ def verify(mode: str, out_dir: Path, proxy_url: str = "") -> None:
             overflow = page.evaluate("document.documentElement.scrollWidth > window.innerWidth")
             assert not overflow, "Desktop horizontal overflow detected"
 
+            exp_day = expected_last_trading_day()
             body_text = page.locator("body").inner_text()
             assert "那斯達克指數" in page.locator("#riskgrid").inner_text(), "Missing Nasdaq in risk strip"
             prev_text = page.locator("#prevday").inner_text()
@@ -66,7 +96,7 @@ def verify(mode: str, out_dir: Path, proxy_url: str = "") -> None:
             assert page.locator("#prevday h3").inner_text().strip() == "前一日市場與籌碼風控總覽", "Unexpected prevday heading text"
             assert "2026-12-14" not in prev_text, f"Stale 2026-12-14 date still in prevday: {prev_text}"
             m_oi = re.search(r"外資台指期未平倉（(202\d-\d{2}-\d{2})）", prev_text)
-            assert m_oi and m_oi.group(1) > "2026-12-15", f"Stale foreignOi date in prevday: {prev_text}"
+            assert m_oi and m_oi.group(1) >= exp_day, f"Stale foreignOi date in prevday (expected >= {exp_day}): {prev_text}"
             stale_cnt = page.locator("#prevday .date-stale").count()
             if stale_cnt > 0:
                 bg = page.eval_on_selector("#prevday .date-stale", "e => getComputedStyle(e).backgroundColor")
@@ -74,7 +104,7 @@ def verify(mode: str, out_dir: Path, proxy_url: str = "") -> None:
             assert "未證實" not in page.locator("#flashbody").inner_text(), "Unverified badge still shown"
             flash_txt = page.locator("#flashbody").inner_text()
             m_fl = re.search(r"抓取\s+(202\d-\d{2}-\d{2})", flash_txt)
-            assert m_fl and m_fl.group(1) > "2026-12-15", f"Flash date still stale: {flash_txt[:140]}"
+            assert m_fl and m_fl.group(1) >= exp_day, f"Flash date still stale (expected >= {exp_day}): {flash_txt[:140]}"
             assert page.locator("#flashbody .flashitem").count() >= 1, "No flash items rendered"
             # Verify ETF compare & active ETF changes (dynamic valid date regex, zero tautologies)
             page.click('[data-aux="etf"]')
@@ -82,8 +112,8 @@ def verify(mode: str, out_dir: Path, proxy_url: str = "") -> None:
             etf_txt = page.locator("#etfbody").inner_text()
             m_00981 = re.search(r"00981A 主動式成分進出（(202\d-\d{2}-\d{2})", etf_txt)
             m_00403 = re.search(r"00403A 主動式成分進出（(202\d-\d{2}-\d{2})", etf_txt)
-            assert m_00981 and m_00981.group(1) > "2026-12-15", f"00981A active date stale: {etf_txt[:400]}"
-            assert m_00403 and m_00403.group(1) > "2026-12-15", f"00403A active date stale: {etf_txt[:400]}"
+            assert m_00981 and m_00981.group(1) >= exp_day, f"00981A active date stale (expected >= {exp_day}): {etf_txt[:400]}"
+            assert m_00403 and m_00403.group(1) >= exp_day, f"00403A active date stale (expected >= {exp_day}): {etf_txt[:400]}"
             card2330_txt = page.locator('[data-card="2330"]').inner_text()
             assert "外資/投信" in card2330_txt and "大戶日期" in card2330_txt, f"2330 card missing chip fields: {card2330_txt}"
             wn_txt = page.locator("#watchnews").inner_text()
@@ -140,7 +170,7 @@ def verify(mode: str, out_dir: Path, proxy_url: str = "") -> None:
             assert page.locator("#sectorbody svg").count() >= 1, "Sector bubble SVG missing!"
             sec_txt = page.locator("#sectorbody").inner_text()
             m_sd = re.search(r"資料日期\s+(202\d-\d{2}-\d{2})", sec_txt)
-            assert m_sd and m_sd.group(1) > "2026-12-14", f"Sector date still stale: {m_sd and m_sd.group(1)}"
+            assert m_sd and m_sd.group(1) >= exp_day, f"Sector date still stale (expected >= {exp_day}): {m_sd and m_sd.group(1)}"
             assert "上市＋上櫃 20日精確實算" in sec_txt, f"Missing exact 20d TWSE+TPEX label: {sec_txt[:200]}"
             page.click("#sector-refresh")
             time.sleep(1.5)

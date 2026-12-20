@@ -311,3 +311,122 @@ test('Arch.5 Cache hit NEVER fakes fresh fetchedAt/marketTimestamp, and cache mi
     assert.notEqual(j3.ok, true);
   });
 });
+
+test('Arch.6 Degraded fallback responses cache with TTL<=60s and canonical cacheKey deduplicates /api/etf-detail & /api/watch-news', async () => {
+  // 1) /api/kline5m?code=TX fallback (degraded) MUST hit cache instead of 0% HIT
+  let txCalls = 0;
+  await withEnvClock(async url => {
+    txCalls++;
+    if (url.includes('mis.taifex.com.tw')) return mkJsonRes({ error: 'blocked' }, 520);
+    if (url.includes('ws.api.cnyes.com')) {
+      return mkJsonRes({
+        data: {
+          t: [Math.floor(Date.parse('2026-12-18T13:40:00+08:00') / 1000)],
+          o: [38900], h: [38950], l: [38880], c: [38920], v: [1200],
+        },
+      });
+    }
+    return mkJsonRes({}, 404);
+  }, async () => {
+    const iso = createWorkerApp();
+    const ctx = makeCtx();
+    const url = 'https://tw-stock-relay.sgoylo0932.workers.dev/api/kline5m?code=TX';
+
+    const r1 = await iso.fetch(new Request(url), {}, ctx);
+    const j1 = await r1.json();
+    assert.equal(r1.headers.get('X-Cache'), 'MISS');
+    assert.equal(j1.ok, true);
+    assert.equal(j1.status, 'degraded');
+    assert.equal(j1.cacheTtlSec, 15, 'Degraded /api/kline5m?code=TX must cache for min(15, 60)=15s');
+    const callsAfterFirst = txCalls;
+
+    const r2 = await iso.fetch(new Request(url), {}, ctx);
+    assert.equal(r2.headers.get('X-Cache'), 'HIT');
+    assert.equal(txCalls, callsAfterFirst, 'Second /api/kline5m?code=TX request must hit L1 cache');
+  });
+
+  // 2) /api/etf-detail: sorted/deduped cacheKey + partial failure marked degraded with TTL capped at 60s
+  let etfCalls = 0;
+  await withEnvClock(async url => {
+    etfCalls++;
+    if (url.includes('/0050')) {
+      return mkJsonRes({
+        info: { issuer: '元大投信' },
+        latestMarket: { date: '2026-12-18', aum: 450000000000 },
+        holdings: { snapshotDate: '2026-12-18', holdings: [] },
+        dividends: [],
+      });
+    }
+    return mkJsonRes({ error: 'down' }, 502);
+  }, async () => {
+    const iso = createWorkerApp();
+    const ctx = makeCtx();
+    const r1 = await iso.fetch(new Request('https://tw-stock-relay.sgoylo0932.workers.dev/api/etf-detail?codes=0052,0050,0050'), {}, ctx);
+    const j1 = await r1.json();
+    assert.equal(r1.headers.get('X-Cache'), 'MISS');
+    assert.equal(j1.ok, true);
+    assert.equal(j1.status, 'degraded', 'Partial failure in /api/etf-detail must be marked degraded');
+    assert.equal(j1.cacheTtlSec, 60, 'Degraded /api/etf-detail TTL must be capped at 60s (not 300s)');
+    const callsAfterFirst = etfCalls;
+
+    // Reordered codes must hit canonical cacheKey!
+    const r2 = await iso.fetch(new Request('https://tw-stock-relay.sgoylo0932.workers.dev/api/etf-detail?codes=0050,0052'), {}, ctx);
+    assert.equal(r2.headers.get('X-Cache'), 'HIT');
+    assert.equal(etfCalls, callsAfterFirst);
+  });
+
+  // 3) /api/watch-news: sorted/deduped cacheKey + partial failure degraded TTL capped at 60s
+  let newsCalls = 0;
+  await withEnvClock(async url => {
+    newsCalls++;
+    if (url.includes('q=2330')) {
+      return mkJsonRes({ data: { items: [{ title: 'TSMC news', newsId: 123, publishAt: 1797559200 }] } });
+    }
+    return mkJsonRes({ error: 'down' }, 502);
+  }, async () => {
+    const iso = createWorkerApp();
+    const ctx = makeCtx();
+    const r1 = await iso.fetch(new Request('https://tw-stock-relay.sgoylo0932.workers.dev/api/watch-news?codes=2454,2330,2330'), {}, ctx);
+    const j1 = await r1.json();
+    assert.equal(r1.headers.get('X-Cache'), 'MISS');
+    assert.equal(j1.ok, true);
+    assert.equal(j1.status, 'degraded');
+    assert.equal(j1.cacheTtlSec, 60, 'Degraded /api/watch-news TTL must be capped at 60s (not 180s)');
+    const callsAfterFirst = newsCalls;
+
+    const r2 = await iso.fetch(new Request('https://tw-stock-relay.sgoylo0932.workers.dev/api/watch-news?codes=2330,2454'), {}, ctx);
+    assert.equal(r2.headers.get('X-Cache'), 'HIT');
+    assert.equal(newsCalls, callsAfterFirst);
+  });
+});
+
+test('Arch.7 Tightened CORS allowlist echoes allowed origins and omits header for disallowed origins even on cache HIT', async () => {
+  await withEnvClock(async () => mkJsonRes({
+    a1: [{ msgArray: [{ a: '0050', f: '90.5', e: '90.6', i: '20261218', j: '13:30:00' }] }],
+  }), async () => {
+    const iso = createWorkerApp();
+    const ctx = makeCtx();
+    const url = 'https://tw-stock-relay.sgoylo0932.workers.dev/api/etf-nav';
+
+    // Allowed origins: GitHub Pages, localhost, 127.0.0.1, null (file://)
+    for (const origin of ['https://ohohohya.github.io', 'http://localhost:8000', 'http://127.0.0.1:5500', 'null']) {
+      const r = await iso.fetch(new Request(url, { headers: { Origin: origin } }), {}, ctx);
+      assert.equal(r.headers.get('Access-Control-Allow-Origin'), origin);
+      assert.equal(r.headers.get('Vary'), 'Origin');
+    }
+
+    // Disallowed origin MUST NOT receive Access-Control-Allow-Origin even on cache HIT!
+    const evilRes = await iso.fetch(new Request(url, { headers: { Origin: 'https://evil.example' } }), {}, ctx);
+    assert.equal(evilRes.headers.get('X-Cache'), 'HIT');
+    assert.equal(evilRes.headers.get('Access-Control-Allow-Origin'), null);
+
+    // Preflight OPTIONS check
+    const optAllowed = await iso.fetch(new Request(url, { method: 'OPTIONS', headers: { Origin: 'https://ohohohya.github.io' } }), {}, ctx);
+    assert.equal(optAllowed.status, 204);
+    assert.equal(optAllowed.headers.get('Access-Control-Allow-Origin'), 'https://ohohohya.github.io');
+
+    const optEvil = await iso.fetch(new Request(url, { method: 'OPTIONS', headers: { Origin: 'https://evil.example' } }), {}, ctx);
+    assert.equal(optEvil.status, 204);
+    assert.equal(optEvil.headers.get('Access-Control-Allow-Origin'), null);
+  });
+});

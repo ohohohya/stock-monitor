@@ -263,3 +263,50 @@ test('D & E. Freshness classifies LIVE/RECENT/STALE/UNAVAILABLE and blocks older
   });
   assert.equal(fTxNightWithDayTs.freshnessStatus, 'STALE');
 });
+
+test('F. Weekend fx/us freshness, America/New_York bar slicing, and TX/UI regression guards', () => {
+  // Saturday 12:00 Taipei = Friday 23:00 NY (US & FX weekend closed)
+  const satNoon = tpMs('2026-12-19T12:00:00');
+  const sesSat = FC.sessionInfo(satNoon, SAMPLE_CAL);
+  const fFxWeekend = FC.classifyFreshness({
+    kind: 'fx', price: 32.15,
+    marketTimestamp: tpMs('2026-12-19T05:55:00'),
+    fetchedAt: satNoon,
+    tradingDate: '2026-12-18',
+    session: sesSat,
+    lastTradingDate: '2026-12-18',
+  });
+  assert.equal(fFxWeekend.freshnessStatus, 'RECENT', 'Weekend FX close must be RECENT, not STALE');
+
+  const fUsWeekend = FC.classifyFreshness({
+    kind: 'us', price: 135.2,
+    marketTimestamp: tpMs('2026-12-19T08:59:59'),
+    fetchedAt: satNoon,
+    tradingDate: '2026-12-18',
+    session: sesSat,
+    lastTradingDate: '2026-12-18',
+  });
+  assert.equal(fUsWeekend.freshnessStatus, 'RECENT', 'Weekend US close must be RECENT, not STALE');
+
+  // US Friday extended close (Sat 08:59:59 Taipei) maps to 2026-12-18 in America/New_York
+  const nyDate = FC.dateStrInTimeZone(tpMs('2026-12-19T08:59:59'), 'America/New_York');
+  assert.equal(nyDate, '2026-12-18');
+  const usMerged = FC.mergeDailyAndLiveBar(
+    [['2026-12-17', 130, 134, 129, 133, 1000], ['2026-12-18', 133, 136, 132, 135.2, 1200]],
+    { open: 133, high: 136, low: 132, close: 135.2, volume: 1200 },
+    'us',
+    nyDate,
+  );
+  assert.equal(usMerged.length, 2, 'US Friday close must update 2026-12-18 without creating fake Saturday bar');
+  assert.equal(usMerged.at(-1)[0], '2026-12-18');
+
+  // Static contract guards in app.js & styles.css
+  const appSrc = fs.readFileSync(new URL('../frontend/app.js', import.meta.url), 'utf8');
+  const cssSrc = fs.readFileSync(new URL('../frontend/styles.css', import.meta.url), 'utf8');
+  assert.ok(appSrc.includes('return mins>=start||mins<=300;'), 'isNightStamp must include 05:00:00 (mins <= 300)');
+  assert.ok(appSrc.includes("const txKeepDayFront=w.kind==='futures'&&futIsNight&&(ses0.night||isClosedNonTradingDay);"), 'TX weekend closed day front must not require c.quote!=null');
+  assert.ok(appSrc.includes('function safeUrl(u)'), 'safeUrl helper must exist');
+  assert.ok(appSrc.includes("if(e.target?.id!=='portfolio-file')return;"), 'portfolio-file must use document change delegation');
+  assert.ok(appSrc.includes("e.key==='Escape'"), 'Escape key must close drawer/modal');
+  assert.ok(cssSrc.includes('--status-ok:') && cssSrc.includes('--status-warn:') && cssSrc.includes('--status-err:'), 'Semantic status color tokens must exist in styles.css');
+});

@@ -322,3 +322,71 @@ test('V2 A-logistic: JS predictScenarioV2 matches Python model_backtest.py acros
     }
   }
 });
+
+test('P3-C5: evaluateScenarioLockState keeps actual=null when ret>=0.5% and volume=null, respects allowAutoLock, and V2 discloses sigKeys/h2Keys missing', () => {
+  const cal = loadJson('data/tw_calendar.json');
+  const paramsPath = path.join(ROOT, 'data', 'backtest', 'model_v2_params.json');
+  const v2Params = JSON.parse(fs.readFileSync(paramsPath, 'utf8'));
+
+  // Build 25 synthetic bars ending on 2026-12-18 with +1.2% gain and volume = null (pre-FMTQIK)
+  const syntheticBars = Array.from({ length: 24 }, (_, i) => [
+    `2026-11-${String(i + 1).padStart(2, '0')}`, 20000, 20100, 19900, 20000, 3000000000,
+  ]);
+  syntheticBars.push(['2026-12-18', 20100, 20300, 20050, 20240, null]);
+
+  // 1. allowAutoLock=false prevents locking stale snapshot before first live quote refresh
+  const noAuto = FC.evaluateScenarioLockState({
+    nowMs: Date.parse('2026-12-18T08:35:00+08:00'),
+    cal,
+    locks: [],
+    taiexBars: syntheticBars,
+    pred: { probs: [0.2, 0.5, 0.3], completeness: 0.9 },
+    enableScenarioLock: true,
+    allowAutoLock: false,
+  });
+  assert.equal(noAuto.inLockWindow, true);
+  assert.equal(noAuto.locks.length, 0, 'allowAutoLock=false must defer locking until live quotes arrive');
+
+  // 2. At 13:35 with ret >= 0.5% and volume == null, actual MUST stay null (NOT 1)
+  const existingLock = [{
+    date: '2026-12-18', targetDate: '2026-12-18', lockedAt: '2026-12-18 08:35:00',
+    probs: [20, 50, 30], completeness: 0.95, actual: null, verifiedAt: null,
+  }];
+  const pendingVol = FC.evaluateScenarioLockState({
+    nowMs: Date.parse('2026-12-18T13:35:00+08:00'),
+    cal,
+    locks: existingLock,
+    taiexBars: syntheticBars,
+    pred: { probs: [0.2, 0.5, 0.3], completeness: 0.95 },
+    enableScenarioLock: true,
+  });
+  assert.equal(pendingVol.locks[0].actual, null, 'ret>=0.5% with null volume must stay actual=null until FMTQIK volume arrives');
+
+  // 3. Once FMTQIK volume arrives (>= 0.9 * avg20), re-evaluation settles actual = 2
+  const withVolBars = syntheticBars.map((b, i) => (i === syntheticBars.length - 1 ? ['2026-12-18', 20100, 20300, 20050, 20240, 3200000000] : b));
+  const settled = FC.evaluateScenarioLockState({
+    nowMs: Date.parse('2026-12-18T14:15:00+08:00'),
+    cal,
+    locks: pendingVol.locks,
+    taiexBars: withVolBars,
+    pred: { probs: [0.2, 0.5, 0.3], completeness: 0.95 },
+    enableScenarioLock: true,
+  });
+  assert.equal(settled.locks[0].actual, 2, 'Once official volume arrives >= 0.9*avg20, actual must settle to 2');
+
+  // 4. predictScenarioV2 discloses missing sigKeys / h2Keys (e.g., nightVolRatio, upGapNightVol)
+  const baseFeats = {};
+  for (const k of v2Params.muKeys) baseFeats[k] = 0.5;
+  const derivedMissing = FC.deriveScenarioFeaturesV2(baseFeats, { targetDate: '2026-12-18', prevTwDate: '2026-12-17' });
+  const predMissing = FC.predictScenarioV2(derivedMissing, v2Params, 0);
+  assert.ok(predMissing.missingSigKeys.includes('nightVolRatio'), 'missingSigKeys must disclose nightVolRatio');
+  assert.ok(predMissing.missingH2Keys.includes('upGapNightVol'), 'missingH2Keys must disclose upGapNightVol');
+  assert.ok(predMissing.missingKeys.includes('nightVolRatio'), 'missingKeys must include nightVolRatio');
+
+  const derivedPresent = FC.deriveScenarioFeaturesV2(baseFeats, { targetDate: '2026-12-18', prevTwDate: '2026-12-17', nightVolRatio: 1.5 });
+  assert.equal(derivedPresent.nightVolRatio, 1.5);
+  assert.ok(Math.abs(derivedPresent.upGapNightVol - 0.75) < 1e-9);
+  const predPresent = FC.predictScenarioV2(derivedPresent, v2Params, 0);
+  assert.ok(!predPresent.missingSigKeys.includes('nightVolRatio'));
+  assert.ok(!predPresent.missingH2Keys.includes('upGapNightVol'));
+});
