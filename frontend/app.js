@@ -631,7 +631,9 @@ function scenarioFactors(ses = sessionInfo()){
   const txPrev=pickNightRow('TX');
   const computeNightVolRatio=()=>{
     const p=SNAP.nightPrev?.TX;
-    const aftList=(Array.isArray(p?.after)?p.after:(p?.after?[p.after]:[]))
+    const rawList=Array.isArray(p?.history)&&p.history.length?p.history:(Array.isArray(p?.after)?p.after:(p?.after?[p.after]:[]));
+    const aftList=rawList
+      .map(r=>r?{...r,volume:r.volume??r.vol}:null)
       .filter(r=>r&&r.date&&r.volume!=null&&Number.isFinite(Number(r.volume))&&Number(r.volume)>0)
       .sort((a,b)=>String(a.date).localeCompare(String(b.date)));
     const curVol=nq?.volume!=null&&Number(nq.volume)>0?Number(nq.volume):(txPrev?.a?.volume!=null&&Number(txPrev.a.volume)>0?Number(txPrev.a.volume):null);

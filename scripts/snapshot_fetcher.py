@@ -1017,7 +1017,11 @@ def fetch_night_prev(nc: dict | None = None, now: dt.datetime | None = None) -> 
                         if prev_best is None or row["volume"] > prev_best["volume"] or (row["volume"] == prev_best["volume"] and is_near):
                             aft_active[ds] = row
             aft_merged = dict(aft_active)
-            aft_merged.update(aft_near)
+            # Only prefer near-contract on the latest trading night (avoid overwriting pre-rollover dates with tiny far-month volumes)
+            if aft_near:
+                latest_near_d = max(aft_near)
+                if not aft_merged or latest_near_d >= max(aft_merged):
+                    aft_merged[latest_near_d] = aft_near[latest_near_d]
             aft_rows = [aft_merged[d] for d in sorted(aft_merged)][-22:]
             pos_rows = [pos_near[d] for d in sorted(pos_near)][-22:]
             hist_rows = [
