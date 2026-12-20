@@ -2366,12 +2366,18 @@ function createWorkerApp() {
           max_tokens: 512,
           temperature: 0.1,
         });
-        const rawText = typeof resp === 'string'
-          ? resp
-          : String(resp?.response ?? resp?.result?.response ?? resp?.choices?.[0]?.message?.content ?? '');
-        const m = rawText.match(/\[[\s\S]*\]/);
-        if (!m) throw new Error('Workers AI 未回傳 JSON 陣列');
-        const arr = JSON.parse(m[0]);
+        const candidate = resp?.response ?? resp?.result?.response ?? resp?.choices?.[0]?.message?.content ?? resp;
+        let arr = null;
+        if (Array.isArray(candidate)) {
+          arr = candidate;
+        } else if (candidate && typeof candidate === 'object' && Array.isArray(candidate.items || candidate.results)) {
+          arr = candidate.items || candidate.results;
+        } else {
+          const rawText = typeof candidate === 'string' ? candidate : JSON.stringify(candidate || '');
+          const m = rawText.match(/\[[\s\S]*\]/);
+          if (!m) throw new Error('Workers AI 未回傳 JSON 陣列');
+          arr = JSON.parse(m[0]);
+        }
         if (!Array.isArray(arr)) throw new Error('Workers AI JSON 格式錯誤');
         let parsed = 0;
         for (const row of arr) {
