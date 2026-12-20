@@ -129,10 +129,10 @@
 
   <footer id="footer-note">
     <p>公開版說明：本頁無伺服器，開啟時在你的瀏覽器直接抓公開來源（並支援免費 Cloudflare Worker 唯讀中繼全即時更新），不含任何個人持股/現金資料，自選清單只存在你自己的瀏覽器。</p>
-    <p>來源：即時報價 TradingView scanner（特定合約/上市櫃代號）；證交所公開端點（T86・MI_INDEX・BFI82U・MI_MARGN・MI_QFIIS・TDCC 集保大戶）；即時中繼支援金十數據・FinancialJuice 快訊（國外標題轉繁中，翻譯失敗標暫缺不顯示英文）、TX 台指期與 TPEX 櫃買及個股 5分/15分/60分 K線（期交所/證交所 MIS・Yahoo Finance）、ETF 預估淨值（all_etf.txt）、外資台指期未平倉與櫃買上櫃法人；ExchangeRate-API 匯率核對。</p>
+    <p>來源：即時報價 TradingView scanner（特定合約/上市櫃代號）；證交所公開端點（T86・MI_INDEX・BFI82U・MI_MARGN・MI_QFIIS・TDCC 集保大戶）；即時中繼支援金十數據・FinancialJuice 快訊（國外標題顯示原文並提供內嵌繁中翻譯切換＋Workers AI 語意情緒判讀）、TX 台指期與 TPEX 櫃買及個股 5分/15分/60分 K線（期交所/證交所 MIS・鉅亨網・Yahoo Finance）、ETF 預估淨值（all_etf.txt）、外資台指期未平倉與櫃買上櫃法人；ExchangeRate-API 匯率核對。</p>
     <p>若未設定即時中繼，瀏覽器端受 CORS 限制之項目（5分K、快訊、ETF 淨值、上櫃法人、外資未平倉）會顯示建置快照並以橘色字體區分非當日日期，不拿舊資料充即時；TX 台指期夜盤時段若當日盤後資料尚未更新，會以「夜盤現價 − 漲跌」暫推日盤結算基準。</p>
     <p>股票類期貨夜盤官方清單（期交所盤後交易，2026-12-14 查證）：台積電期貨 CDF、小型台積電期貨 QFF、聯電期貨 CCF、元大台灣50ETF期貨 NYF、小型元大台灣50ETF期貨 SRF、元大美債20年ETF期貨 RZF。僅有夜盤的卡片顯示日盤/夜盤切換鈕，新增股票依此表自動判定。</p>
-    <p>情境機率為歷史校準模型即時推估（公開版無伺服器 08:35 鎖定與核對紀錄，與原版鎖定值可能不同）；所有資訊僅供參考，非投資建議。</p>
+    <p>情境機率為 V2 歷史 Walk-Forward 回測與 2026 盲測模型即時推估（公開版無伺服器 08:30–08:59 鎖定與核對紀錄，與私人版鎖定值可能不同）；所有資訊僅供參考，非投資建議。</p>
   </footer>
 </div>
 <div id="drawer"></div>

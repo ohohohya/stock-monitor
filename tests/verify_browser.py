@@ -1,9 +1,12 @@
 """Playwright end-to-end verification for Private and Public builds."""
 from __future__ import annotations
 
-import argparse, datetime as dt, functools, http.server, json, re, socketserver, threading, time, urllib.parse
+import argparse, datetime as dt, functools, http.server, json, re, socketserver, sys, threading, time, urllib.parse
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT = Path(__file__).resolve().parent.parent
 TZ_TP = dt.timezone(dt.timedelta(hours=8))

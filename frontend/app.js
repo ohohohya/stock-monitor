@@ -1977,9 +1977,10 @@ async function refreshSectorLive(){
   const todayUtc=new Date(Date.UTC(ses.tp.getFullYear(),ses.tp.getMonth(),ses.tp.getDate()));
   let updatedDays=0,checked=0;
   while(cur<=todayUtc&&checked<7){
-    if([0,6].includes(cur.getUTCDay())){cur=new Date(cur.getTime()+864e5);continue;}
-    checked++;
     const ds=cur.toISOString().slice(0,10),ymd=ds.replace(/-/g,'');
+    const isTrade=SNAP.calendar?FC.isTradingDay(ds,SNAP.calendar):![0,6].includes(cur.getUTCDay());
+    if(!isTrade||(ds===ses.today&&ses.mins<900)){cur=new Date(cur.getTime()+864e5);continue;}
+    checked++;
     cur=new Date(cur.getTime()+864e5);
     try{
       if(checked>1)await sleep(220);
@@ -2221,11 +2222,12 @@ function renderEtfCompare(){
     const d=state.etfDetail[code]||{},c=state.cards[code],ret=etfReturns(code);
     const div365=(d.dividends||[]).filter(x=>Date.parse(x.exDate)>Date.now()-365*864e5)
       .reduce((s,x)=>s+x.amount,0);
+    const levTag={'00631L':'2x期貨','00685L':'2x期貨','00632R':'反1期貨'}[code]||null;
     return {code,name:c?.watch.name||code,fee:(d.managementFeePct||0)+(d.custodyFeePct||0)||null,
       aumYi:d.aumYi,yieldPct:c?.price&&div365?div365/c.price*100:null,
       tsmc:d.tsmcWeightPct,top10:d.top10WeightPct,...ret,
       premium:c?etfPremiumOf(c)?.premiumPct??null:null,
-      holdingsDate:d.holdingsDate,active:!!d.active};
+      holdingsDate:d.holdingsDate,active:!!d.active,levTag};
   });
   const {key,dir}=etfSort;
   rows.sort((a,b)=>dir*((a[key]??-Infinity)-(b[key]??-Infinity)));
@@ -2236,12 +2238,12 @@ function renderEtfCompare(){
       ${th('tsmc','台積電%')}${th('top10','前十大%')}${th('m1','近1月%')}${th('m3','近3月%')}${th('y1','近6月%')}
       ${th('premium','折溢價%')}${th('volume','成交量')}
     </tr></thead><tbody>
-    ${rows.map(r=>`<tr><td><button data-detail="${r.code}" style="min-height:36px;font-weight:700">${esc(r.code)} ${esc(r.name)}</button>${r.active?' <span class="pill">主動</span>':''}</td>
+    ${rows.map(r=>`<tr><td><button data-detail="${r.code}" style="min-height:36px;font-weight:700">${esc(r.code)} ${esc(r.name)}</button>${r.active?' <span class="pill">主動</span>':''}${r.levTag?` <span class="pill" title="期貨槓桿/反向部位（前十大%為名目期貨總曝險，台積電%為直持個股期貨比重）">${esc(r.levTag)}</span>`:''}</td>
       <td class="num">${r.fee!=null?fmt(r.fee,2):'暫缺'}</td>
       <td class="num">${r.aumYi!=null?fmt(r.aumYi,1):'暫缺'}</td>
       <td class="num">${r.yieldPct!=null?fmt(r.yieldPct,2):'—'}</td>
-      <td class="num">${r.tsmc!=null?fmt(r.tsmc,1):'—'}</td>
-      <td class="num">${r.top10!=null?fmt(r.top10,1):'—'}</td>
+      <td class="num">${r.tsmc!=null?fmt(r.tsmc,1)+(r.levTag?'*':''):'—'}</td>
+      <td class="num">${r.top10!=null?fmt(r.top10,1)+(r.top10>105?' <span class="tiny dim">(2x)</span>':''):'—'}</td>
       <td class="num ${dirClass(r.m1)}">${r.m1!=null?signed(r.m1,2):'—'}</td>
       <td class="num ${dirClass(r.m3)}">${r.m3!=null?signed(r.m3,2):'—'}</td>
       <td class="num ${dirClass(r.y1)}">${r.y1!=null?signed(r.y1,2):'—'}</td>
@@ -2421,6 +2423,12 @@ const transCache=new Map(Object.entries((()=>{
 })()));
 const transInFlight=new Map();
 let transBlockedUntil=0,transBackoffMs=30000;
+const MM_DIRECT_COOL_KEY='tw-stock-mm-direct-cool';
+let directMmBlockedUntil=(()=>{try{return Number(sessionStorage.getItem(MM_DIRECT_COOL_KEY)||0)||0;}catch(e){return 0;}})();
+function blockDirectMm(ms=1800000){
+  directMmBlockedUntil=Date.now()+ms;
+  try{sessionStorage.setItem(MM_DIRECT_COOL_KEY,String(directMmBlockedUntil));}catch(e){}
+}
 function saveTransCache(){
   try{
     while(transCache.size>300){const fk=transCache.keys().next().value;if(fk==null)break;transCache.delete(fk);}
@@ -2467,20 +2475,28 @@ async function translateTitle(en,opts={}){
       httpStatus=e?.httpStatus||504;
       errMsg=e?.message||'翻譯連線失敗';
     }
-    // Browser direct CORS fallback (residential IP bypasses Worker edge 403/429)
+    // Browser direct CORS fallback (residential IP bypasses Worker edge 403/429; cools down MyMemory on 403/429 to avoid Console spam)
     if(!zh&&(base||opts.force)){
-      const directFns=[
-        async()=>{
-          const mj=await fetchJson(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(shortQ)}&langpair=en%7Czh-TW`,8000);
-          const mt=mj?.responseData?.translatedText;
-          return (mt&&/[一-鿿]/.test(mt)&&!/MYMEMORY WARNING/i.test(mt))?mt:null;
-        },
-        async()=>{
-          const cj=await fetchJson(`https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=zh-TW&q=${encodeURIComponent(shortQ)}`,8000);
-          const ct=Array.isArray(cj)?(typeof cj[0]==='string'?cj[0]:(Array.isArray(cj[0])?cj[0][0]:'')):'';
-          return (ct&&/[一-鿿]/.test(ct))?ct.trim():null;
-        },
-      ];
+      const directFns=[];
+      if(Date.now()>=directMmBlockedUntil){
+        directFns.push(async()=>{
+          try{
+            const mj=await fetchJson(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(shortQ)}&langpair=en%7Czh-TW`,8000);
+            const mt=mj?.responseData?.translatedText;
+            if(mt&&/MYMEMORY WARNING/i.test(mt)){blockDirectMm();return null;}
+            if(Number(mj?.responseStatus)===429||Number(mj?.responseStatus)===403){blockDirectMm();return null;}
+            return (mt&&/[一-鿿]/.test(mt))?mt:null;
+          }catch(e){
+            if(e?.httpStatus===429||e?.httpStatus===403)blockDirectMm();
+            return null;
+          }
+        });
+      }
+      directFns.push(async()=>{
+        const cj=await fetchJson(`https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=zh-TW&q=${encodeURIComponent(shortQ)}`,8000);
+        const ct=Array.isArray(cj)?(typeof cj[0]==='string'?cj[0]:(Array.isArray(cj[0])?cj[0][0]:'')):'';
+        return (ct&&/[一-鿿]/.test(ct))?ct.trim():null;
+      });
       for(const fn of directFns){
         if(zh)break;
         try{const t=await fn();if(t){zh=t;httpStatus=200;errMsg=null;}}catch(e){}
@@ -3651,27 +3667,45 @@ function renderPortfolio(){
   const pct=exp.longExposurePctOfAsset;
   const partialEtfs=exp.etfCoverages.filter(e=>e.partial);
   const hasLevOrHedge=Math.abs((exp.netDeltaExposure??exp.longMarketValue)-exp.longMarketValue)>1;
+  const useNetFee=Boolean(portfolio.netFeeTax);
+  const feeDisc=Number.isFinite(Number(portfolio.feeDiscount))&&Number(portfolio.feeDiscount)>0?Number(portfolio.feeDiscount):0.28;
+  const calcRowPnl=h=>{
+    if(!useNetFee||h.cost==null||h.price==null||!h.shares)return {pnl:h.pnl,pnlPct:h.pnlPct,val:h.value};
+    const isEtf=kindMap[h.code]==='etf'||/^00\d{3,4}[A-Z]?$/.test(h.code);
+    const taxRate=isEtf?0.001:0.003;
+    const rawBuy=h.shares*h.cost,rawSell=h.shares*h.price;
+    const buyFee=Math.floor(rawBuy*0.001425*feeDisc),sellFee=Math.floor(rawSell*0.001425*feeDisc),sellTax=Math.floor(rawSell*taxRate);
+    const buyCost=Math.round(rawBuy)+buyFee,netVal=Math.round(rawSell)-sellFee-sellTax;
+    const pnl=netVal-buyCost;
+    return {pnl,pnlPct:buyCost>0?(pnl/buyCost)*100:null,val:netVal};
+  };
+  const dispRows=exp.rows.map(h=>({...h,...calcRowPnl(h)}));
+  const dispTotalPnl=useNetFee?(dispRows.some(r=>r.pnl!=null)?dispRows.reduce((s,r)=>s+(r.pnl??0),0):null):exp.totalPnl;
+  const dispTotalCost=useNetFee?dispRows.reduce((s,r)=>s+(r.cost!=null&&r.shares?Math.round(r.shares*r.cost)+Math.floor(r.shares*r.cost*0.001425*feeDisc):0),0):0;
+  const dispTotalPnlPct=useNetFee?(dispTotalCost>0&&dispTotalPnl!=null?(dispTotalPnl/dispTotalCost)*100:null):exp.totalPnlPct;
   root.innerHTML=`<div class="portfolio-summary">
       <span>總資產 <b class="num">${fmt(exp.totalAsset,0)}</b> 元</span>
       <span>多頭帳面市值 <b class="num">${fmt(exp.longMarketValue,0)}</b> 元（1x 水位 <b>${fmt(pct,1)}%</b>，目標 ${target[0]}–${target[1]}%）</span>
       ${hasLevOrHedge?`<span>實質 Delta 曝險 <b class="num">${fmt(exp.grossLongDeltaValue,0)}</b> 元（淨 Delta <b class="num">${fmt(exp.netDeltaExposure,0)}</b> 元・<b>${fmt(exp.netDeltaPctOfAsset,1)}%</b>）</span>`:''}
       <span>避險市值 <b class="num">${fmt(exp.hedgeMarketValue,0)}</b> 元（不計入多頭分母）</span>
       <span>可用現金 <b class="num">${fmt(exp.cashValue,0)}</b> 元（${fmt(exp.totalAsset?exp.cashValue/exp.totalAsset*100:0,1)}%）</span>
-      <span>未實現損益 <b class="num ${dirClass(exp.totalPnl)}">${exp.totalPnl!=null?`${signed(exp.totalPnl,0)} 元（${signed(exp.totalPnlPct,2)}%）`:'—'}</b></span>
+      <span>未實現損益${useNetFee?'(淨額)':''} <b class="num ${dirClass(dispTotalPnl)}">${dispTotalPnl!=null?`${signed(dispTotalPnl,0)} 元（${signed(dispTotalPnlPct,2)}%）`:'—'}</b></span>
       ${exp.penetrationCoveragePct!=null?`<span>穿透覆蓋率 <b class="num">${fmt(exp.penetrationCoveragePct,1)}%</b>${exp.unclassifiedExposureValue>0?`（未分類 ${fmt(exp.unclassifiedExposurePct,1)}%）`:''}</span>`:''}
       <span class="pill">${pct<target[0]?'低於目標水位':pct>target[1]?'高於目標水位':'符合目標水位'}</span>
     </div>
     <div class="toolbar">
       <button class="btn primary" data-portfolio-action="add">＋ 新增持股</button>
       <button class="btn" data-portfolio-action="cash">設定可用現金</button>
+      <button class="btn ${useNetFee?'primary':''}" data-portfolio-action="toggle-fee" aria-pressed="${useNetFee}" title="扣除台股買賣手續費（0.1425%×折數）與賣出證交稅（ETF 0.1% / 個股 0.3%），對齊券商 APP 帳面損益">${useNetFee?`✓ 已扣稅費（${fmt(feeDisc*10,1)}折）`:'扣除券商稅費'}</button>
+      ${useNetFee?`<button class="btn" data-portfolio-action="fee-disc">手續費折數</button>`:''}
       <button class="btn" data-portfolio-action="export">匯出 JSON</button>
       <button class="btn" data-portfolio-action="import">匯入 JSON</button>
       <button class="btn" data-portfolio-action="clear">清空持股</button>
       <input id="portfolio-file" type="file" accept="application/json" hidden>
     </div>
-    <div class="tscroll"><table class="tbl"><thead><tr><th>代號 中文名稱</th><th>股數</th><th>成本價</th><th>現價</th><th>市值</th><th>未實現損益</th><th>性質 / 保本線</th><th>操作</th></tr></thead>
-    <tbody>${exp.rows.map(h=>`<tr><td><b>${esc(h.code)}</b> ${esc(h.dispName)}</td><td class="num">${fmt(h.shares,0)}</td>
-      <td class="num">${h.cost!=null?fmt(h.cost,2):'—'}</td><td class="num">${fmt(h.price,2)}</td><td class="num">${fmt(h.value,0)}</td>
+    <div class="tscroll"><table class="tbl"><thead><tr><th>代號 中文名稱</th><th>股數</th><th>成本價</th><th>現價</th><th>${useNetFee?'淨現值':'市值'}</th><th>未實現損益${useNetFee?'（含稅費）':''}</th><th>性質 / 保本線</th><th>操作</th></tr></thead>
+    <tbody>${dispRows.map(h=>`<tr><td><b>${esc(h.code)}</b> ${esc(h.dispName)}</td><td class="num">${fmt(h.shares,0)}</td>
+      <td class="num">${h.cost!=null?fmt(h.cost,2):'—'}</td><td class="num">${fmt(h.price,2)}</td><td class="num">${fmt(h.val,0)}</td>
       <td class="num ${dirClass(h.pnl)}">${h.pnl!=null?`${signed(h.pnl,0)}（${signed(h.pnlPct,2)}%）`:'—'}</td>
       <td>${h.hedge?'<span class="pill" style="background:rgba(245,179,1,.25)">避險單</span>':'多頭'}${h.breakeven!=null?` · 保本 ${fmt(h.breakeven,2)}（${h.price!=null?(h.price>=h.breakeven?'高於保本線':'跌破保本線'):'—'}）`:''}</td>
       <td><button class="btn" data-portfolio-action="edit" data-index="${h.i}">編輯</button> <button class="btn" data-portfolio-action="delete" data-index="${h.i}">刪除</button></td></tr>`).join('')||'<tr><td colspan="8" class="dim">尚無持股（資料僅存本機瀏覽器）</td></tr>'}</tbody></table></div>
@@ -3758,6 +3792,8 @@ function init(){
         savePortfolio();renderPortfolio();
       }else if(action==='delete'){portfolio.holdings.splice(index,1);savePortfolio();renderPortfolio();}
       else if(action==='cash'){const cash=prompt('輸入可用彈性現金（元）',portfolio.cash??'');if(cash!=null){portfolio.cash=num(cash);savePortfolio();renderPortfolio();}}
+      else if(action==='toggle-fee'){portfolio.netFeeTax=!portfolio.netFeeTax;if(!portfolio.feeDiscount)portfolio.feeDiscount=0.28;savePortfolio();renderPortfolio();}
+      else if(action==='fee-disc'){const d=prompt('輸入券商手續費折數（例如國泰 2.8 折輸入 2.8；不打折輸入 10）',String(Math.round((portfolio.feeDiscount??0.28)*100)/10));if(d!=null){const v=num(d);if(v!=null&&v>0&&v<=10){portfolio.feeDiscount=v/10;savePortfolio();renderPortfolio();}}}
       else if(action==='clear'&&confirm('確定清空所有持股與現金紀錄？')){portfolio={holdings:[],cash:null,targetExposurePct:[75,85]};savePortfolio();renderPortfolio();}
       else if(action==='export'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(portfolio,null,2)],{type:'application/json'}));a.download='portfolio.json';a.click();URL.revokeObjectURL(a.href);}
       else if(action==='import')$('#portfolio-file').click();

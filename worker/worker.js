@@ -838,8 +838,25 @@ async function handleDailyBars(code, tv) {
 
 async function handleEtfNav() {
   const fetchedAt = new Date().toISOString();
-  const res = await fetchWithTimeout('https://mis.twse.com.tw/stock/data/all_etf.txt', {}, 8000, { retries: 1 });
-  const data = await res.json();
+  let data;
+  try {
+    const res = await fetchWithTimeout('https://mis.twse.com.tw/stock/data/all_etf.txt', {}, 8000, { retries: 1 });
+    data = await res.json();
+  } catch (err) {
+    return {
+      ok: false,
+      source: '證交所 MIS 即時預估淨值',
+      fallbackSource: null,
+      sourceTier: 'unavailable',
+      status: 'unavailable',
+      marketTimeZone: 'Asia/Taipei',
+      marketTimestamp: null,
+      dataDate: null,
+      fetchedAt,
+      error: err?.message || 'ETF 預估淨值連線失敗',
+      map: {},
+    };
+  }
   const map = {};
   let latestMs = null;
   let latestDate = null;
@@ -2348,22 +2365,23 @@ function createWorkerApp() {
       '你是台股與美股科技股研究員。請從「對台股加權指數、半導體與科技股影響」的角度，判斷下列快訊的情緒方向與簡短原因。',
       '規則：',
       '1. s 僅能為 "bullish"（利多）、"bearish"（利空）或 "neutral"（中性）。',
-      '2. r 為繁體中文簡短原因（最多 6 字，如「降息預期」「殖利率飆升」「AI 擴產」「地緣資安」「外交禮節」）。',
-      '3. 注意否定與金融反向因果：如「放棄降息」「殖利率飆升」「油價暴漲」為 bearish；「通膨降溫」「停火」為 bullish；純外交祝賀或無明確市場影響為 neutral。',
-      '4. 僅輸出純 JSON 陣列，禁止任何其他說明文字：[{"i":0,"s":"bullish","r":"降息預期"}]',
+      '2. r 為繁體中文簡短原因（最多 6 字，如「降息預期」「殖利率飆升」「AI 擴產」「地緣資安」「外交禮節」），禁止輸出英文。',
+      '3. 每個編號 i 必須獨立判斷，嚴禁把其他則的原因複製到不同新聞；如「輝達 AI 晶片需求超預期」「通膨降溫」「停火」為 bullish；「放棄降息」「殖利率飆升」「油價暴漲」為 bearish；純外交祝賀或無明確市場影響為 neutral。',
+      '4. 僅輸出純 JSON 陣列，禁止任何其他說明文字：[{"i":0,"s":"bullish","r":"AI 擴產"}]',
       '快訊清單：',
       lines,
     ].join('\n');
-    const models = ['@cf/meta/llama-3.1-8b-instruct-fast', '@cf/meta/llama-3.2-3b-instruct'];
+    const models = ['@cf/meta/llama-3.1-8b-instruct-fp8', '@cf/meta/llama-3.1-8b-instruct'];
     let lastErr = null;
+    let threwErr = false;
     for (const model of models) {
       try {
         const resp = await env.AI.run(model, {
           messages: [
-            { role: 'system', content: 'You output strict JSON arrays only. No markdown, no commentary.' },
+            { role: 'system', content: 'You output strict JSON arrays only. Evaluate each item i independently. Reason r must be Traditional Chinese (<=6 chars). No markdown, no commentary.' },
             { role: 'user', content: prompt },
           ],
-          max_tokens: 512,
+          max_tokens: 768,
           temperature: 0.1,
         });
         const candidate = resp?.response ?? resp?.result?.response ?? resp?.choices?.[0]?.message?.content ?? resp;
@@ -2375,17 +2393,18 @@ function createWorkerApp() {
         } else {
           const rawText = typeof candidate === 'string' ? candidate : JSON.stringify(candidate || '');
           const m = rawText.match(/\[[\s\S]*\]/);
-          if (!m) throw new Error('Workers AI 未回傳 JSON 陣列');
+          if (!m) { lastErr = 'Workers AI 未回傳 JSON 陣列'; continue; }
           arr = JSON.parse(m[0]);
         }
-        if (!Array.isArray(arr)) throw new Error('Workers AI JSON 格式錯誤');
+        if (!Array.isArray(arr)) { lastErr = 'Workers AI JSON 格式錯誤'; continue; }
         let parsed = 0;
         for (const row of arr) {
           const idx = Number(row?.i);
           if (!Number.isInteger(idx) || idx < 0 || idx >= pending.length) continue;
           const s = String(row?.s || '').toLowerCase();
           if (s !== 'bullish' && s !== 'bearish' && s !== 'neutral') continue;
-          const r = String(row?.r || '').replace(/[\r\n]/g, '').trim().slice(0, 10) || (s === 'neutral' ? '一般快訊' : 'AI 語意');
+          const rawR = String(row?.r || '').replace(/[\r\n]/g, '').trim().slice(0, 10);
+          const r = /[\u4e00-\u9fff]/.test(rawR) ? rawR : (s === 'neutral' ? '一般快訊' : 'AI 語意');
           const key = pending[idx].key;
           const val = { sentiment: s, reason: r, by: 'ai' };
           results[key] = val;
@@ -2411,10 +2430,11 @@ function createWorkerApp() {
         }
         lastErr = 'Workers AI 解析筆數為 0';
       } catch (err) {
+        threwErr = true;
         lastErr = err?.message || 'Workers AI 執行失敗';
       }
     }
-    sentimentCooldownUntil = Date.now() + 300_000;
+    if (threwErr) sentimentCooldownUntil = Date.now() + 300_000;
     return {
       ok: false,
       status: 'error',
