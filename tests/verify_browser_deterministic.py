@@ -332,12 +332,14 @@ def verify_mode(mode: str, out_dir: Path, tmp_dir: Path) -> None:
                 assert "43,755" not in body_text and "11.15" not in body_text
                 assert "登入" not in body_text and "註冊" not in body_text
 
-            # Check V2 A-logistic Scenario Status, V1 Historical Reference, and 100% Prob Sum
+            # Check slim front V2 summary, dynamic plain-Chinese reasoning, 100% Prob Sum, and full disclosure inside <details>
             scen_txt = page.locator("#scenario").inner_text()
-            assert "V2 Opus 5.5 A-logistic" in scen_txt and "60.52%" in scen_txt and "70.6%" in scen_txt, f"Missing V2 status: {scen_txt[:450]}"
-            assert "歷史 Walk-Forward 回測結果，尚未完成正式模型驗證。" in scen_txt
-            assert "74.56%" in scen_txt and "48.78%" in scen_txt and "41 筆" in scen_txt, f"Missing V1 historical comparison: {scen_txt}"
-            assert "有效特徵" in scen_txt
+            assert "V2 A-logistic" in scen_txt and "60.52%" in scen_txt and "特徵" in scen_txt and "尚未正式驗證" in scen_txt, f"Missing slim V2 summary: {scen_txt[:450]}"
+            assert "±0.5%" in scen_txt, f"Missing ±0.5% point band: {scen_txt[:450]}"
+            narr_txt = page.locator("#scenario .scen-narr").inner_text().strip()
+            assert len(narr_txt) >= 12, f"Missing scenario plain-Chinese narrative: {narr_txt}"
+            factor_cnt = page.locator("#scenario .scen-factor").count()
+            assert factor_cnt >= 1, f"Expected at least 1 dynamic factor card, got {factor_cnt}"
             probs_sum = page.evaluate("""() => {
               const txt = document.querySelector('#scenario .legend')?.innerText || '';
               const nums = [...txt.matchAll(/(\\d+(?:\\.\\d+)?)%/g)].map(m => Number(m[1]));
@@ -347,8 +349,11 @@ def verify_mode(mode: str, out_dir: Path, tmp_dir: Path) -> None:
             page.click("#scenario details summary")
             time.sleep(0.2)
             scen_det = page.locator("#scenario details").inner_text()
-            assert "V2 Opus 5.5 A-logistic" in scen_det and "P3-B Candidate 18F" in scen_det and "P3-B Candidate 12F" in scen_det and "Expanding Base-Rate" in scen_det
-            assert "維持未驗證" in page.locator("#scenario").inner_text()
+            assert "V2 Opus 5.5 A-logistic" in scen_det and "70.6%" in scen_det, f"Missing V2 details: {scen_det[:450]}"
+            assert "歷史 Walk-Forward 回測結果，尚未完成正式模型驗證。" in scen_det
+            assert "74.56%" in scen_det and "48.78%" in scen_det and "41 筆" in scen_det, f"Missing V1 historical comparison: {scen_det[:500]}"
+            assert "P3-B Candidate 18F" in scen_det and "P3-B Candidate 12F" in scen_det and "Expanding Base-Rate" in scen_det
+            assert "維持未驗證" in scen_det
             page.click("#scenario details summary")
 
             # Check TPEX close-only intraday K-line rendering (must NOT fabricate OHLC)

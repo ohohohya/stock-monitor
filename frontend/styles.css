@@ -46,6 +46,22 @@ select,input[type="search"],input[type="text"],input[type="url"]{border:1px soli
 .scen{margin-top:10px}
 .scenbar{display:flex;height:30px;border-radius:9px;overflow:hidden;font-size:13px;font-weight:800;color:#fff}
 .scenbar div{display:flex;align-items:center;justify-content:center;min-width:0;white-space:nowrap;overflow:hidden}
+@media(max-width:560px){.scenbar .scen-lbl{display:none}}
+.scen-reason-box{margin-top:9px;padding:10px;border-radius:10px;background:var(--surface-alt);border:1px solid var(--border)}
+.scen-sig-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.scen-dir-line{margin-top:6px;line-height:1.5;color:var(--text)}
+.scen-narr{margin-top:8px;padding:7px 10px;border-radius:8px;background:var(--surface);border-left:3px solid #38bdf8;font-size:12px;line-height:1.6;color:var(--text)}
+.scen-reason-head{margin-top:9px;margin-bottom:5px;font-size:11.5px;color:var(--dim);font-weight:700}
+.scen-factor-list{display:flex;flex-direction:column;gap:6px}
+.scen-factor{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 9px}
+.scen-factor-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px}
+.scen-factor-left{display:flex;align-items:center;gap:6px;min-width:0}
+.scen-pill-up,.scen-pill-dn{flex:0 0 auto;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:5px;color:#fff}
+.scen-pill-up{background:var(--up)}
+.scen-pill-dn{background:var(--down)}
+.scen-factor-desc{margin-top:3px;font-size:11px;line-height:1.45;color:var(--dim)}
+.scen-vol-note{margin-top:7px;font-size:11px;line-height:1.45;color:var(--dim)}
+.scen-model-slim{margin-top:8px;padding:6px 10px;border-radius:7px;background:rgba(56,189,248,.07);border-left:3px solid rgba(56,189,248,.65);font-size:11.5px;line-height:1.55;color:var(--text)}
 .grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
 @media(min-width:640px){.grid{grid-template-columns:repeat(var(--grid-cols-sm,2),minmax(0,1fr))}}
 @media(min-width:1200px){.grid{grid-template-columns:repeat(var(--grid-cols,4),minmax(0,1fr))}}

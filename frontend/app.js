@@ -751,6 +751,59 @@ function syncScenarioLocks(today,pred,ses){
   if(CFG.enableScenarioLock&&lockEval.changed)saveScenarioLocks(lockEval.locks);
   return lockEval;
 }
+const FACTOR_REASON_META={
+  txNight:{label:'台指期夜盤',up:'夜盤走強，反映開盤偏多預期，推升上漲機率。',down:'夜盤走弱，反映開盤偏空壓力，提高回測風險。'},
+  txSpreadSpot:{label:'夜盤對現貨價差',up:'夜盤相對現貨正價差，期貨領先反映樂觀預期。',down:'夜盤相對現貨逆價差，短線追價動能偏弱。'},
+  cdfNight:{label:'台積電期貨夜盤',up:'權王期貨同步轉強，對加權指數具撐盤帶動效果。',down:'權王期貨走弱，權值股易拖累指數表現。'},
+  soxRet:{label:'費城半導體',up:'美股費半走強，有利台灣半導體與電子權值情緒。',down:'美股費半拉回，電子權值開盤承壓。'},
+  adrGap:{label:'台積電 ADR 溢價',up:'ADR 換算溢價偏高，對現股開盤具向上牽引。',down:'ADR 換算溢價偏低／折價，現股追價力道減弱。'},
+  vixRet:{label:'VIX 漲跌',up:'恐慌指數回落，市場避險情緒降溫，有利多方。',down:'恐慌指數升溫，避險情緒提高，壓抑風險資產。'},
+  vixLevel:{label:'VIX 水準',up:'恐慌指標水位溫和，市場波動風險相對可控。',down:'恐慌指標水位偏高，震盪與回測壓力較大。'},
+  dxyRet:{label:'美元指數 DXY',up:'美元走弱，資金較有利回流新興市場與台股。',down:'美元轉強，易對亞幣與外資資金動能造成壓力。'},
+  fxRet:{label:'美元兌台幣',up:'台幣相對強勢／升值，有利外資匯入與權值買盤。',down:'台幣走貶，短線不利外資資金留存。'},
+  oilRet:{label:'WTI 原油',up:'油價走強（歷史樣本與風險偏好正相關），略為推升。',down:'油價轉弱（歷史樣本與風險偏好正相關），略為壓抑。'},
+  oiNet:{label:'外資期貨未平倉',up:'外資淨空單水位偏低或偏多，籌碼壓力減輕。',down:'外資期貨淨空單水位偏高，易壓抑指數上攻續航力。'},
+  oiChange:{label:'外資未平倉增減',up:'外資空單回補／多單加碼，短線籌碼面轉佳。',down:'外資增持空單／減碼多單，短線籌碼面偏空。'},
+  instTotal:{label:'三大法人買賣超',up:'三大法人現貨同步偏多，提供指數籌碼支撐。',down:'三大法人現貨偏賣超，籌碼賣壓牽制漲勢。'},
+  tnxBp:{label:'美債10年殖利率',up:'美債殖利率回落，減輕科技與高估值股折現壓力。',down:'美債殖利率走升，壓抑科技股與風險偏好。'},
+  bias20:{label:'加權 MA20 乖離',up:'站穩月線之上且乖離正向，維持多方趨勢延續加分。',down:'跌破月線或負乖離偏大，短線結構仍偏保守。'},
+  ret5:{label:'加權近 5 日漲跌',up:'近 5 日漲幅不大或偏弱，模型計入短線均值回歸支撐。',down:'近 5 日漲幅已大，模型依均值回歸壓抑隔日續漲預期。'},
+  volRatioPrev:{label:'昨日量比',up:'前日量能放大，有利多方換手與動能延續。',down:'前日量能偏縮，市場觀望氣氛較濃、推力不足。'},
+  realVol20:{label:'近 20 日波動',up:'近期波動率環境對預期報酬具正向統計貢獻。',down:'近期波動率環境略壓抑預期報酬。'},
+};
+function explainFactorReason(key,val,eff){
+  const m=FACTOR_REASON_META[key];
+  const feat=FEATURES.find(([fk])=>fk===key);
+  const label=m?.label||feat?.[1]||key;
+  const unit=feat?.[2]||'';
+  const dir=eff>=0?'up':'down';
+  const valStr=val==null?'暫缺':`${val>0&&/漲跌|價差|增減|買賣超|變化|乖離/.test(feat?.[1]||'')?'+':''}${fmt(val,Math.abs(val)<10?2:1)}${unit==='%'?'%':(unit?' '+unit:'')}`;
+  return {key,label,valStr,dir,reason:m?m[dir]:(dir==='up'?'推升隔日期望報酬。':'壓抑隔日期望報酬。'),effect:eff};
+}
+function buildScenarioNarrative(pred,sig,rangePct,topUp,topDn,volRatio,bandPts){
+  const upNames=topUp.slice(0,2).map(x=>`<b>${esc(x.label)}</b>`).join('與');
+  const dnNames=topDn.slice(0,2).map(x=>`<b>${esc(x.label)}</b>`).join('與');
+  const bandNote=bandPts!=null?`，收盤盤整區間約 ±${fmt(bandPts,0)} 點`:'';
+  if(sig.upPct>=sig.downPct+10){
+    const lead=upNames?`目前主要由${upNames}帶動偏多（收漲 <b>${sig.upPct}%</b>）`:`目前模型評估收漲機率達 <b>${sig.upPct}%</b>`;
+    const drag=dnNames?`，但${dnNames}形成上檔壓抑`:'';
+    let tail='。';
+    if(sig.phPct!=null&&sig.phPct<70){
+      tail=`；加上預估補量達標率僅 <b>${sig.phPct}%</b>，約${sig.phPct<55?'半數以上':'部分'}上漲機率被歸入「區間震盪（${rangePct}%）」${bandNote}。`;
+    }else if(sig.phPct!=null){
+      tail=`；且預估補量達標率達 <b>${sig.phPct}%</b>，量能條件相對充裕${bandNote}。`;
+    }
+    return lead+drag+tail;
+  }
+  if(sig.downPct>=sig.upPct+10){
+    const lead=dnNames?`目前主要由${dnNames}形成壓力（收跌 <b>${sig.downPct}%</b>）`:`目前模型評估收跌機率達 <b>${sig.downPct}%</b>`;
+    const sup=upNames?`，僅${upNames}提供部分緩衝`:'';
+    return `${lead}${sup}，短線須留意下方支撐與回測風險${bandNote}。`;
+  }
+  const clash=(upNames&&dnNames)?`${upNames}偏多與${dnNames}偏空力道拉鋸`:'多空因子方向分歧';
+  const volTail=sig.phPct!=null&&sig.phPct<60?`，且補量達標率僅 <b>${sig.phPct}%</b>`:'';
+  return `目前${clash}（收漲 ${sig.upPct}% vs 收跌 ${sig.downPct}%）${volTail}，以區間震盪為主（${rangePct}%）${bandNote}。`;
+}
 function renderScenario(){
   const ses=sessionInfo();
   const values=scenarioFactors(ses);
@@ -762,7 +815,6 @@ function renderScenario(){
   const locks=lockState.locks;
   const todayLock=lockState.todayLock;
   const [pull,range,adv]=pred.probs.map(p=>Math.round(p*1000)/10);
-  const maxProbPct=Math.max(pull,range,adv);
   const phase=ses.twOpen||ses.futDay?'今日收盤':'下一個交易日';
   const targetLabel=lockState.targetDate?`目標 ${lockState.targetDate}`:'交易日狀態待確認';
   const conf=pred.completeness>=0.85?'中（上限）':pred.completeness>=0.6?'中低':'低';
@@ -778,46 +830,73 @@ function renderScenario(){
   const adrMeta=values.__meta?.adrGap;
   const oc=P3B_VALIDATION_REF.overconfidence;
   const sig=FC.summarizeScenarioSignal(pred,values);
+  const isSessionClosed=Boolean(ses.calendarStatus==='confirmed'&&ses.isTradingDay===true&&ses.mins>=815);
+  const completedTaiexBars=(state.cards['TAIEX']?.bars||[]).filter(b=>Array.isArray(b)&&b[0]&&b[4]!=null&&(isSessionClosed?b[0]<=ses.today:b[0]<ses.today)).sort((a,b)=>a[0].localeCompare(b[0]));
+  const refCloseForBand=completedTaiexBars.length?completedTaiexBars.at(-1)[4]:(state.cards['TAIEX']?.prevClose??state.cards['TAIEX']?.price??null);
+  const bandPts=refCloseForBand!=null&&Number.isFinite(Number(refCloseForBand))?Math.round(Number(refCloseForBand)*0.005):null;
+  const activeContribs=pred.contributions
+    .filter(c=>c&&c.value!=null&&c.effect!=null&&Math.abs(c.effect)>=0.01)
+    .map(c=>explainFactorReason(c.key,c.value,c.effect))
+    .sort((a,b)=>Math.abs(b.effect)-Math.abs(a.effect));
+  const topFactors=activeContribs.slice(0,3);
+  const topUp=activeContribs.filter(c=>c.effect>0);
+  const topDn=activeContribs.filter(c=>c.effect<0);
+  const narrativeHtml=buildScenarioNarrative(pred,sig,range,topUp,topDn,values.volRatioPrev,bandPts);
+  const volNoteParts=[];
+  if(values.volRatioPrev!=null&&Number.isFinite(Number(values.volRatioPrev)))volNoteParts.push(`昨日量比 ${fmt(values.volRatioPrev,2)} 倍`);
+  if(pred.sigma!=null&&Number.isFinite(Number(pred.sigma)))volNoteParts.push(`波動 σ=${fmt(pred.sigma,1)}%`);
+  if(eventToday)volNoteParts.push('今日事件額外收縮');
   $('#scenario').innerHTML=`
-    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 8px">
       <h3 style="margin:0;font-size:15px">大盤${phase}情境機率 <span class="tiny dim">（${targetLabel}）</span></h3>
       <span class="tiny dim">${CFG.enableScenarioLock
         ?(todayLock?`已鎖定開盤前正式預測（${todayLock.lockedAt}：上攻 ${todayLock.probs[2]}% / 震盪 ${todayLock.probs[1]}% / 回測 ${todayLock.probs[0]}%）`:`即時推估 ${state.scenario.at}（正式鎖定窗口：官方交易日 08:30–08:59）`)
-        :`即時推估 ${state.scenario.at}・公開版無伺服器鎖定/核對紀錄，非原版 08:35 鎖定值`}</span>
+        :`即時推估 ${state.scenario.at}・公開版非私人版 08:30–08:59 鎖定值`}</span>
     </div>
     <div class="scenbar" role="img" aria-label="情境機率：補量上攻 ${adv}%、區間震盪 ${range}%、弱勢回測 ${pull}%">
-      <div data-scen="adv" style="background:var(--up);width:${adv}%">${adv>=14?`補量上攻 ${adv}%`:adv>=7?`${adv}%`:''}</div>
-      <div data-scen="range" style="background:#e8a100;width:${range}%">${range>=14?`區間震盪 ${range}%`:range>=7?`${range}%`:''}</div>
-      <div data-scen="pull" style="background:var(--down);width:${pull}%">${pull>=14?`弱勢回測 ${pull}%`:pull>=7?`${pull}%`:''}</div>
+      <div data-scen="adv" style="background:var(--up);width:${adv}%">${adv>=7?`${adv>=16?'<span class="scen-lbl">補量上攻 </span>':''}${adv}%`:''}</div>
+      <div data-scen="range" style="background:#e8a100;width:${range}%">${range>=7?`${range>=16?'<span class="scen-lbl">區間震盪 </span>':''}${range}%`:''}</div>
+      <div data-scen="pull" style="background:var(--down);width:${pull}%">${pull>=7?`${pull>=16?'<span class="scen-lbl">弱勢回測 </span>':''}${pull}%`:''}</div>
     </div>
     <div class="legend" style="font-size:13px;color:var(--text);font-weight:700">
       <span><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--up)"></i> 補量上攻 ${adv}%</span>
       <span><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#e8a100"></i> 區間震盪 ${range}%</span>
       <span><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--down)"></i> 弱勢回測 ${pull}%</span>
     </div>
-    <div id="scen-dir-summary" class="small" style="margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:7px 10px;border-radius:8px;background:var(--surface-alt);border:1px solid var(--border)">
-      <span class="tag ${sig.tone}">訊號：${esc(sig.label)}</span>
-      <span>純方向推估：<b class="num ${dirClass(1)}">收漲(≥+0.5%) ${sig.upPct}%</b>・<span class="dim">盤整 ${sig.flatPct}%</span>・<b class="num ${dirClass(-1)}">收跌(≤-0.5%) ${sig.downPct}%</b>${sig.phPct!=null?` <span class="tiny dim">（其中上漲補量達標率 ${sig.phPct}%）</span>`:''}</span>
+    <div id="scen-dir-summary" class="scen-reason-box small">
+      <div class="scen-sig-top">
+        <span class="tag ${sig.tone}">訊號：${esc(sig.label)}</span>
+        ${bandPts!=null?`<span class="tiny dim num">盤整 ±0.5% ≈ ±${fmt(bandPts,0)} 點</span>`:''}
+      </div>
+      <div class="scen-dir-line">純方向：<b class="num ${dirClass(1)}">收漲 ${sig.upPct}%</b>・<span class="dim">盤整 ${sig.flatPct}%</span>・<b class="num ${dirClass(-1)}">收跌 ${sig.downPct}%</b>${sig.phPct!=null?` <span class="tiny dim">（補量率 ${sig.phPct}%）</span>`:''}</div>
+      <div class="scen-narr">${narrativeHtml}</div>
+      ${topFactors.length?`<div class="scen-reason-head">主要推估依據（前 ${topFactors.length} 大影響因子）</div>
+      <div class="scen-factor-list">${topFactors.map(f=>`<div class="scen-factor">
+        <div class="scen-factor-top">
+          <span class="scen-factor-left"><span class="${f.dir==='up'?'scen-pill-up':'scen-pill-dn'}">${f.dir==='up'?'推升':'壓抑'}</span><b>${esc(f.label)} <span class="num">${esc(f.valStr)}</span></b></span>
+          <span class="num ${dirClass(f.effect)}" style="font-weight:700">${signed(f.effect,2)}%</span>
+        </div>
+        <div class="scen-factor-desc">${esc(f.reason)}</div>
+      </div>`).join('')}</div>`:'<div class="tiny dim" style="margin-top:6px">暫無足夠有效因子可顯示細部影響說明。</div>'}
+      <div class="scen-vol-note">${volNoteParts.length?`量能／波動：${volNoteParts.join('・')}・`:''}依即時因子自動產生，非人工撰寫・非投資建議。</div>
     </div>
-    <div class="small" style="margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid rgba(56,189,248,.42);background:rgba(56,189,248,.08);line-height:1.65">
-      <div><strong>模型主引擎：V2 Opus 5.5 A-logistic（version ${MODEL_V2.version}）｜狀態：${P3B_VALIDATION_REF.statusLabel}</strong></div>
-      <div>${esc(P3B_VALIDATION_REF.v2Highlight)}</div>
-      <div class="tiny dim">${P3B_VALIDATION_REF.statusText}回測區間：Walk-Forward ${P3B_VALIDATION_REF.wfPeriod}、Holdout ${P3B_VALIDATION_REF.holdoutPeriod}｜資料截止：${P3B_VALIDATION_REF.dataCutoff}｜最後驗證：${P3B_VALIDATION_REF.verifiedAt}</div>
-      <div class="tiny" style="color:#f5b301">舊版 V1 對照提醒：${oc.period} ${oc.bin} 區間舊版曾出現過度自信（平均 ${oc.meanPredPct}% vs 實際 ${oc.observedHitPct}%，${oc.count} 筆），V2 已大幅改善至 70.6%；惟高波動 80%–90% 區間（71.9%）與實盤每日追蹤仍建議搭配技術面判讀。</div>
+    <div class="scen-model-slim">
+      <div><b>V2 A-logistic</b>・2026 盲測 <b>60.52%</b>・特徵 <b>${pred.presentCount}/${pred.totalCount}</b>${missingNames.length?` <span style="color:var(--status-warn)">(缺 ${missingNames.length})</span>`:''}・尚未正式驗證</div>
+      ${lv?`<div class="dim">支撐 ${lv.supports.map(([n,v])=>`${n} ${fmt(v,0)}`).join(' / ')||'—'}・壓力 ${lv.resistances.map(([n,v])=>`${n} ${fmt(v,0)}`).join(' / ')||'—'}</div>`:''}
     </div>
     ${CFG.enableScenarioLock?`<div class="toolbar" style="margin-top:8px">
       <button class="btn" id="lock-scen-btn">${todayLock?'今日已鎖定':(inLockWin?'鎖定今日 08:35 正式預測':'非鎖定窗口（休市/非08:30–08:59）')}</button>
       <button class="btn" id="export-scen-btn">匯出鎖定紀錄 JSON</button>
       <span class="tiny dim">${inLockWin?`目前在官方交易日 08:30–08:59 鎖定窗口內（目標 ${lockState.targetDate}）`:esc(lockState.lockBlockedReason||'非 08:30–08:59 鎖定窗口')}・已核對 ${verified.length} 日${verified.length?`（命中 ${fmt(hits/verified.length*100,1)}%、Brier ${fmt(brier,3)}）`:''}</span>
     </div>`:''}
-    <div class="small dim" style="margin-top:6px;line-height:1.7">
-      推論主模型：V2 Opus 5.5 A-logistic（Head 1 異質波動連續報酬＋Head 2 全樣本借力量能確認，訓練 ${MODEL_V2.trainStart}～${MODEL_V2.trainEnd}，n=${MODEL_V2.sampleN}，可由 <code>scripts/model_backtest.py</code> 100% 重現；<span style="color:#f5b301">${P3B_VALIDATION_REF.v1ClaimedOosNote}</span>）。
-      預估期望報酬：<strong>${pred.mu!=null?signed(pred.mu,2)+'%':'—'}</strong>（條件波動 σ=${pred.sigma!=null?fmt(pred.sigma,2)+'%':'—'}・上漲補量率=${pred.ph!=null?Math.round(pred.ph*100)+'%':'—'}）。
-      目標與範圍：${P3B_VALIDATION_REF.horizon}；有效特徵 <strong>${pred.presentCount}/${pred.totalCount}</strong>（因子權重完整度 ${Math.round(pred.completeness*100)}%・信心 ${conf}${eventToday?'・今日事件額外收縮':''}）${missingNames.length?`；缺失特徵：${esc(missingNames.join('、'))}`:'；目前無缺失特徵'}。
-      弱勢回測=收盤跌 ≥0.5%；補量上攻=漲 ≥0.5% 且量 ≥ 前20日均量 0.9 倍；其餘震盪。推估・非投資建議。
-      ${lv?`<br>關鍵點位：支撐 ${lv.supports.map(([n,v])=>`${n} ${fmt(v,0)}`).join('、')||'—'}；壓力 ${lv.resistances.map(([n,v])=>`${n} ${fmt(v,0)}`).join('、')||'—'}`:''}
-    </div>
-    <details><summary>模型驗證對照與計算依據（V2 與歷史模型回測比較＋18 因子目前值${CFG.enableScenarioLock?'・每日鎖定核對紀錄':''}）</summary>
+    <details style="margin-top:8px"><summary>模型驗證對照與 18 因子明細（含 V1 過度自信提醒${CFG.enableScenarioLock?'・每日鎖定紀錄':''}）</summary>
+      <div class="small" style="margin:8px 0;padding:8px 10px;border-radius:8px;border:1px solid rgba(56,189,248,.35);background:rgba(56,189,248,.07);line-height:1.65">
+        <div><strong>模型主引擎：V2 Opus 5.5 A-logistic（version ${MODEL_V2.version}）｜狀態：${P3B_VALIDATION_REF.statusLabel}</strong></div>
+        <div>${esc(P3B_VALIDATION_REF.v2Highlight)}</div>
+        <div class="tiny dim">${P3B_VALIDATION_REF.statusText}回測區間：Walk-Forward ${P3B_VALIDATION_REF.wfPeriod}、Holdout ${P3B_VALIDATION_REF.holdoutPeriod}｜資料截止：${P3B_VALIDATION_REF.dataCutoff}｜最後驗證：${P3B_VALIDATION_REF.verifiedAt}</div>
+        <div class="tiny" style="color:var(--status-warn)">舊版 V1 對照提醒：${oc.period} ${oc.bin} 區間舊版曾出現過度自信（平均 ${oc.meanPredPct}% vs 實際 ${oc.observedHitPct}%，${oc.count} 筆），V2 已大幅改善至 70.6%；惟高波動 80%–90% 區間（71.9%）與實盤每日追蹤仍建議搭配技術面判讀。</div>
+        <div class="tiny dim" style="margin-top:4px">訓練 ${MODEL_V2.trainStart}～${MODEL_V2.trainEnd}（n=${MODEL_V2.sampleN}，可由 <code>scripts/model_backtest.py</code> 100% 重現；${P3B_VALIDATION_REF.v1ClaimedOosNote}）。預估期望報酬：<strong>${pred.mu!=null?signed(pred.mu,2)+'%':'—'}</strong>（條件波動 σ=${pred.sigma!=null?fmt(pred.sigma,2)+'%':'—'}・上漲補量率=${pred.ph!=null?Math.round(pred.ph*100)+'%':'—'}）。目標與範圍：${P3B_VALIDATION_REF.horizon}；有效特徵 <strong>${pred.presentCount}/${pred.totalCount}</strong>（完整度 ${Math.round(pred.completeness*100)}%・信心 ${conf}）${missingNames.length?`；缺失特徵：${esc(missingNames.join('、'))}`:'；目前無缺失特徵'}。定義：弱勢回測＝收盤跌 ≥0.5%；補量上攻＝漲 ≥0.5% 且量 ≥ 前 20 日均量 0.9 倍；其餘震盪。</div>
+      </div>
       <h4>P3-B / V2 模型驗證比較（Strictly Separated；Brier 值域 [0,2] 越低越佳；V2 已正式啟用）</h4>
       <div class="tscroll"><table class="tbl"><thead><tr><th>模型組別</th><th>定位與限制</th><th>WF 2022–2025 (N=970)<br>Acc / BalAcc / Brier / LogLoss</th><th>Final Holdout 2026 (N=233)<br>Acc / BalAcc / Brier / LogLoss</th></tr></thead>
       <tbody>${P3B_VALIDATION_REF.models.map(m=>`<tr><td>${esc(m.name)}</td><td class="tiny">${esc(m.role)}</td>

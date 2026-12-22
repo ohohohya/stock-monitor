@@ -213,6 +213,7 @@ def test_refresh_snap_metadata_partial_failure_and_no_old_overwrite():
     }
     cal_ok = {"source": "TWSE 官方休市行事曆", "status": "success", "coveredYears": [2025, 2026, 2027], "holidays": {}, "lastSuccessfulFetch": "2026-12-18T10:00:00+08:00"}
     with (
+        mock.patch.object(build, "expected_spot_date", return_value="2026-12-18"),
         mock.patch.object(build, "fetch_tw_trading_calendar", return_value=cal_ok),
         mock.patch.object(build, "fetch_directory", return_value=[["2330", "台積電", "twse"]]),
         mock.patch.object(build, "fetch_etf_nav", return_value={"0050": {"nav": 90.1, "date": "2026-12-18", "time": "13:30:00", "premiumFile": -0.1}}),
