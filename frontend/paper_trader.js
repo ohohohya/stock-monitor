@@ -1,4 +1,7 @@
-/* Private-only Virtual Senior Stock Trader ("平行宇宙的我") — TW + US 100% paper trading, zero real brokerage orders. */
+/* Private-only Virtual Senior Stock Trader ("平行宇宙的我" Pro v3) — TW + US 100% paper trading, zero real brokerage orders.
+ * Incorporates institutional rules: ATR volatility position sizing, Portfolio Heat & net-leverage cap,
+ * correlation-group mutual exclusion, VWAP/CLV anti-chasing + RVOL confirmation, flash-news sentiment & drawdown circuit breaker.
+ */
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -7,6 +10,7 @@
   'use strict';
 
   const TRADER_NAME = '平行宇宙的我';
+  const STRATEGY_VERSION = 'Pro v3 (ATR+熱度+防追高+快訊)';
   const INITIAL_CASH = 50000;
   const TARGET_EQUITY = 100000;
   const CHALLENGE_DAYS = 5;
@@ -15,44 +19,59 @@
   const US_FEE_RATE = 0.001; // 0.1% realistic US sub-brokerage commission
   const SLIPPAGE = 0.001; // 0.1% realistic slippage
   const STOP_LOSS_PCT = -3.5;
-  const LEV_US_STOP_LOSS_PCT = -5.0; // 2x/3x US ETFs need slightly wider intraday stop
-  const TRAIL_ACTIVATE_PCT = 5.0;
+  const LEV_US_STOP_LOSS_PCT = -5.0;
+  const TRAIL_ACTIVATE_R = 1.5; // Activate trailing stop at +1.5R
   const TRAIL_PULLBACK_PCT = 2.5;
-  const HALF_TP_PCT = 8.5;
+  const HALF_TP_R = 2.0; // Take half profit at +2.0R
   const MAX_POSITIONS = 3;
+  const RISK_PER_TRADE_PCT = 2.0; // 2% account equity risk per trade (1% in defensive mode)
+  const MAX_PORTFOLIO_HEAT_PCT = 6.5; // Total open stop-risk ceiling (institutional 6-8% rule)
+  const MAX_NET_LEVERAGE = 1.8; // Cap effective portfolio net leverage
+  const MAX_SINGLE_POS_PCT = 0.38;
+  const MAX_LEV_POS_PCT = 0.28; // Stricter single-position cap for 2x/3x leveraged ETFs
+  const DD_DEFENSIVE_PCT = 5.0; // >=5% drawdown -> half risk & 1.0x leverage cap
+  const DD_BREAKER_PCT = 10.0; // >=10% drawdown -> halt new entries
   const COOLDOWN_MS = 30 * 60 * 1000;
   const DEFAULT_FX = 33.0;
 
   const US_UNIVERSE = [
-    { code: 'NVDA', name: '輝達', tv: 'NASDAQ:NVDA', kind: 'us_stock' },
-    { code: 'TSM', name: '台積電ADR', tv: 'NYSE:TSM', kind: 'us_stock' },
-    { code: 'AVGO', name: '博通', tv: 'NASDAQ:AVGO', kind: 'us_stock' },
-    { code: 'AMD', name: '超微', tv: 'NASDAQ:AMD', kind: 'us_stock' },
-    { code: 'MU', name: '美光', tv: 'NASDAQ:MU', kind: 'us_stock' },
-    { code: 'ARM', name: '安謀', tv: 'NASDAQ:ARM', kind: 'us_stock' },
-    { code: 'ASML', name: '艾司摩爾', tv: 'NASDAQ:ASML', kind: 'us_stock' },
-    { code: 'PLTR', name: 'Palantir', tv: 'NASDAQ:PLTR', kind: 'us_stock' },
-    { code: 'MRVL', name: '邁威爾', tv: 'NASDAQ:MRVL', kind: 'us_stock' },
-    { code: 'SMCI', name: '美超微', tv: 'NASDAQ:SMCI', kind: 'us_stock' },
-    { code: 'META', name: 'Meta', tv: 'NASDAQ:META', kind: 'us_stock' },
-    { code: 'MSFT', name: '微軟', tv: 'NASDAQ:MSFT', kind: 'us_stock' },
-    { code: 'GOOGL', name: 'Alphabet', tv: 'NASDAQ:GOOGL', kind: 'us_stock' },
-    { code: 'AMZN', name: '亞馬遜', tv: 'NASDAQ:AMZN', kind: 'us_stock' },
-    { code: 'AAPL', name: '蘋果', tv: 'NASDAQ:AAPL', kind: 'us_stock' },
-    { code: 'TSLA', name: '特斯拉', tv: 'NASDAQ:TSLA', kind: 'us_stock' },
-    { code: 'COIN', name: 'Coinbase', tv: 'NASDAQ:COIN', kind: 'us_stock' },
-    { code: 'MSTR', name: 'Strategy', tv: 'NASDAQ:MSTR', kind: 'us_stock' },
-    { code: 'QQQ', name: '那斯達克100 ETF', tv: 'NASDAQ:QQQ', kind: 'us_etf' },
-    { code: 'SPY', name: '標普500 ETF', tv: 'AMEX:SPY', kind: 'us_etf' },
-    { code: 'SOXL', name: '費半3倍做多', tv: 'AMEX:SOXL', kind: 'us_etf', lev: 3 },
-    { code: 'SOXS', name: '費半3倍做空', tv: 'AMEX:SOXS', kind: 'us_etf', lev: -3, inverse: true },
-    { code: 'TQQQ', name: '那指3倍做多', tv: 'NASDAQ:TQQQ', kind: 'us_etf', lev: 3 },
-    { code: 'SQQQ', name: '那指3倍做空', tv: 'NASDAQ:SQQQ', kind: 'us_etf', lev: -3, inverse: true },
-    { code: 'NVDL', name: '輝達2倍做多', tv: 'NASDAQ:NVDL', kind: 'us_etf', lev: 2 },
+    { code: 'NVDA', name: '輝達', tv: 'NASDAQ:NVDA', kind: 'us_stock', lev: 1, group: 'US_SEMI_LONG' },
+    { code: 'TSM', name: '台積電ADR', tv: 'NYSE:TSM', kind: 'us_stock', lev: 1, group: 'US_SEMI_LONG' },
+    { code: 'AVGO', name: '博通', tv: 'NASDAQ:AVGO', kind: 'us_stock', lev: 1, group: 'US_SEMI_LONG' },
+    { code: 'AMD', name: '超微', tv: 'NASDAQ:AMD', kind: 'us_stock', lev: 1, group: 'US_SEMI_LONG' },
+    { code: 'MU', name: '美光', tv: 'NASDAQ:MU', kind: 'us_stock', lev: 1, group: 'US_SEMI_LONG' },
+    { code: 'ARM', name: '安謀', tv: 'NASDAQ:ARM', kind: 'us_stock', lev: 1, group: 'US_SEMI_LONG' },
+    { code: 'ASML', name: '艾司摩爾', tv: 'NASDAQ:ASML', kind: 'us_stock', lev: 1, group: 'US_SEMI_LONG' },
+    { code: 'PLTR', name: 'Palantir', tv: 'NASDAQ:PLTR', kind: 'us_stock', lev: 1, group: 'US_AI_SW' },
+    { code: 'MRVL', name: '邁威爾', tv: 'NASDAQ:MRVL', kind: 'us_stock', lev: 1, group: 'US_SEMI_LONG' },
+    { code: 'SMCI', name: '美超微', tv: 'NASDAQ:SMCI', kind: 'us_stock', lev: 1, group: 'US_AI_HW' },
+    { code: 'META', name: 'Meta', tv: 'NASDAQ:META', kind: 'us_stock', lev: 1, group: 'US_MEGA' },
+    { code: 'MSFT', name: '微軟', tv: 'NASDAQ:MSFT', kind: 'us_stock', lev: 1, group: 'US_MEGA' },
+    { code: 'GOOGL', name: 'Alphabet', tv: 'NASDAQ:GOOGL', kind: 'us_stock', lev: 1, group: 'US_MEGA' },
+    { code: 'AMZN', name: '亞馬遜', tv: 'NASDAQ:AMZN', kind: 'us_stock', lev: 1, group: 'US_MEGA' },
+    { code: 'AAPL', name: '蘋果', tv: 'NASDAQ:AAPL', kind: 'us_stock', lev: 1, group: 'US_MEGA' },
+    { code: 'TSLA', name: '特斯拉', tv: 'NASDAQ:TSLA', kind: 'us_stock', lev: 1, group: 'US_EV' },
+    { code: 'COIN', name: 'Coinbase', tv: 'NASDAQ:COIN', kind: 'us_stock', lev: 1, group: 'US_CRYPTO' },
+    { code: 'MSTR', name: 'Strategy', tv: 'NASDAQ:MSTR', kind: 'us_stock', lev: 1, group: 'US_CRYPTO' },
+    { code: 'QQQ', name: '那斯達克100 ETF', tv: 'NASDAQ:QQQ', kind: 'us_etf', lev: 1, group: 'US_INDEX_LONG' },
+    { code: 'SPY', name: '標普500 ETF', tv: 'AMEX:SPY', kind: 'us_etf', lev: 1, group: 'US_INDEX_LONG' },
+    { code: 'SOXL', name: '費半3倍做多', tv: 'AMEX:SOXL', kind: 'us_etf', lev: 3, group: 'US_TECH_LEV_LONG' },
+    { code: 'SOXS', name: '費半3倍做空', tv: 'AMEX:SOXS', kind: 'us_etf', lev: -3, inverse: true, group: 'US_TECH_LEV_SHORT' },
+    { code: 'TQQQ', name: '那指3倍做多', tv: 'NASDAQ:TQQQ', kind: 'us_etf', lev: 3, group: 'US_TECH_LEV_LONG' },
+    { code: 'SQQQ', name: '那指3倍做空', tv: 'NASDAQ:SQQQ', kind: 'us_etf', lev: -3, inverse: true, group: 'US_TECH_LEV_SHORT' },
+    { code: 'NVDL', name: '輝達2倍做多', tv: 'NASDAQ:NVDL', kind: 'us_etf', lev: 2, group: 'US_TECH_LEV_LONG' },
   ];
 
+  const US_META = new Map(US_UNIVERSE.map(u => [u.code, u]));
   const US_LEV_CODES = new Set(['SOXL', 'SOXS', 'TQQQ', 'SQQQ', 'NVDL']);
   const US_INVERSE_CODES = new Set(['SOXS', 'SQQQ']);
+  const TW_LEV_MAP = { '00631L': 2, '00685L': 2, '00632R': -1 };
+
+  const PRO_TV_COLS = [
+    'close', 'change', 'open', 'high', 'low', 'volume',
+    'ATR', 'VWAP', 'RSI', 'MACD.macd', 'MACD.signal',
+    'SMA20', 'SMA50', 'BB.upper', 'relative_volume_10d_calc',
+  ];
 
   function isUsMarket(code, market, kind) {
     if (market === 'US' || String(kind || '').startsWith('us')) return true;
@@ -62,6 +81,26 @@
   function isEtfCode(code, kind) {
     if (kind === 'etf' || kind === 'us_etf') return true;
     return /^00\d{3,4}[A-Z]?$/i.test(String(code || '').trim());
+  }
+
+  function getLeverage(code) {
+    const c = String(code || '').trim();
+    if (US_META.has(c)) return US_META.get(c).lev || 1;
+    if (TW_LEV_MAP[c] != null) return TW_LEV_MAP[c];
+    return 1;
+  }
+
+  function getCorrGroup(code) {
+    const c = String(code || '').trim();
+    if (US_META.has(c)) return US_META.get(c).group || `US_${c}`;
+    if (c === '00631L' || c === '00685L') return 'TW_INDEX_LEV_LONG';
+    if (c === '00632R') return 'TW_INDEX_SHORT';
+    if (c === '0050' || c === '0052') return 'TW_INDEX_LONG';
+    return `TW_${c}`;
+  }
+
+  function isLeveragedInstrument(code) {
+    return Math.abs(getLeverage(code)) >= 2;
   }
 
   function isUsMarketOpen(nowMs = Date.now()) {
@@ -83,11 +122,38 @@
       if (md === '12-25' || md === '01-01' || md === '07-04') return { open: false, date: `${map.year}-${map.month}-${map.day}`, mins: 0 };
       const hr = Number(map.hour === '24' ? 0 : map.hour);
       const mins = hr * 60 + Number(map.minute);
-      // Regular US session 09:30 (570) to 16:00 (960) ET
       return { open: mins >= 570 && mins <= 960, date: `${map.year}-${map.month}-${map.day}`, mins };
     } catch (e) {
       return { open: false, date: '', mins: 0 };
     }
+  }
+
+  function calcDynamicStopPct(cand) {
+    const px = Number(cand?.price || 0);
+    const atr = Number(cand?.atr || 0);
+    const isLev = isLeveragedInstrument(cand?.code);
+    const fallback = isLev ? Math.abs(LEV_US_STOP_LOSS_PCT) : Math.abs(STOP_LOSS_PCT);
+    if (!(px > 0) || !(atr > 0)) return fallback;
+    const rawPct = (1.5 * atr / px) * 100;
+    const minStop = isLev ? 3.5 : 2.5;
+    const maxStop = isLev ? 8.0 : 6.0;
+    return Math.round(Math.max(minStop, Math.min(maxStop, rawPct)) * 100) / 100;
+  }
+
+  function calcAtrPositionBudget(equity, cash, cand, riskPct = RISK_PER_TRADE_PCT) {
+    const eq = Number(equity || INITIAL_CASH);
+    const stopPct = calcDynamicStopPct(cand);
+    const riskTwd = eq * (riskPct / 100);
+    // Fixed Fractional / ATR sizing: PositionSize = Risk$ / StopDist%
+    const byRisk = Math.round(riskTwd / (stopPct / 100));
+    const singleCap = Math.round(eq * (isLeveragedInstrument(cand?.code) ? MAX_LEV_POS_PCT : MAX_SINGLE_POS_PCT));
+    const budget = Math.min(Number(cash || 0), byRisk, singleCap);
+    return {
+      budget: Math.max(0, budget),
+      stopPct,
+      riskTwd: Math.round(budget * (stopPct / 100)),
+      bindingConstraint: budget === singleCap ? '單筆上限' : (budget === byRisk ? 'ATR風控' : '可用現金'),
+    };
   }
 
   function calcBuyFill(price, shares, opts = {}) {
@@ -145,7 +211,8 @@
   function createInitialState(startDate = '') {
     const nowIso = new Date().toISOString();
     return {
-      version: 2,
+      version: 3,
+      strategyVersion: STRATEGY_VERSION,
       traderName: TRADER_NAME,
       initialCash: INITIAL_CASH,
       targetEquity: TARGET_EQUITY,
@@ -154,6 +221,7 @@
       tradingDaysUsed: [],
       status: 'running',
       cash: INITIAL_CASH,
+      peakEquity: INITIAL_CASH,
       positions: {},
       trades: [],
       equityCurve: [{ ts: nowIso, date: startDate || nowIso.slice(0, 10), equity: INITIAL_CASH, cash: INITIAL_CASH, marketValue: 0 }],
@@ -165,7 +233,7 @@
       realizedPnl: 0,
       lastFxRate: DEFAULT_FX,
       lastScanAt: null,
-      lastScanSummary: '待掃描（支援台股＋美股）',
+      lastScanSummary: '待掃描（Pro v3：ATR動態風控＋熱度/槓桿上限＋防追高＋快訊濾網）',
       universeCount: 0,
       updatedAt: nowIso,
       source: 'browser',
@@ -177,7 +245,11 @@
     const liveFx = Number(fxRate || pt?.lastFxRate || DEFAULT_FX);
     let marketValue = 0;
     let unrealizedPnl = 0;
+    let totalOpenRiskTwd = 0;
+    let netEffectiveExposureTwd = 0;
+    let grossEffectiveExposureTwd = 0;
     const positionsList = [];
+
     for (const pos of Object.values(pt?.positions || {})) {
       if (!pos || !(pos.shares > 0)) continue;
       const isUs = isUsMarket(pos.code, pos.market, pos.kind);
@@ -196,39 +268,75 @@
       const pnl = netVal - costBasis;
       const pnlPct = costBasis > 0 ? (pnl / costBasis) * 100 : 0;
       const highPx = Math.max(Number(pos.highPrice || pos.avgCost), livePx);
-      const stopPct = US_LEV_CODES.has(pos.code) ? LEV_US_STOP_LOSS_PCT : STOP_LOSS_PCT;
-      const stopPx = Math.round(pos.avgCost * (1 + stopPct / 100) * 100) / 100;
-      const trailActive = ((highPx / pos.avgCost) - 1) * 100 >= TRAIL_ACTIVATE_PCT;
-      const trailStopPx = trailActive ? Math.round(highPx * (1 - TRAIL_PULLBACK_PCT / 100) * 100) / 100 : null;
+      const stopPct = Number(pos.stopPct) > 0 ? Number(pos.stopPct) : (US_LEV_CODES.has(pos.code) ? Math.abs(LEV_US_STOP_LOSS_PCT) : Math.abs(STOP_LOSS_PCT));
+      const stopPx = pos.stopPrice != null ? Number(pos.stopPrice) : Math.round(pos.avgCost * (1 - stopPct / 100) * 100) / 100;
+      const rUnitPx = Math.max(0.01, pos.avgCost - stopPx);
+      const currentR = Math.round(((livePx - pos.avgCost) / rUnitPx) * 100) / 100;
+      const peakR = Math.round(((highPx - pos.avgCost) / rUnitPx) * 100) / 100;
+      const trailActive = peakR >= TRAIL_ACTIVATE_R;
+      const atrTrailPx = pos.atr > 0 ? (highPx - Number(pos.atr)) : (highPx * (1 - TRAIL_PULLBACK_PCT / 100));
+      const trailStopPx = trailActive ? Math.round(Math.max(pos.avgCost * 1.003, atrTrailPx) * 100) / 100 : null;
+      const effectiveStopPx = trailStopPx ? Math.max(stopPx, trailStopPx) : stopPx;
+      const openRiskNative = Math.max(0, (livePx - effectiveStopPx) * pos.shares);
+      const openRiskTwd = Math.round(openRiskNative * (isUs ? liveFx : 1));
+      const lev = getLeverage(pos.code);
+
       marketValue += netVal;
       unrealizedPnl += pnl;
+      totalOpenRiskTwd += openRiskTwd;
+      netEffectiveExposureTwd += netVal * lev;
+      grossEffectiveExposureTwd += netVal * Math.abs(lev);
+
       positionsList.push({
         ...pos,
         market: isUs ? 'US' : 'TW',
         currency: isUs ? 'USD' : 'TWD',
+        lev,
+        corrGroup: getCorrGroup(pos.code),
         livePx,
         marketValue: netVal,
         pnl,
         pnlPct,
         highPx,
+        stopPct,
         stopPx,
+        currentR,
+        peakR,
         trailActive,
         trailStopPx,
+        openRiskTwd,
       });
     }
+
     const equity = Math.round(cash + marketValue);
     const initial = Number(pt?.initialCash || INITIAL_CASH);
     const target = Number(pt?.targetEquity || TARGET_EQUITY);
+    const curveMax = (pt?.equityCurve || []).reduce((m, p) => Math.max(m, Number(p?.equity || 0)), initial);
+    const peakEquity = Math.max(Number(pt?.peakEquity || initial), curveMax, equity);
+    const drawdownPct = peakEquity > 0 ? Math.round(((peakEquity - equity) / peakEquity) * 10000) / 100 : 0;
+    const riskMode = drawdownPct >= DD_BREAKER_PCT ? 'circuit_breaker' : (drawdownPct >= DD_DEFENSIVE_PCT ? 'defensive' : 'normal');
+    const portfolioHeatPct = equity > 0 ? Math.round((totalOpenRiskTwd / equity) * 10000) / 100 : 0;
+    const netLeverage = equity > 0 ? Math.round((netEffectiveExposureTwd / equity) * 100) / 100 : 0;
+    const grossLeverage = equity > 0 ? Math.round((grossEffectiveExposureTwd / equity) * 100) / 100 : 0;
+
     const totalPnl = equity - initial;
     const totalPnlPct = initial > 0 ? (totalPnl / initial) * 100 : 0;
     const progressPct = target > initial ? Math.max(0, Math.min(100, ((equity - initial) / (target - initial)) * 100)) : 0;
     const closedCount = (pt?.wins || 0) + (pt?.losses || 0);
     const winRate = closedCount > 0 ? ((pt.wins || 0) / closedCount) * 100 : null;
     const investedPct = equity > 0 ? (marketValue / equity) * 100 : 0;
+
     return {
       cash: Math.round(cash),
       marketValue: Math.round(marketValue),
       equity,
+      peakEquity,
+      drawdownPct,
+      riskMode,
+      portfolioHeatPct,
+      totalOpenRiskTwd,
+      netLeverage,
+      grossLeverage,
       totalPnl,
       totalPnlPct,
       unrealizedPnl: Math.round(unrealizedPnl),
@@ -252,6 +360,58 @@
 
     let score = 0;
     const reasons = [];
+    const isLev = isLeveragedInstrument(cand.code);
+    const vwap = cand.vwap != null ? Number(cand.vwap) : null;
+    const openPx = cand.open != null ? Number(cand.open) : null;
+    const highPx = cand.high != null ? Number(cand.high) : null;
+    const lowPx = cand.low != null ? Number(cand.low) : null;
+    const rvol = cand.rvol != null ? Number(cand.rvol) : null;
+    const flashNet = Number(macro.flashBull ?? 0) - Number(macro.flashBear ?? 0);
+
+    // 1. Stockbee Close Location Value (CLV) check — reject heavy upper-wick distribution
+    if (highPx != null && lowPx != null && highPx > lowPx) {
+      const clv = (px - lowPx) / (highPx - lowPx);
+      if (clv < 0.35 && chg > 1.0) {
+        return { score: -99, reasons: [`長上影線出貨(CLV ${(clv * 100).toFixed(0)}%)拒絕追高`] };
+      }
+      if (clv >= 0.72) {
+        score += 0.6;
+        reasons.push(`收盤強度佳(CLV ${(clv * 100).toFixed(0)}%)`);
+      }
+    }
+
+    // 2. Anti-Chasing / VWAP & Intraday Overextension Gate
+    if (vwap && vwap > 0) {
+      const vwapDevPct = ((px / vwap) - 1) * 100;
+      const maxVwapDev = isLev ? 6.0 : 4.5;
+      if (vwapDevPct > maxVwapDev) {
+        return { score: -99, reasons: [`高於VWAP +${vwapDevPct.toFixed(1)}%過熱拒追`] };
+      }
+      if (vwapDevPct >= 0 && vwapDevPct <= 2.2) {
+        score += 0.7;
+        reasons.push(`貼近VWAP(+${vwapDevPct.toFixed(1)}%)良性突破`);
+      } else if (vwapDevPct < -0.5) {
+        score -= 0.8;
+        reasons.push('跌破VWAP動能轉弱');
+      }
+    }
+    if (openPx && openPx > 0) {
+      const fromOpenPct = ((px / openPx) - 1) * 100;
+      if (fromOpenPct > (isLev ? 8.5 : 6.5)) {
+        return { score: -99, reasons: [`盤中自開盤急衝+${fromOpenPct.toFixed(1)}%防追高`] };
+      }
+    }
+
+    // 3. Relative Volume (RVOL) institutional confirmation
+    if (rvol != null && rvol > 0) {
+      if (rvol >= 1.3) {
+        score += 0.8;
+        reasons.push(`量能放大(${rvol.toFixed(1)}x)`);
+      } else if (rvol < 0.55) {
+        score -= 0.6;
+        reasons.push(`量縮(${rvol.toFixed(1)}x)`);
+      }
+    }
 
     if (isUs) {
       const isInv = US_INVERSE_CODES.has(cand.code);
@@ -264,26 +424,31 @@
 
       if (isInv) {
         if (usBearish && chg >= 1.5) {
-          score += 3.2;
-          reasons.push(`美股轉弱(QQQ ${qqqChg.toFixed(1)}%)反向做空動能+${chg.toFixed(1)}%`);
-          if (chg >= 5.0) { score += 1.0; reasons.push('空方趨勢加速'); }
-          if (aboveSma20) { score += 0.8; reasons.push('站上20日線'); }
+          score += 2.6;
+          reasons.push(`美股轉弱(QQQ ${qqqChg.toFixed(1)}%)反向避險+${chg.toFixed(1)}%`);
+          if (chg > 14.0 && !vwap) {
+            return { score: -99, reasons: [`反向ETF已飆漲+${chg.toFixed(1)}%拒追高`] };
+          }
+          if (aboveSma20) { score += 0.7; reasons.push('站上20日線'); }
+          if (flashNet <= -2) { score += 0.7; reasons.push('國際快訊偏空共振'); }
         } else {
           return { score: -99, reasons: ['美股未明顯轉空'] };
         }
       } else {
         if (usBearish && chg < 1.5) return { score: -99, reasons: ['美股偏空略過弱勢多單'] };
-        if (chg >= 1.5 && chg <= 12.0) { score += 1.8; reasons.push(`盤中強勢+${chg.toFixed(1)}%`); }
-        else if (chg > 12.0) { score += 0.7; reasons.push(`急漲+${chg.toFixed(1)}%`); }
+        if (chg >= 1.2 && chg <= 8.5) { score += 1.6; reasons.push(`盤中強勢+${chg.toFixed(1)}%`); }
+        else if (chg > 8.5) { score -= 0.8; reasons.push(`漲幅過大+${chg.toFixed(1)}%防追高`); }
         else if (chg < -2.0) { score -= 1.5; }
-        if (aboveSma20) { score += 1.0; reasons.push('站上MA20'); }
-        if (macdBull) { score += 0.9; reasons.push('MACD偏多'); }
-        if (rsi != null && rsi >= 52 && rsi <= 74) { score += 0.8; reasons.push(`RSI ${Math.round(rsi)}強勢區`); }
-        else if (rsi != null && rsi > 80) { score -= 1.0; reasons.push('RSI過熱'); }
+        if (aboveSma20) { score += 0.9; reasons.push('站上MA20'); }
+        if (macdBull) { score += 0.8; reasons.push('MACD偏多'); }
+        if (rsi != null && rsi >= 52 && rsi <= 72) { score += 0.7; reasons.push(`RSI ${Math.round(rsi)}健康強勢`); }
+        else if (rsi != null && rsi > 78) { score -= 1.2; reasons.push('RSI超買過熱'); }
         if (US_LEV_CODES.has(cand.code) && qqqChg >= 0.8 && chg >= 1.5) {
-          score += 1.2;
-          reasons.push('美股強多啟動槓桿衝刺');
+          score += 1.0;
+          reasons.push('美股多頭啟動槓桿');
         }
+        if (flashNet >= 2) { score += 0.5; reasons.push('快訊偏多順風'); }
+        else if (flashNet <= -3) { score -= 0.9; reasons.push('重大利空快訊壓抑'); }
       }
       return { score: Math.round(score * 100) / 100, reasons };
     }
@@ -295,29 +460,63 @@
     const pDown = Number(macro.pDown ?? 0.30);
 
     if (isInverse) {
-      if (pDown >= 0.55) {
-        score += 3.5;
-        reasons.push(`大盤V2偏空(${Math.round(pDown * 100)}%)啟用反向避險`);
+      if (pDown >= 0.55 || flashNet <= -3) {
+        score += 3.0;
+        reasons.push(`大盤偏空(V2 ${Math.round(pDown * 100)}%)啟用反向避險`);
       } else {
         return { score: -99, reasons: ['大盤未達偏空門檻'] };
       }
     } else {
       if (pDown >= 0.55) return { score: -99, reasons: ['大盤V2偏空禁開新多單'] };
       if (cand.judgeScore != null && Number.isFinite(Number(cand.judgeScore))) {
-        score += Number(cand.judgeScore) * 0.7;
+        score += Number(cand.judgeScore) * 0.65;
         if (cand.judgeScore >= 2) reasons.push(`技術評分+${cand.judgeScore.toFixed(1)}`);
       }
-      if (cand.arrangement === '多頭排列') { score += 1.2; reasons.push('均線多頭排列'); }
+      if (cand.arrangement === '多頭排列') { score += 1.1; reasons.push('均線多頭排列'); }
       else if (cand.arrangement === '空頭排列') { score -= 1.5; }
-      if (chg >= 1.2 && chg <= 7.5) { score += 1.4; reasons.push(`盤中強勢+${chg.toFixed(1)}%`); }
-      else if (chg > 7.5) { score += 0.4; reasons.push(`漲幅已大+${chg.toFixed(1)}%`); }
+      if (chg >= 1.2 && chg <= 6.5) { score += 1.3; reasons.push(`盤中強勢+${chg.toFixed(1)}%`); }
+      else if (chg > 7.5) { return { score: -99, reasons: [`台股漲幅+${chg.toFixed(1)}%過熱拒追`] }; }
       else if (chg < -2.0) { score -= 1.2; }
       if (cand.streak != null && cand.streak >= 2) { score += 0.9; reasons.push(`法人連買${cand.streak}日`); }
-      if (cand.amt1Yi != null && cand.amt1Yi >= 2) { score += 1.1; reasons.push(`法人單日買超${cand.amt1Yi.toFixed(1)}億`); }
-      if (cand.bias20 != null && cand.bias20 > 12) { score -= 1.2; reasons.push('乖離過熱扣分'); }
-      if (isLeveraged && pUp >= 0.55) { score += 1.5; reasons.push(`大盤V2偏多(${Math.round(pUp * 100)}%)正2加碼`); }
+      if (cand.amt1Yi != null && cand.amt1Yi >= 2) { score += 1.0; reasons.push(`法人買超${cand.amt1Yi.toFixed(1)}億`); }
+      if (cand.bias20 != null && cand.bias20 > 10) { score -= 1.4; reasons.push('20MA乖離過熱'); }
+      if (isLeveraged && pUp >= 0.55) { score += 1.2; reasons.push(`大盤V2偏多(${Math.round(pUp * 100)}%)正2順勢`); }
+      if (flashNet >= 2) { score += 0.4; reasons.push('快訊偏多'); }
+      else if (flashNet <= -3) { score -= 0.9; reasons.push('重大利空快訊減分'); }
     }
     return { score: Math.round(score * 100) / 100, reasons };
+  }
+
+  function canAddPosition(pt, cand, budgetTwd, statsNow) {
+    if (!cand || !(budgetTwd > 0)) return { ok: false, reason: '預算不足' };
+    // 1. Drawdown circuit breaker
+    if (statsNow.riskMode === 'circuit_breaker') {
+      return { ok: false, reason: `回撤達 ${statsNow.drawdownPct}% 觸發熔斷保護，暫停開新倉` };
+    }
+    // 2. Correlation group mutual exclusion for leveraged ETFs (e.g., never hold SOXS + SQQQ together)
+    const candGroup = getCorrGroup(cand.code);
+    if (isLeveragedInstrument(cand.code)) {
+      const conflict = statsNow.positionsList.find(p => p.corrGroup === candGroup && p.code !== cand.code);
+      if (conflict) {
+        return { ok: false, reason: `同向高相關槓桿群組(${candGroup})已持有 ${conflict.code}，避免雙重槓桿疊加` };
+      }
+    }
+    // 3. Net effective leverage cap
+    const maxLev = statsNow.riskMode === 'defensive' ? 1.0 : MAX_NET_LEVERAGE;
+    const candLev = getLeverage(cand.code);
+    const projectedNetLev = statsNow.equity > 0
+      ? Math.abs(statsNow.netLeverage + (budgetTwd * candLev) / statsNow.equity)
+      : 0;
+    if (projectedNetLev > maxLev) {
+      return { ok: false, reason: `淨有效槓桿將達 ${projectedNetLev.toFixed(2)}x，超過上限 ${maxLev}x` };
+    }
+    // 4. Portfolio heat (total open stop-loss risk) cap
+    const stopPct = calcDynamicStopPct(cand);
+    const newRiskPct = statsNow.equity > 0 ? ((budgetTwd * (stopPct / 100)) / statsNow.equity) * 100 : 0;
+    if (statsNow.portfolioHeatPct + newRiskPct > MAX_PORTFOLIO_HEAT_PCT) {
+      return { ok: false, reason: `組合熱度將達 ${(statsNow.portfolioHeatPct + newRiskPct).toFixed(1)}%，超過上限 ${MAX_PORTFOLIO_HEAT_PCT}%` };
+    }
+    return { ok: true, reason: '' };
   }
 
   function executeBuy(pt, cand, budgetTwd, nowIso, dateStr, reason, fxRate = DEFAULT_FX) {
@@ -342,6 +541,10 @@
     pt.totalFees = Math.round(((pt.totalFees || 0) + fill.fee) * 100) / 100;
     if (isUs) pt.lastFxRate = fx;
 
+    const stopPct = calcDynamicStopPct(cand);
+    const stopPrice = Math.round(fill.fillPrice * (1 - stopPct / 100) * 100) / 100;
+    const atrVal = cand.atr != null && Number(cand.atr) > 0 ? Math.round(Number(cand.atr) * 100) / 100 : null;
+
     const prev = pt.positions[cand.code];
     if (prev && prev.shares > 0) {
       const totalShares = Math.round((prev.shares + fill.shares) * 10000) / 10000;
@@ -363,6 +566,9 @@
         avgCost: fill.fillPrice,
         highPrice: fill.fillPrice,
         lastPrice: cand.price,
+        atr: atrVal,
+        stopPct,
+        stopPrice,
         entryFxRate: fx,
         entryFee: fill.fee,
         costTwd: fill.totalCost,
@@ -467,7 +673,6 @@
   }
 
   function evaluateStep(pt, ctx) {
-    // ctx: { nowMs, nowIso, dateStr, twOpen, usOpen, usDate, mins, usMins, fxRate, candidates, priceMap, macro }
     const actions = [];
     if (!pt || pt.status !== 'running') return { traded: false, actions, reason: '未啟動' };
     const anyOpen = Boolean(ctx.twOpen || ctx.usOpen);
@@ -488,7 +693,7 @@
     const twFinalClose = ctx.twOpen && dayNum >= (pt.challengeDays || CHALLENGE_DAYS) && (ctx.mins ?? 0) >= 800;
     const usFinalClose = ctx.usOpen && dayNum >= (pt.challengeDays || CHALLENGE_DAYS) && (ctx.usMins ?? 0) >= 945;
 
-    // 1. Check exits ONLY for markets currently open
+    // 1. Check exits ONLY for markets currently open (ATR / R-multiple dynamic stops & trailing)
     for (const pos of Object.values(pt.positions)) {
       const isUs = isUsMarket(pos.code, pos.market, pos.kind);
       if (isUs && !ctx.usOpen) continue;
@@ -498,31 +703,37 @@
       pos.lastPrice = px;
       if (px > (pos.highPrice || pos.avgCost)) pos.highPrice = px;
 
-      const grossRetPct = ((px / pos.avgCost) - 1) * 100;
-      const peakRetPct = (((pos.highPrice || px) / pos.avgCost) - 1) * 100;
-      const pullbackPct = ((px / (pos.highPrice || px)) - 1) * 100;
-      const stopPct = US_LEV_CODES.has(pos.code) ? LEV_US_STOP_LOSS_PCT : STOP_LOSS_PCT;
+      const stopPct = Number(pos.stopPct) > 0 ? Number(pos.stopPct) : (US_LEV_CODES.has(pos.code) ? Math.abs(LEV_US_STOP_LOSS_PCT) : Math.abs(STOP_LOSS_PCT));
+      const stopPx = pos.stopPrice != null ? Number(pos.stopPrice) : Math.round(pos.avgCost * (1 - stopPct / 100) * 100) / 100;
+      const rUnit = Math.max(0.01, pos.avgCost - stopPx);
+      const curR = (px - pos.avgCost) / rUnit;
+      const peakR = ((pos.highPrice || px) - pos.avgCost) / rUnit;
+      const atrTrailPx = pos.atr > 0 ? (pos.highPrice - Number(pos.atr)) : (pos.highPrice * (1 - TRAIL_PULLBACK_PCT / 100));
+      const trailStopPx = Math.max(pos.avgCost * 1.003, atrTrailPx);
 
       if ((isUs && usFinalClose) || (!isUs && twFinalClose)) {
         const t = executeSell(pt, pos.code, px, pos.shares, ctx.nowIso, activeDate, '結算', `第 ${dayNum} 交易日尾盤自動結算清倉`, ctx.nowMs, fx);
         if (t) actions.push(t);
         continue;
       }
-      if (grossRetPct <= stopPct) {
-        const t = executeSell(pt, pos.code, px, pos.shares, ctx.nowIso, activeDate, '停損', `觸及 ${stopPct}% 硬停損紀律（現價 ${px} vs 均價 ${pos.avgCost}）`, ctx.nowMs, fx);
+      if (px <= stopPx) {
+        const t = executeSell(pt, pos.code, px, pos.shares, ctx.nowIso, activeDate, '停損', `觸及 ATR 動態停損線 ${stopPx}（-${stopPct.toFixed(1)}% / -1.0R）`, ctx.nowMs, fx);
         if (t) actions.push(t);
         continue;
       }
-      if (peakRetPct >= TRAIL_ACTIVATE_PCT && pullbackPct <= -TRAIL_PULLBACK_PCT) {
-        const t = executeSell(pt, pos.code, px, pos.shares, ctx.nowIso, activeDate, '移動停利', `曾衝高 +${peakRetPct.toFixed(1)}%，自高點回吐 ${Math.abs(pullbackPct).toFixed(1)}% 觸發移動保本獲利了結`, ctx.nowMs, fx);
+      if (peakR >= TRAIL_ACTIVATE_R && px <= trailStopPx) {
+        const t = executeSell(pt, pos.code, px, pos.shares, ctx.nowIso, activeDate, '移動停利', `曾達 +${peakR.toFixed(1)}R，回測移動保本線 ${trailStopPx.toFixed(2)} 鎖利出場`, ctx.nowMs, fx);
         if (t) actions.push(t);
         continue;
       }
-      if (!pos.halfTpDone && grossRetPct >= HALF_TP_PCT && (isUs ? pos.shares >= 0.04 : pos.shares >= 2)) {
+      if (!pos.halfTpDone && curR >= HALF_TP_R && (isUs ? pos.shares >= 0.04 : pos.shares >= 2)) {
         const half = isUs ? Math.round((pos.shares / 2) * 10000) / 10000 : Math.floor(pos.shares / 2);
-        const t = executeSell(pt, pos.code, px, half, ctx.nowIso, activeDate, '分批停利', `單筆獲利達 +${grossRetPct.toFixed(1)}%，先獲利了結半數鎖住戰果`, ctx.nowMs, fx);
+        const t = executeSell(pt, pos.code, px, half, ctx.nowIso, activeDate, '分批停利', `獲利達 +${curR.toFixed(1)}R，先獲利了結半倉並將餘倉停損上移至保本`, ctx.nowMs, fx);
         if (t) {
-          if (pt.positions[pos.code]) pt.positions[pos.code].halfTpDone = true;
+          if (pt.positions[pos.code]) {
+            pt.positions[pos.code].halfTpDone = true;
+            pt.positions[pos.code].stopPrice = Math.max(stopPx, Math.round(pos.avgCost * 1.002 * 100) / 100);
+          }
           actions.push(t);
         }
         continue;
@@ -533,10 +744,11 @@
       if (Object.keys(pt.positions).length === 0) pt.status = 'completed';
     }
 
-    // 2. Check new entries in currently open market(s)
+    // 2. Check new entries with Pro v3 risk gates (ATR sizing, correlation, leverage, heat, drawdown, VIX)
     const openCount = Object.keys(pt.positions).length;
     const allowTwEntry = ctx.twOpen && (ctx.mins ?? 0) < 795;
     const allowUsEntry = ctx.usOpen && (ctx.usMins ?? 0) < 940;
+    const blockedReasons = [];
     if (pt.status === 'running' && (allowTwEntry || allowUsEntry) && openCount < MAX_POSITIONS && pt.cash >= 3000) {
       const scored = (ctx.candidates || [])
         .filter(c => {
@@ -549,21 +761,29 @@
         .filter(x => x.score >= 2.2)
         .sort((a, b) => b.score - a.score);
 
-      const slots = MAX_POSITIONS - openCount;
-      for (const pick of scored.slice(0, slots)) {
-        if (pt.cash < 3000) break;
+      for (const pick of scored) {
+        if (Object.keys(pt.positions).length >= MAX_POSITIONS || pt.cash < 3000) break;
         const statsNow = computePortfolioStats(pt, ctx.priceMap, fx);
         if (statsNow.investedPct >= 88) break;
-        const budget = Math.min(pt.cash, Math.round(statsNow.equity * 0.45));
-        if (budget < 2500) break;
+        const vix = Number(ctx.macro?.vix ?? 18);
+        const riskPct = (statsNow.riskMode === 'defensive' || vix >= 28) ? 1.0 : RISK_PER_TRADE_PCT;
+        const sizing = calcAtrPositionBudget(statsNow.equity, pt.cash, pick.cand, riskPct);
+        if (sizing.budget < 2500) continue;
+
+        const gate = canAddPosition(pt, pick.cand, sizing.budget, statsNow);
+        if (!gate.ok) {
+          blockedReasons.push(`${pick.cand.code}:${gate.reason}`);
+          continue;
+        }
         const mTag = isUsMarket(pick.cand.code, pick.cand.market, pick.cand.kind) ? '[美股]' : '[台股]';
-        const reason = `${mTag} 綜合動能評分 +${pick.score}（${pick.reasons.slice(0, 3).join('、')}）`;
-        const t = executeBuy(pt, pick.cand, budget, ctx.nowIso, activeDate, reason, fx);
+        const reason = `${mTag} Pro評分+${pick.score}｜ATR停損-${sizing.stopPct}%（${sizing.bindingConstraint}）｜${pick.reasons.slice(0, 3).join('、')}`;
+        const t = executeBuy(pt, pick.cand, sizing.budget, ctx.nowIso, activeDate, reason, fx);
         if (t) actions.push(t);
       }
     }
 
     const stats = computePortfolioStats(pt, ctx.priceMap, fx);
+    pt.peakEquity = stats.peakEquity;
     const lastPt = pt.equityCurve[pt.equityCurve.length - 1];
     if (!lastPt || lastPt.date !== activeDate || Math.abs(lastPt.equity - stats.equity) >= 50 || actions.length > 0) {
       pt.equityCurve.push({ ts: ctx.nowIso, date: activeDate, equity: stats.equity, cash: stats.cash, marketValue: stats.marketValue });
@@ -572,11 +792,12 @@
     const mktLabel = [ctx.twOpen ? '台股盤中' : '', ctx.usOpen ? '美股盤中' : ''].filter(Boolean).join('＋');
     pt.universeCount = (ctx.candidates || []).length;
     pt.lastScanAt = ctx.nowIso;
+    const blockNote = blockedReasons.length ? `（風控攔截 ${blockedReasons.length} 檔）` : '';
     pt.lastScanSummary = actions.length
-      ? `${mktLabel}掃描 ${pt.universeCount} 檔，執行 ${actions.length} 筆交易`
-      : `${mktLabel}掃描 ${pt.universeCount} 檔，維持現有部位（無新觸發）`;
+      ? `${mktLabel}掃描 ${pt.universeCount} 檔，執行 ${actions.length} 筆交易${blockNote}`
+      : `${mktLabel}掃描 ${pt.universeCount} 檔，維持現有部位${blockNote}`;
     pt.updatedAt = ctx.nowIso;
-    return { traded: actions.length > 0, actions, stats };
+    return { traded: actions.length > 0, actions, stats, blockedReasons };
   }
 
   function runFiveDayReplay(universeBars) {
@@ -622,39 +843,40 @@
         const ma5 = prevBars.slice(-5).reduce((s, b) => s + b[4], 0) / 5;
         const ma10 = prevBars.slice(-10).reduce((s, b) => s + b[4], 0) / 10;
         const ma20 = prevBars.length >= 20 ? prevBars.slice(-20).reduce((s, b) => s + b[4], 0) / 20 : ma10;
+        // 14-day ATR from prior completed bars only (zero lookahead)
+        const atrWin = prevBars.slice(-14);
+        const atr = atrWin.reduce((s, b, idx) => {
+          const prevC = idx > 0 ? atrWin[idx - 1][4] : b[1];
+          const tr = Math.max(b[2] - b[3], Math.abs(b[2] - prevC), Math.abs(b[3] - prevC));
+          return s + tr;
+        }, 0) / Math.max(1, atrWin.length);
         let jScore = 0;
         if (pLast[4] > ma5 && ma5 > ma10) jScore += 2.2;
         else if (pLast[4] < ma5 && ma5 < ma10) jScore -= 2.2;
         if (pLast[4] > ma20) jScore += 1.0;
         const bias20 = ma20 > 0 ? ((pLast[4] / ma20) - 1) * 100 : 0;
         candidates.push({
-          code: item.code,
-          name: item.name,
-          kind: item.kind,
-          market: 'TW',
-          price: todayBar[1],
-          changePct: prevChg,
+          code: item.code, name: item.name, kind: item.kind, market: 'TW',
+          price: todayBar[1], changePct: prevChg, atr,
           judgeScore: jScore,
           arrangement: (ma5 > ma10 && ma10 >= ma20) ? '多頭排列' : (ma5 < ma10 ? '空頭排列' : '均線糾結'),
-          bias20,
-          streak: 0,
-          amt1Yi: 0,
+          bias20, streak: 0, amt1Yi: 0,
         });
       }
 
-      const openSlots = MAX_POSITIONS - Object.keys(sim.positions).length;
-      if (openSlots > 0 && sim.cash >= 3000) {
+      if (Object.keys(sim.positions).length < MAX_POSITIONS && sim.cash >= 3000) {
         const ranked = candidates
           .filter(c => !sim.positions[c.code])
           .map(c => ({ cand: c, ...scoreCandidate(c, { pUp: 0.55, pDown: 0.25 }) }))
           .filter(x => x.score >= 2.2)
           .sort((a, b) => b.score - a.score);
-        for (const pick of ranked.slice(0, openSlots)) {
-          if (sim.cash < 3000) break;
+        for (const pick of ranked) {
+          if (Object.keys(sim.positions).length >= MAX_POSITIONS || sim.cash < 3000) break;
           const stNow = computePortfolioStats(sim, openMap);
-          const budget = Math.min(sim.cash, Math.round(stNow.equity * 0.45));
-          if (budget < 2500) break;
-          executeBuy(sim, pick.cand, budget, `${d}T09:05:00+08:00`, d, `依 ${prevDate || '前日'} 收盤強勢訊號於開盤進場（評分 +${pick.score}：${pick.reasons.slice(0, 2).join('、')}）`);
+          const sizing = calcAtrPositionBudget(stNow.equity, sim.cash, pick.cand, RISK_PER_TRADE_PCT);
+          if (sizing.budget < 2500) continue;
+          if (!canAddPosition(sim, pick.cand, sizing.budget, stNow).ok) continue;
+          executeBuy(sim, pick.cand, sizing.budget, `${d}T09:05:00+08:00`, d, `依 ${prevDate || '前日'} 收盤強勢訊號於開盤進場（Pro評分+${pick.score}・ATR停損-${sizing.stopPct}%）`);
         }
       }
 
@@ -662,34 +884,36 @@
         const bar = byCode.get(pos.code)?.barMap.get(d);
         if (!bar) continue;
         const [, o, h, l, c] = bar;
-        const stopTriggerPx = pos.avgCost * (1 + STOP_LOSS_PCT / 100);
+        const stopTriggerPx = pos.stopPrice || (pos.avgCost * (1 + STOP_LOSS_PCT / 100));
         if (l <= stopTriggerPx) {
           const fillAt = Math.min(o, Math.round(stopTriggerPx * 100) / 100);
-          executeSell(sim, pos.code, fillAt, pos.shares, `${d}T11:00:00+08:00`, d, '停損', `盤中低點 ${l} 觸及 ${STOP_LOSS_PCT}% 硬停損線`);
+          executeSell(sim, pos.code, fillAt, pos.shares, `${d}T11:00:00+08:00`, d, '停損', `盤中低點 ${l} 觸及 ATR 停損線 ${stopTriggerPx}`);
           continue;
         }
         if (h > (pos.highPrice || pos.avgCost)) pos.highPrice = h;
-        const peakRet = ((pos.highPrice / pos.avgCost) - 1) * 100;
-        const closePullback = ((c / pos.highPrice) - 1) * 100;
-        if (peakRet >= TRAIL_ACTIVATE_PCT && closePullback <= -TRAIL_PULLBACK_PCT) {
-          executeSell(sim, pos.code, c, pos.shares, `${d}T13:20:00+08:00`, d, '移動停利', `盤中曾漲 +${peakRet.toFixed(1)}%，收盤回吐觸發移動停利`);
+        const rUnit = Math.max(0.01, pos.avgCost - stopTriggerPx);
+        const peakR = (pos.highPrice - pos.avgCost) / rUnit;
+        const trailPx = Math.max(pos.avgCost * 1.003, pos.atr > 0 ? (pos.highPrice - pos.atr) : (pos.highPrice * (1 - TRAIL_PULLBACK_PCT / 100)));
+        if (peakR >= TRAIL_ACTIVATE_R && c <= trailPx) {
+          executeSell(sim, pos.code, c, pos.shares, `${d}T13:20:00+08:00`, d, '移動停利', `曾達 +${peakR.toFixed(1)}R，收盤回測移動停利線出場`);
           continue;
         }
         if (isLastDay) {
-          executeSell(sim, pos.code, c, pos.shares, `${d}T13:25:00+08:00`, d, '結算', `5 日挑戰最終交易日收盤平倉結算`);
+          executeSell(sim, pos.code, c, pos.shares, `${d}T13:25:00+08:00`, d, '結算', '5 日挑戰最終交易日收盤平倉結算');
         } else {
           pos.lastPrice = c;
         }
       }
 
       const endStats = computePortfolioStats(sim, closeMap);
+      sim.peakEquity = endStats.peakEquity;
       sim.equityCurve.push({ ts: `${d}T13:30:00+08:00`, date: d, equity: endStats.equity, cash: endStats.cash, marketValue: endStats.marketValue });
     }
 
     sim.status = 'completed';
     sim.universeCount = universeBars.length;
     sim.lastScanAt = `${replayDates[replayDates.length - 1]}T13:30:00+08:00`;
-    sim.lastScanSummary = `完成 ${replayDates[0]}～${replayDates[replayDates.length - 1]} 共 5 個真實交易日快轉模擬`;
+    sim.lastScanSummary = `完成 ${replayDates[0]}～${replayDates[replayDates.length - 1]} 共 5 個真實交易日 Pro v3 快轉模擬`;
     return { ok: true, state: sim, stats: computePortfolioStats(sim, {}), dates: replayDates };
   }
 
@@ -700,6 +924,33 @@
   let extraQuotes = {};
   let usQuotes = {};
   let scanBusy = false;
+
+  async function fetchProTvScan(symbols, timeoutMs = 10000) {
+    const tickers = [...new Set(symbols)];
+    if (!tickers.length) return {};
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const r = await fetch('https://scanner.tradingview.com/global/scan?_=' + Date.now(), {
+        cache: 'no-store',
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ symbols: { tickers }, columns: PRO_TV_COLS }),
+        signal: ctrl.signal,
+      });
+      const j = await r.json();
+      const out = {};
+      for (const row of (j?.data || [])) {
+        if (!row?.s || !Array.isArray(row.d)) continue;
+        const q = {};
+        PRO_TV_COLS.forEach((k, i) => { q[k] = row.d[i] ?? null; });
+        if (q.close != null) out[row.s] = q;
+      }
+      return out;
+    } finally {
+      clearTimeout(tid);
+    }
+  }
 
   function storageKey() {
     return hostCtx?.CFG?.paperTraderStorageKey || 'tw-stock-paper-trader-private-v1';
@@ -731,6 +982,16 @@
     return px > 20 && px < 45 ? px : (Number(ptState?.lastFxRate) || DEFAULT_FX);
   }
 
+  function getFlashSentiment() {
+    const items = hostCtx?.state?.flash?.items || [];
+    let bull = 0, bear = 0;
+    for (const it of items.slice(0, 15)) {
+      if (it?.sent === 'bull') bull++;
+      else if (it?.sent === 'bear') bear++;
+    }
+    return { flashBull: bull, flashBear: bear };
+  }
+
   function buildMarketContext() {
     const { state, SNAP, sessionInfo, FC } = hostCtx;
     const ses = sessionInfo();
@@ -740,7 +1001,6 @@
     const candidates = [];
     const seen = new Set();
 
-    // 1. TW watchlist
     for (const w of state.watch || []) {
       if (w.kind !== 'stock' && w.kind !== 'etf') continue;
       const c = state.cards[w.code];
@@ -756,14 +1016,23 @@
         else if (streak < 0 && net < 0) streak--;
         else break;
       }
+      const bars = c.bars || [];
+      let atr = null;
+      if (bars.length >= 15) {
+        const win = bars.slice(-14);
+        atr = win.reduce((s, b, i) => {
+          const prevC = i > 0 ? win[i - 1][4] : b[1];
+          return s + Math.max(b[2] - b[3], Math.abs(b[2] - prevC), Math.abs(b[3] - prevC));
+        }, 0) / win.length;
+      }
       candidates.push({
         code: w.code, name: w.name, market: 'TW', kind: w.kind, price: c.price,
-        changePct: c.changePct ?? 0, judgeScore: c.judge?.score ?? null,
+        changePct: c.changePct ?? 0, open: c.open ?? null, high: c.high ?? null, low: c.low ?? null,
+        atr, judgeScore: c.judge?.score ?? null,
         arrangement: c.ind?.arrangement || '', bias20: c.ind?.bias20 ?? null, streak, amt1Yi: 0,
       });
     }
 
-    // 2. TW broader sector stocks
     const secAll = [...(SNAP.sector?.official || []), ...(SNAP.sector?.thematic || [])];
     for (const sec of secAll) {
       for (const con of (sec.constituents || [])) {
@@ -782,21 +1051,23 @@
       }
     }
 
-    // 3. US universe (live quotes from usQuotes cache)
     for (const u of US_UNIVERSE) {
       const q = usQuotes[u.code];
       if (!q || !(q.close > 0)) continue;
       priceMap[u.code] = q.close;
       candidates.push({
         code: u.code, name: u.name, market: 'US', kind: u.kind, price: q.close,
-        changePct: Number(q.change ?? 0), rsi: q.RSI ?? null, sma20: q.SMA20 ?? null,
-        macd: q['MACD.macd'] ?? null, macdSig: q['MACD.signal'] ?? null,
+        changePct: Number(q.change ?? 0), open: q.open ?? null, high: q.high ?? null, low: q.low ?? null,
+        atr: q.ATR ?? null, vwap: q.VWAP ?? null, rvol: q.relative_volume_10d_calc ?? null,
+        rsi: q.RSI ?? null, sma20: q.SMA20 ?? null, macd: q['MACD.macd'] ?? null, macdSig: q['MACD.signal'] ?? null,
       });
     }
 
     const dp = state.scenario?.pred?.directionProbs || [0.3, 0.35, 0.35];
     const qqqChg = usQuotes.QQQ?.change ?? state.risk?.ixic?.change ?? 0;
     const soxChg = state.risk?.sox?.change ?? 0;
+    const vix = Number(state.risk?.vix?.price ?? 18);
+    const flashSent = getFlashSentiment();
     return {
       nowMs: Date.now(),
       nowIso: new Date().toISOString(),
@@ -809,7 +1080,7 @@
       fxRate,
       candidates,
       priceMap,
-      macro: { pDown: dp[0], pFlat: dp[1], pUp: dp[2], qqqChg, soxChg },
+      macro: { pDown: dp[0], pFlat: dp[1], pUp: dp[2], qqqChg, soxChg, vix, ...flashSent },
     };
   }
 
@@ -851,6 +1122,7 @@
     const daysLeft = Math.max(0, (active.challengeDays || CHALLENGE_DAYS) - daysUsed);
     const isBgSynced = active.source === 'python_daemon';
     const liveSessLabel = [ctx.twOpen ? '台股盤中' : '', ctx.usOpen ? '美股盤中' : ''].filter(Boolean).join('＋');
+    const modeLabel = stats.riskMode === 'circuit_breaker' ? '🔴 回撤熔斷' : (stats.riskMode === 'defensive' ? '🟡 防禦減倉' : '🟢 正常風控');
     const statusBadge = replayView
       ? '<span class="pill" style="background:rgba(245,158,11,.2);color:var(--status-warn)">⏩ 5 日真實歷史快轉檢視中</span>'
       : active.status === 'completed'
@@ -867,11 +1139,11 @@
           <div class="pt-avatar">我</div>
           <div>
             <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px">
-              <h3 style="margin:0;font-size:17px">${esc(active.traderName || TRADER_NAME)}・台美雙市場 5 日翻倍挑戰</h3>
+              <h3 style="margin:0;font-size:17px">${esc(active.traderName || TRADER_NAME)}・專業量化版（Pro v3）</h3>
               <span class="pill" style="background:rgba(245,179,1,.18);color:var(--status-warn)">私人版專屬・100% 虛擬模擬</span>
               ${isBgSynced ? '<span class="pill">背景 Python 同步</span>' : ''}
             </div>
-            <div class="tiny dim" style="margin-top:2px">台股全市場零股（09:00–13:30）＋美股熱門/槓桿反向 ETF 碎股（22:30–05:00，匯率 USD/TWD ${fmt(stats.fxRate, 2)}）｜實扣手續費、證交稅與 0.1% 滑價</div>
+            <div class="tiny dim" style="margin-top:2px">ATR動態倉位與停損（單筆風險 2%）｜組合熱度 ≤ 6.5%｜淨槓桿 ≤ 1.8x｜同向槓桿互斥｜VWAP/CLV 防追高｜快訊情緒濾網（匯率 ${fmt(stats.fxRate, 2)}）</div>
           </div>
         </div>
         ${statusBadge}
@@ -880,15 +1152,15 @@
       <div class="pt-kpis">
         <div class="pt-kpi"><div class="tiny dim">目前總淨值（折合台幣）</div><div class="val num ${dirClass(stats.totalPnl)}">NT$ ${fmt(stats.equity, 0)}</div><div class="tiny num ${dirClass(stats.totalPnl)}">${signed(stats.totalPnl, 0)}（${signed(stats.totalPnlPct, 2)}%）</div></div>
         <div class="pt-kpi"><div class="tiny dim">目標進度（5萬→10萬）</div><div class="val num">${fmt(stats.progressPct, 1)}%</div><div class="tiny dim">距 10 萬還差 ${fmt(Math.max(0, active.targetEquity - stats.equity), 0)}</div></div>
+        <div class="pt-kpi"><div class="tiny dim">組合熱度 / 淨有效槓桿</div><div class="val num" style="color:${stats.portfolioHeatPct > 6 ? 'var(--status-warn)' : 'var(--accent)'}">${fmt(stats.portfolioHeatPct, 1)}% / ${signed(stats.netLeverage, 2)}x</div><div class="tiny dim">${modeLabel}｜回撤 ${fmt(stats.drawdownPct, 1)}%</div></div>
         <div class="pt-kpi"><div class="tiny dim">虛擬可用現金</div><div class="val num">NT$ ${fmt(stats.cash, 0)}</div><div class="tiny dim">持股水位 ${fmt(stats.investedPct, 1)}%（${stats.positionsList.length} 檔）</div></div>
-        <div class="pt-kpi"><div class="tiny dim">已實現損益 / 勝率</div><div class="val num ${dirClass(stats.realizedPnl)}">${signed(stats.realizedPnl, 0)}</div><div class="tiny dim">${stats.winRate != null ? `勝率 ${fmt(stats.winRate, 1)}%（${active.wins}勝${active.losses}敗）` : '尚無平倉紀錄'}</div></div>
-        <div class="pt-kpi"><div class="tiny dim">累計扣除稅費</div><div class="val num" style="color:var(--status-warn)">NT$ ${fmt((active.totalFees || 0) + (active.totalTax || 0), 0)}</div><div class="tiny dim">手續費 ${fmt(active.totalFees || 0, 0)} + 稅 ${fmt(active.totalTax || 0, 0)}</div></div>
+        <div class="pt-kpi"><div class="tiny dim">已實現損益 / 稅費</div><div class="val num ${dirClass(stats.realizedPnl)}">${signed(stats.realizedPnl, 0)}</div><div class="tiny dim">${stats.winRate != null ? `勝率 ${fmt(stats.winRate, 0)}%` : '尚無平倉'}｜稅費 ${fmt((active.totalFees || 0) + (active.totalTax || 0), 0)}</div></div>
       </div>
 
       <div class="pt-prog">
         <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px">
           <span class="dim">本金 NT$ ${fmt(active.initialCash, 0)}</span>
-          <b>目前 NT$ ${fmt(stats.equity, 0)}（剩餘 ${daysLeft} 個交易日）</b>
+          <b>目前 NT$ ${fmt(stats.equity, 0)}（剩餘 ${daysLeft} 個交易日｜快訊 利多${ctx.macro.flashBull}/利空${ctx.macro.flashBear}）</b>
           <span class="dim">目標 NT$ ${fmt(active.targetEquity, 0)}（+100%）</span>
         </div>
         <div class="pt-prog-bar"><div class="pt-prog-fill" style="width:${fmt(stats.progressPct, 1)}%"></div></div>
@@ -908,15 +1180,15 @@
 
       <div class="pt-grid2">
         <div class="pt-box">
-          <h4 style="margin:0 0 8px;font-size:13px">目前虛擬庫存（台股零股＋美股碎股即時估價）</h4>
-          <div class="tscroll"><table class="tbl"><thead><tr><th>市場/標的</th><th>股數</th><th>均價</th><th>現價</th><th>台幣損益</th><th>風控線</th>${replayView ? '' : '<th>操作</th>'}</tr></thead>
+          <h4 style="margin:0 0 8px;font-size:13px">目前虛擬庫存（ATR 動態停損與 R 倍數追蹤）</h4>
+          <div class="tscroll"><table class="tbl"><thead><tr><th>市場/標的</th><th>股數</th><th>均價</th><th>現價</th><th>台幣損益 / R</th><th>ATR風控線</th>${replayView ? '' : '<th>操作</th>'}</tr></thead>
           <tbody>${stats.positionsList.map(p => `<tr>
-            <td><span class="pill" style="padding:1px 6px;font-size:10px;margin-right:4px">${p.market === 'US' ? '美股' : '台股'}</span><b>${esc(p.code)}</b> ${esc(p.name)}</td>
+            <td><span class="pill" style="padding:1px 6px;font-size:10px;margin-right:4px">${p.market === 'US' ? '美股' : '台股'}</span><b>${esc(p.code)}</b> ${esc(p.name)}${Math.abs(p.lev) >= 2 ? ` <span class="tiny dim">(${p.lev > 0 ? '+' : ''}${p.lev}x)</span>` : ''}</td>
             <td class="num">${p.market === 'US' ? fmt(p.shares, 2) : fmt(p.shares, 0)}</td>
             <td class="num">${p.market === 'US' ? '$' : ''}${fmt(p.avgCost, 2)}</td>
             <td class="num">${p.market === 'US' ? '$' : ''}${fmt(p.livePx, 2)}</td>
-            <td class="num ${dirClass(p.pnl)}">${signed(p.pnl, 0)} (${signed(p.pnlPct, 1)}%)</td>
-            <td class="tiny dim num">${p.trailStopPx ? `停利 ${p.market === 'US' ? '$' : ''}${fmt(p.trailStopPx, 2)}` : `停損 ${p.market === 'US' ? '$' : ''}${fmt(p.stopPx, 2)}`}</td>
+            <td class="num ${dirClass(p.pnl)}">${signed(p.pnl, 0)} (${signed(p.currentR, 1)}R)</td>
+            <td class="tiny dim num">${p.trailStopPx ? `保本 ${p.market === 'US' ? '$' : ''}${fmt(p.trailStopPx, 2)}` : `停損 ${p.market === 'US' ? '$' : ''}${fmt(p.stopPx, 2)}`}</td>
             ${replayView ? '' : `<td><button class="btn" style="min-height:28px;padding:0 10px;font-size:12px" data-pt="close-pos" data-code="${esc(p.code)}">平倉</button></td>`}
           </tr>`).join('') || `<tr><td colspan="${replayView ? 6 : 7}" class="dim">目前空手（100% 虛擬現金待機）</td></tr>`}</tbody></table></div>
         </div>
@@ -952,10 +1224,10 @@
     try {
       const usSes = isUsMarketOpen(Date.now());
       const hasUsPos = Object.values(ptState.positions || {}).some(p => isUsMarket(p.code, p.market, p.kind));
-      if ((usSes.open || hasUsPos || forceToast) && typeof hostCtx.fetchTvScan === 'function') {
+      if (usSes.open || hasUsPos || forceToast) {
         try {
           const syms = US_UNIVERSE.map(u => u.tv);
-          const qMap = await hostCtx.fetchTvScan(syms, 9000);
+          const qMap = await fetchProTvScan(syms, 9000);
           for (const u of US_UNIVERSE) {
             if (qMap[u.tv]?.close > 0) usQuotes[u.code] = qMap[u.tv];
           }
@@ -963,20 +1235,26 @@
       }
 
       const ctx = buildMarketContext();
-      if (ctx.twOpen && typeof hostCtx.fetchTvScan === 'function') {
+      if (ctx.twOpen) {
         const extraPicks = ctx.candidates
           .filter(c => c.market === 'TW' && !hostCtx.state.cards[c.code] && c.amt1Yi >= 1.0)
           .sort((a, b) => b.amt1Yi - a.amt1Yi)
           .slice(0, 12);
         if (extraPicks.length) {
           try {
-            const qMap = await hostCtx.fetchTvScan(extraPicks.map(x => `TWSE:${x.code}`), 8000);
+            const qMap = await fetchProTvScan(extraPicks.map(x => `TWSE:${x.code}`), 8000);
             for (const p of extraPicks) {
               const q = qMap[`TWSE:${p.code}`];
               if (q && q.close > 0) {
                 extraQuotes[p.code] = q.close;
                 p.price = q.close;
                 p.changePct = q.change ?? p.changePct;
+                p.open = q.open ?? p.open;
+                p.high = q.high ?? p.high;
+                p.low = q.low ?? p.low;
+                p.atr = q.ATR ?? p.atr;
+                p.vwap = q.VWAP ?? p.vwap;
+                p.rvol = q.relative_volume_10d_calc ?? p.rvol;
                 ctx.priceMap[p.code] = q.close;
               }
             }
@@ -1049,7 +1327,7 @@
     sec.className = 'aux';
     sec.innerHTML = `
       <button class="auxhead" data-aux="paper-trader" aria-expanded="true">
-        <h2>${TRADER_NAME}（台美股虛擬 5 萬 → 10 萬自動交易實驗）</h2><span class="aux-arrow">▲</span>
+        <h2>${TRADER_NAME}（台美股專業量化虛擬 5 萬 → 10 萬實驗）</h2><span class="aux-arrow">▲</span>
       </button>
       <div id="aux-paper-trader" class="card"><div id="paper-trader-body"></div></div>
     `;
@@ -1150,6 +1428,7 @@
 
   return {
     TRADER_NAME,
+    STRATEGY_VERSION,
     INITIAL_CASH,
     TARGET_EQUITY,
     CHALLENGE_DAYS,
@@ -1157,6 +1436,11 @@
     isUsMarket,
     isUsMarketOpen,
     isEtfCode,
+    getLeverage,
+    getCorrGroup,
+    calcDynamicStopPct,
+    calcAtrPositionBudget,
+    canAddPosition,
     calcBuyFill,
     calcSellFill,
     createInitialState,
