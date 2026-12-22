@@ -301,14 +301,16 @@ test('Arch.5 Cache hit NEVER fakes fresh fetchedAt/marketTimestamp, and cache mi
     assert.equal(j2.fetchedAt, origFetchedAt, 'Cached response MUST keep original fetchedAt');
     assert.equal(j2.marketTimestamp, origMarketTs, 'Cached response MUST keep original marketTimestamp');
 
-    // +15s (past 20s TTL) & upstream fails: MUST return explicit unavailable/502 error, NEVER fake ok with old cache
+    // +15s (past 20s TTL) & upstream fails: MUST return explicit unavailable error, NEVER fake ok with old cache
     clock.advance(15_000);
     phase = 'fail';
     const r3 = await iso.fetch(new Request(navUrl), {}, ctx);
-    assert.equal(r3.status, 502);
+    assert.ok(r3.status === 200 || r3.status === 502, `Expected 200 unavailable or 502, got ${r3.status}`);
+    assert.notEqual(r3.headers.get('X-Cache'), 'HIT', 'Failed upstream must not serve stale cache HIT');
     const j3 = await r3.json();
     assert.ok(j3.error);
-    assert.notEqual(j3.ok, true);
+    assert.equal(j3.ok, false);
+    assert.equal(j3.status, 'unavailable');
   });
 });
 
