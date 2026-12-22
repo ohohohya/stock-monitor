@@ -51,9 +51,10 @@ jobs:
         run: |
           node --check frontend/finance_core.js
           node --check frontend/app.js
+          node --check frontend/paper_trader.js
           node --check worker/worker.js
           node --check worker/dev_server.mjs
-          node --test tests/test_finance_core.mjs tests/test_p1_finance.mjs tests/test_p2a_sources.mjs tests/test_p2b_worker_sources.mjs tests/test_p2b_cache_architecture.mjs tests/test_p3c_model_integration.mjs
+          node --test tests/test_finance_core.mjs tests/test_p1_finance.mjs tests/test_p2a_sources.mjs tests/test_p2b_worker_sources.mjs tests/test_p2b_cache_architecture.mjs tests/test_p3c_model_integration.mjs tests/test_paper_trader.mjs
 
       - name: Verify offline dual-target build (private & public)
         run: |

@@ -3178,6 +3178,7 @@ async function refreshQuotes(force=false){
     state.lastQuoteCheckAt=Date.now();
     for(const w of state.watch)deriveCard(w.code);
     renderRisk();renderCards();renderCompare();renderEtfCompare();if(state.openAux.portfolio)renderPortfolio();renderVerify();
+    if(CFG.enablePaperTrader&&window.PaperTrader)window.PaperTrader.onQuotesUpdated();
     if(detailChartRefreshFn)detailChartRefreshFn();
   }finally{quoteInFlight=false;}
 }
@@ -4047,6 +4048,9 @@ function init(){
   }
   $('#aux-portfolio').style.display=state.openAux.portfolio?'':'none';
   renderPortfolio();
+  if(CFG.enablePaperTrader&&window.PaperTrader){
+    try{window.PaperTrader.init({CFG,SNAP,state,FC,sessionInfo,stampOf,fetchTvScan:tvBatch,dirClass,fmt,signed,esc,toast});}catch(e){console.error('[PaperTrader]',e);}
+  }
   // live data (also trigger FinMind-free full refresh + relay flash)
   refreshQuotes(true);
   refreshFlash();

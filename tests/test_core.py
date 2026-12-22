@@ -190,12 +190,14 @@ def test_private_and_public_privacy_isolation(tmp_path):
     priv_html = priv_path.read_text(encoding="utf-8")
     assert "43755" in priv_html and "11.15" in priv_html
     assert '"mode": "private"' in priv_html
+    assert '"enablePaperTrader": true' in priv_html and "平行宇宙的我" in priv_html
 
     pub_path = build.build_target("public", snap, out_path=tmp_path / "public.html")
     pub_html = pub_path.read_text(encoding="utf-8")
     build.assert_public_privacy(pub_html)
     assert '"mode": "public"' in pub_html
     assert '"defaultPortfolio": null' in pub_html
+    assert '"enablePaperTrader": false' in pub_html and "平行宇宙的我" not in pub_html
     assert "即時推估" in pub_html
 
 

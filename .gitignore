@@ -1,8 +1,10 @@
 # Sensitive / private local data (MUST NEVER be pushed to public GitHub repo)
 data/private_portfolio.json
+data/paper_trader_state.json
 data/sector_cache/
 dist/
 開啟私人版.bat
+啟動平行宇宙的我.bat
 
 # Python / Node / Test caches & artifacts
 __pycache__/

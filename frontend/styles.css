@@ -160,6 +160,22 @@ h2.sec{font-size:18px;margin:0}
 .kchart-layer-ico{display:inline-block;width:14px;height:8px;border-radius:2px;position:relative}
 .kl-line{height:2px;background:#f59e0b;border-radius:99px}
 .kl-res{background:rgba(217,45,32,.22);border:1px solid rgba(217,45,32,.72)}
+.pt-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.pt-title-wrap{display:flex;align-items:center;gap:10px}
+.pt-avatar{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,#2563eb,#0ea5e9);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;color:#fff;flex:0 0 auto}
+.pt-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-top:12px}
+.pt-kpi{background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:9px 11px}
+.pt-kpi .val{font-size:17px;font-weight:800;margin-top:2px}
+.pt-prog{margin-top:10px;background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:9px 11px}
+.pt-prog-bar{height:10px;border-radius:999px;background:var(--bg);overflow:hidden;margin-top:6px}
+.pt-prog-fill{height:100%;background:linear-gradient(90deg,#38bdf8,var(--up));border-radius:999px;transition:width .3s}
+.pt-grid2{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
+@media(min-width:900px){.pt-grid2{grid-template-columns:1.35fr 1fr}}
+.pt-box{background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:11px;min-width:0}
+.pt-log-item{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px}
+.pt-log-item:last-child{border-bottom:none}
+.pt-b,.pt-s{display:inline-block;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:800;color:#fff;margin-right:6px}
+.pt-b{background:var(--up)}.pt-s{background:var(--down)}
 .kl-sup{background:rgba(7,148,85,.22);border:1px solid rgba(7,148,85,.72)}
 .kl-fib{height:0;border-top:2px dashed #94a3b8}
 .kchart-canvas-wrap{position:relative;width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
