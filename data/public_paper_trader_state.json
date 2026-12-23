@@ -11,34 +11,31 @@
     "2026-12-23"
   ],
   "status": "running",
-  "cash": 14928,
+  "cash": 47376,
   "peakEquity": 50176,
-  "positions": {
-    "TMF": {
-      "code": "TMF",
-      "name": "微型臺指期貨",
+  "positions": {},
+  "trades": [
+    {
+      "id": "PYF1798033435",
+      "ts": "2026-12-23T21:43:53+08:00",
+      "date": "2026-12-23",
       "market": "TW_FUT",
       "currency": "TWD",
-      "kind": "futures",
-      "direction": "LONG",
-      "multiplier": 10,
+      "fxRate": 1.0,
+      "side": "SELL",
+      "tag": "停損",
+      "code": "TMF",
+      "name": "微型臺指期貨",
       "shares": 1,
-      "avgCost": 37654.0,
-      "highPrice": 37654.0,
-      "bestPrice": 37676.0,
-      "lastPrice": 37676.0,
-      "marginLocked": 35050,
-      "stopPts": 180,
-      "stopPrice": 37474.0,
-      "entryFee": 15,
-      "entryTax": 7,
-      "entryTime": "2026-12-23T15:24:27+08:00",
-      "entryDate": "2026-12-23",
-      "halfTpDone": false,
-      "pyramided": false
-    }
-  },
-  "trades": [
+      "price": 37396.0,
+      "gross": 35050,
+      "fee": 15,
+      "tax": 7,
+      "net": 32448,
+      "realizedPnl": -2624,
+      "realizedPnlPct": -7.49,
+      "reason": "微台指觸及停損線 37474"
+    },
     {
       "id": "PYF1798010669",
       "ts": "2026-12-23T15:24:27+08:00",
@@ -82,18 +79,27 @@
       "equity": 50176,
       "cash": 14928,
       "marketValue": 35248
+    },
+    {
+      "ts": "2026-12-23T21:43:53+08:00",
+      "date": "2026-12-23",
+      "equity": 47376,
+      "cash": 47376,
+      "marketValue": 0
     }
   ],
-  "cooldowns": {},
-  "totalFees": 15,
-  "totalTax": 7,
+  "cooldowns": {
+    "TMF": 1798034035593
+  },
+  "totalFees": 30,
+  "totalTax": 14,
   "wins": 0,
-  "losses": 0,
-  "realizedPnl": 0,
-  "lastFxRate": 33.137,
-  "lastScanAt": "2026-12-23T15:29:50+08:00",
-  "lastScanSummary": "微台夜盤 方案B 進取挑戰檔掃描 1 檔，成交 0 筆｜熱度 4.03%｜淨槓桿 +7.51x",
+  "losses": 1,
+  "realizedPnl": -2624,
+  "lastFxRate": 33.05,
+  "lastScanAt": "2026-12-23T21:43:53+08:00",
+  "lastScanSummary": "微台夜盤 方案B 進取快打檔掃描 1 檔，成交 1 筆｜熱度 0.0%｜淨槓桿 +0.00x",
   "universeCount": 1,
-  "updatedAt": "2026-12-23T15:29:50+08:00",
+  "updatedAt": "2026-12-23T21:43:53+08:00",
   "source": "github_actions"
 }
