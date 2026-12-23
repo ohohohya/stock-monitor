@@ -317,3 +317,9 @@ test('PT.13 Holding TMF futures no longer blocks spot US/TW entries & +80pt brea
   assert.ok(pt.positions.TMF.stopPrice > pt.positions.TMF.avgCost, 'TMF stop should move above entry after +80 pts');
   assert.ok(pt.positions.NVDA, `Remaining cash should be allowed to buy NVDA while holding TMF (blocked: ${res.blockedReasons.join(',')})`);
 });
+
+test('PT.14 Trade timestamp formatter always renders Asia/Taipei time for both UTC and +08:00', () => {
+  assert.equal(PaperTrader.fmtTradeTs('2026-12-23T15:35:12.000Z'), '12-23 23:35');
+  assert.equal(PaperTrader.fmtTradeTs('2026-12-23T14:34:00.000Z'), '12-23 22:34');
+  assert.equal(PaperTrader.fmtTradeTs('2026-12-23T23:35:00+08:00'), '12-23 23:35');
+});

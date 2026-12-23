@@ -320,6 +320,27 @@
     return Math.min(MAX_TARGET_EQUITY, n);
   }
 
+  function fmtTradeTs(ts) {
+    if (!ts) return '—';
+    const ms = Date.parse(String(ts));
+    if (!Number.isFinite(ms)) return String(ts).slice(5, 16).replace('T', ' ');
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Taipei',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).formatToParts(new Date(ms));
+      const m = Object.fromEntries(parts.map(p => [p.type, p.value]));
+      const hh = m.hour === '24' ? '00' : m.hour;
+      return `${m.month}-${m.day} ${hh}:${m.minute}`;
+    } catch (e) {
+      return String(ts).slice(5, 16).replace('T', ' ');
+    }
+  }
+
   function fmtShortAmt(n) {
     const v = Number(n) || 0;
     if (v >= 10000 && v % 1000 === 0) {
@@ -1873,7 +1894,7 @@
           </div>
           <div style="text-align:right;white-space:nowrap">
             ${t.realizedPnl != null ? `<div class="num ${dirClass(t.realizedPnl)}" style="font-weight:700">${signed(t.realizedPnl, 0)} 元 (${signed(t.realizedPnlPct, 1)}%)</div>` : ''}
-            <div class="tiny dim">${esc(String(t.ts || '').slice(5, 16).replace('T', ' '))}</div>
+            <div class="tiny dim">${esc(fmtTradeTs(t.ts))}</div>
           </div>
         </div>`).join('') || '<div class="small dim">尚無模擬成交紀錄。台股 09:00–13:30、微台指日盤 08:45–13:45／夜盤 15:00–05:00 與美股 22:30–05:00 會自動下單。</div>'}
       </div>
@@ -2162,6 +2183,7 @@
     calcSellFill,
     normalizeInitialCash,
     normalizeTargetEquity,
+    fmtTradeTs,
     createInitialState,
     computePortfolioStats,
     scoreFuturesCandidate,
