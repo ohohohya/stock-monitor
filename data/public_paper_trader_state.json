@@ -25,7 +25,7 @@
       "shares": 17.2164,
       "avgCost": 41.56,
       "highPrice": 42.555,
-      "lastPrice": 40.95,
+      "lastPrice": 41.05,
       "atr": 1.4,
       "stopPct": 5.04,
       "stopPrice": 39.47,
@@ -47,7 +47,7 @@
       "shares": 2.5905,
       "avgCost": 275.68,
       "highPrice": 278.84,
-      "lastPrice": 278.097888,
+      "lastPrice": 277.75,
       "atr": 5.72,
       "stopPct": 3.11,
       "stopPrice": 267.11,
@@ -447,6 +447,13 @@
       "equity": 47091,
       "cash": 59,
       "marketValue": 47032
+    },
+    {
+      "ts": "2026-12-24T04:10:15+08:00",
+      "date": "2026-12-24",
+      "equity": 47118,
+      "cash": 59,
+      "marketValue": 47059
     }
   ],
   "cooldowns": {
@@ -458,9 +465,9 @@
   "losses": 1,
   "realizedPnl": -2624,
   "lastFxRate": 33.06,
-  "lastScanAt": "2026-12-24T04:00:14+08:00",
-  "lastScanSummary": "微台夜盤＋美股盤中 方案B 進取快打檔掃描 62 檔，成交 0 筆｜熱度 3.79%｜淨槓桿 +1.00x",
-  "universeCount": 62,
-  "updatedAt": "2026-12-24T04:00:14+08:00",
+  "lastScanAt": "2026-12-24T04:10:15+08:00",
+  "lastScanSummary": "微台夜盤＋美股盤中 方案B 進取快打檔掃描 60 檔，成交 0 筆｜熱度 3.84%｜淨槓桿 +1.00x",
+  "universeCount": 60,
+  "updatedAt": "2026-12-24T04:10:15+08:00",
   "source": "github_actions"
 }
