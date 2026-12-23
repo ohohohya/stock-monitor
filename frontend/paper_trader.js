@@ -1,4 +1,4 @@
-/* Private-only Virtual Senior Stock & Futures Trader ("平行宇宙的我" Pro v4)
+/* Virtual Senior Stock & Futures Trader ("巴肥特" Pro v4)
  * Supports: TW Spot (odd-lots) + US Stocks/ETFs (fractional) + TAIFEX Micro-TAIEX Futures TMF (Day 08:45-13:45 & Night 15:00-05:00, LONG/SHORT).
  * 100% paper trading, zero real brokerage orders.
  */
@@ -9,10 +9,13 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const TRADER_NAME = '平行宇宙的我';
+  const TRADER_NAME = '巴肥特';
   const STRATEGY_VERSION = 'Pro v4 (方案B進取+加碼+微台日夜盤)';
   const INITIAL_CASH = 50000;
   const TARGET_EQUITY = 100000;
+  const MIN_INITIAL_CASH = 10000;
+  const MAX_INITIAL_CASH = 100000000;
+  const MAX_TARGET_EQUITY = 1000000000;
   const CHALLENGE_DAYS = 5;
   const FEE_RATE = 0.001425;
   const FEE_DISC = 0.28;
@@ -290,24 +293,48 @@
     };
   }
 
-  function createInitialState(startDate = '', riskProfile = 'aggressive') {
+  function normalizeInitialCash(val) {
+    const n = Math.round(Number(val));
+    if (!Number.isFinite(n) || n < MIN_INITIAL_CASH) return INITIAL_CASH;
+    return Math.min(MAX_INITIAL_CASH, n);
+  }
+
+  function normalizeTargetEquity(val, initCash) {
+    const base = normalizeInitialCash(initCash);
+    const n = Math.round(Number(val));
+    if (!Number.isFinite(n) || n <= base) return Math.min(MAX_TARGET_EQUITY, base * 2);
+    return Math.min(MAX_TARGET_EQUITY, n);
+  }
+
+  function fmtShortAmt(n) {
+    const v = Number(n) || 0;
+    if (v >= 10000 && v % 1000 === 0) {
+      const w = v / 10000;
+      return `${Number.isInteger(w) ? w : w.toFixed(1)}萬`;
+    }
+    return `NT$ ${Math.round(v).toLocaleString()}`;
+  }
+
+  function createInitialState(startDate = '', riskProfile = 'aggressive', initialCash = INITIAL_CASH, targetEquity = null) {
     const nowIso = new Date().toISOString();
+    const initCash = normalizeInitialCash(initialCash);
+    const tgtEq = normalizeTargetEquity(targetEquity, initCash);
     return {
       version: 4,
       strategyVersion: STRATEGY_VERSION,
       riskProfile: RISK_PROFILES[riskProfile] ? riskProfile : 'aggressive',
       traderName: TRADER_NAME,
-      initialCash: INITIAL_CASH,
-      targetEquity: TARGET_EQUITY,
+      initialCash: initCash,
+      targetEquity: tgtEq,
       challengeDays: CHALLENGE_DAYS,
       startDate: startDate || nowIso.slice(0, 10),
       tradingDaysUsed: [],
       status: 'running',
-      cash: INITIAL_CASH,
-      peakEquity: INITIAL_CASH,
+      cash: initCash,
+      peakEquity: initCash,
       positions: {},
       trades: [],
-      equityCurve: [{ ts: nowIso, date: startDate || nowIso.slice(0, 10), equity: INITIAL_CASH, cash: INITIAL_CASH, marketValue: 0 }],
+      equityCurve: [{ ts: nowIso, date: startDate || nowIso.slice(0, 10), equity: initCash, cash: initCash, marketValue: 0 }],
       cooldowns: {},
       totalFees: 0,
       totalTax: 0,
@@ -320,6 +347,7 @@
       universeCount: 0,
       updatedAt: nowIso,
       source: 'browser',
+      customConfig: false,
     };
   }
 
@@ -1381,8 +1409,19 @@
     }
   }
 
+  let lastCloudSyncMs = 0;
+
   function storageKey() {
-    return hostCtx?.CFG?.paperTraderStorageKey || 'tw-stock-paper-trader-private-v1';
+    return hostCtx?.CFG?.paperTraderStorageKey || 'tw-stock-paper-trader-public-v1';
+  }
+
+  function normalizeLoadedState(st) {
+    if (!st || typeof st !== 'object') return createInitialState(hostCtx?.FC?.tpDateStr?.() || '');
+    if (!st.riskProfile) st.riskProfile = 'aggressive';
+    st.traderName = TRADER_NAME;
+    st.initialCash = normalizeInitialCash(st.initialCash);
+    st.targetEquity = normalizeTargetEquity(st.targetEquity, st.initialCash);
+    return st;
   }
 
   function loadState() {
@@ -1394,12 +1433,53 @@
     const def = hostCtx?.CFG?.defaultPaperTrader || null;
     let chosen = def ? JSON.parse(JSON.stringify(def)) : (local || createInitialState(hostCtx?.FC?.tpDateStr?.() || ''));
     if (local && def) {
-      const lt = Date.parse(local.updatedAt || '') || 0;
-      const dt = Date.parse(def.updatedAt || '') || 0;
-      chosen = dt > lt ? JSON.parse(JSON.stringify(def)) : local;
+      if (local.customConfig) {
+        chosen = local;
+      } else {
+        const lt = Date.parse(local.updatedAt || '') || 0;
+        const dt = Date.parse(def.updatedAt || '') || 0;
+        chosen = dt > lt ? JSON.parse(JSON.stringify(def)) : local;
+      }
     }
-    if (!chosen.riskProfile) chosen.riskProfile = 'aggressive';
-    return chosen;
+    return normalizeLoadedState(chosen);
+  }
+
+  async function syncCloudState(forceToast = false) {
+    const url = hostCtx?.CFG?.paperTraderCloudUrl;
+    if (!url) {
+      if (forceToast) hostCtx?.toast?.('目前無設定雲端同步來源');
+      return false;
+    }
+    try {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 7000);
+      let resp;
+      try {
+        resp = await fetch(`${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`, { cache: 'no-store', signal: ctrl.signal });
+      } finally {
+        clearTimeout(tid);
+      }
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const cloud = await resp.json();
+      if (!cloud || typeof cloud.cash !== 'number' || typeof cloud.positions !== 'object') throw new Error('無效雲端帳本');
+      lastCloudSyncMs = Date.now();
+      const ct = Date.parse(cloud.updatedAt || '') || 0;
+      const lt = Date.parse(ptState?.updatedAt || '') || 0;
+      if (forceToast || (!ptState?.customConfig && ct > lt)) {
+        ptState = normalizeLoadedState(cloud);
+        ptState.customConfig = false;
+        replayView = null;
+        saveState();
+        renderPanel();
+        if (forceToast) hostCtx?.toast?.(`已同步雲端「${TRADER_NAME}」最新戰績`);
+        return true;
+      }
+      if (forceToast) hostCtx?.toast?.('目前已是雲端最新戰績');
+      return false;
+    } catch (e) {
+      if (forceToast) hostCtx?.toast?.('雲端同步失敗：' + e.message);
+      return false;
+    }
   }
 
   function saveState() {
@@ -1588,15 +1668,27 @@
               ? `<span class="pill" style="background:rgba(34,197,94,.18);color:var(--status-ok)">● ${liveSessLabel}自動交易中（第 ${Math.max(1, daysUsed)}/${active.challengeDays} 日）</span>`
               : `<span class="pill" style="background:rgba(56,189,248,.16);color:var(--accent)">● 休市待機（微台夜盤 15:00 開盤）</span>`);
 
+    const isPublic = hostCtx?.CFG?.mode === 'public';
+    const isCloudSynced = active.source === 'github_actions' || active.source === 'python_daemon';
+    const initAmt = Number(active.initialCash || INITIAL_CASH);
+    const tgtAmt = Number(active.targetEquity || initAmt * 2);
+    const tgtGainPct = initAmt > 0 ? ((tgtAmt / initAmt) - 1) * 100 : 100;
+    const headTitle = document.querySelector('#sec-paper-trader .auxhead h2');
+    if (headTitle) headTitle.textContent = `${TRADER_NAME}（台美股＋微台日夜盤期貨 ${fmtShortAmt(initAmt)} → ${fmtShortAmt(tgtAmt)} 挑戰）`;
+
+    const modeBadgeText = active.customConfig
+      ? '自訂本金目標・本機模擬'
+      : (isPublic ? '公開模擬・雲端 24H 自動交易' : '私人版・100% 虛擬模擬');
+
     body.innerHTML = `
       <div class="pt-head">
         <div class="pt-title-wrap">
-          <div class="pt-avatar">我</div>
+          <div class="pt-avatar">巴</div>
           <div>
             <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px">
               <h3 style="margin:0;font-size:17px">${esc(active.traderName || TRADER_NAME)}・Pro v4（${esc(prof.label)}）</h3>
-              <span class="pill" style="background:rgba(245,179,1,.18);color:var(--status-warn)">私人版專屬・100% 虛擬模擬</span>
-              ${isBgSynced ? '<span class="pill">背景 Python 同步</span>' : ''}
+              <span class="pill" style="background:rgba(245,179,1,.18);color:var(--status-warn)">${modeBadgeText}</span>
+              ${isCloudSynced && !active.customConfig ? '<span class="pill">☁ 雲端排程同步</span>' : ''}
             </div>
             <div class="tiny dim" style="margin-top:2px">台股零股(09:00–13:30)＋微台指期貨日夜盤(08:45–13:45 / 15:00–05:00，原始保證金 35,050)＋美股碎股(22:30–05:00)｜單筆風險 ${prof.riskPerTradePct}%｜${prof.allowPyramid ? '含+1R盈利加碼' : '無加碼'}</div>
           </div>
@@ -1606,7 +1698,7 @@
 
       <div class="pt-kpis">
         <div class="pt-kpi"><div class="tiny dim">目前總淨值（折合台幣）</div><div class="val num ${dirClass(stats.totalPnl)}">NT$ ${fmt(stats.equity, 0)}</div><div class="tiny num ${dirClass(stats.totalPnl)}">${signed(stats.totalPnl, 0)}（${signed(stats.totalPnlPct, 2)}%）</div></div>
-        <div class="pt-kpi"><div class="tiny dim">目標進度（5萬→10萬）</div><div class="val num">${fmt(stats.progressPct, 1)}%</div><div class="tiny dim">距 10 萬還差 ${fmt(Math.max(0, active.targetEquity - stats.equity), 0)}</div></div>
+        <div class="pt-kpi"><div class="tiny dim">目標進度（${esc(fmtShortAmt(initAmt))}→${esc(fmtShortAmt(tgtAmt))}）</div><div class="val num">${fmt(stats.progressPct, 1)}%</div><div class="tiny dim">距目標還差 ${fmt(Math.max(0, tgtAmt - stats.equity), 0)}</div></div>
         <div class="pt-kpi"><div class="tiny dim">組合熱度 / 淨有效槓桿</div><div class="val num" style="color:${stats.portfolioHeatPct > prof.maxPortfolioHeatPct * 0.85 ? 'var(--status-warn)' : 'var(--accent)'}">${fmt(stats.portfolioHeatPct, 1)}% / ${signed(stats.netLeverage, 2)}x</div><div class="tiny dim">${modeLabel}｜回撤 ${fmt(stats.drawdownPct, 1)}%${stats.marginRatioPct != null ? `｜維持率 ${fmt(stats.marginRatioPct, 0)}%` : ''}</div></div>
         <div class="pt-kpi"><div class="tiny dim">虛擬可用現金</div><div class="val num">NT$ ${fmt(stats.cash, 0)}</div><div class="tiny dim">持股/保證金水位 ${fmt(stats.investedPct, 1)}%（${stats.positionsList.length} 檔）</div></div>
         <div class="pt-kpi"><div class="tiny dim">已實現損益 / 稅費</div><div class="val num ${dirClass(stats.realizedPnl)}">${signed(stats.realizedPnl, 0)}</div><div class="tiny dim">${stats.winRate != null ? `勝率 ${fmt(stats.winRate, 0)}%` : '尚無平倉'}｜稅費 ${fmt((active.totalFees || 0) + (active.totalTax || 0), 0)}</div></div>
@@ -1614,9 +1706,9 @@
 
       <div class="pt-prog">
         <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px">
-          <span class="dim">本金 NT$ ${fmt(active.initialCash, 0)}</span>
+          <span class="dim">本金 NT$ ${fmt(initAmt, 0)}</span>
           <b>目前 NT$ ${fmt(stats.equity, 0)}（剩餘 ${daysLeft} 個交易日｜快訊 利多${ctx.macro.flashBull}/利空${ctx.macro.flashBear}）</b>
-          <span class="dim">目標 NT$ ${fmt(active.targetEquity, 0)}（+100%）</span>
+          <span class="dim">目標 NT$ ${fmt(tgtAmt, 0)}（+${fmt(tgtGainPct, 0)}%）</span>
         </div>
         <div class="pt-prog-bar"><div class="pt-prog-fill" style="width:${fmt(stats.progressPct, 1)}%"></div></div>
       </div>
@@ -1627,12 +1719,20 @@
           : `<button class="btn primary" data-pt="toggle">${active.status === 'running' ? '⏸ 暫停自動交易' : '▶ 啟動自動交易'}</button>
              <button class="btn" data-pt="mode" style="border-color:var(--accent);color:var(--accent)">⚙ 模式：${esc(prof.label)}（點擊切換）</button>
              <button class="btn" data-pt="scan">⚡ 立即掃描台美期</button>
+             ${hostCtx?.CFG?.paperTraderCloudUrl ? '<button class="btn" data-pt="sync-cloud" style="border-color:var(--status-ok);color:var(--status-ok)">☁ 同步雲端最新戰績</button>' : ''}
              <button class="btn" data-pt="replay" style="border-color:var(--status-warn);color:var(--status-warn)">⏩ 5 日歷史快轉</button>
              <button class="btn" data-pt="export">匯出 JSON</button>
-             <button class="btn" data-pt="import">匯入背景</button>
-             <button class="btn" data-pt="reset">↺ 重置 5 萬</button>
+             <button class="btn" data-pt="import">匯入帳本</button>
+             <button class="btn" data-pt="reset">↺ 重置（${esc(fmtShortAmt(initAmt))}）</button>
              <input id="pt-file" type="file" accept="application/json" hidden>`}
       </div>
+
+      ${replayView ? '' : `<div class="pt-cfg-bar">
+        <label>初始本金 NT$ <input id="pt-init-cash" type="number" min="${MIN_INITIAL_CASH}" max="${MAX_INITIAL_CASH}" step="10000" value="${initAmt}"></label>
+        <label>目標金額 NT$ <input id="pt-target-equity" type="number" min="${MIN_INITIAL_CASH + 1000}" max="${MAX_TARGET_EQUITY}" step="10000" value="${tgtAmt}"></label>
+        <button class="btn" data-pt="apply-config" style="border-color:var(--accent);color:var(--accent)">套用本金／目標並重置</button>
+        <span class="tiny dim">（可自訂 1 萬～1 億本金與任意目標；套用後存在本機瀏覽器）</span>
+      </div>`}
 
       <div class="pt-grid2">
         <div class="pt-box">
@@ -1675,7 +1775,7 @@
           </div>
         </div>`).join('') || '<div class="small dim">尚無模擬成交紀錄。台股 09:00–13:30、微台指日盤 08:45–13:45／夜盤 15:00–05:00 與美股 22:30–05:00 會自動下單。</div>'}
       </div>
-      <p class="tiny dim" style="margin:8px 0 0;line-height:1.5">⚠ 本區塊僅為本機虛擬模擬券商實驗（不連接任何真實下單帳戶），微台指（TMF）依 2026 期交所原始保證金 NT$ 35,050 / 維持保證金 NT$ 26,900 實算並含斷頭強平規則；背景自動執行請常駐開啟 <code>G:\\ai\\TEST\\平行宇宙的我（背景自動交易）.lnk</code>。</p>
+      <p class="tiny dim" style="margin:8px 0 0;line-height:1.5">⚠ 本區塊僅為 100% 虛擬模擬券商實驗（不連接任何真實下單帳戶，亦不含任何個人真實持股），微台指（TMF）依 2026 期交所原始保證金 NT$ 35,050 / 維持保證金 NT$ 26,900 實算並含斷頭強平規則；預設帳本由 GitHub Actions 雲端於交易時段每 15 分鐘自動執行，無需開著網頁。</p>
     `;
   }
 
@@ -1788,7 +1888,7 @@
     sec.className = 'aux';
     sec.innerHTML = `
       <button class="auxhead" data-aux="paper-trader" aria-expanded="true">
-        <h2>${TRADER_NAME}（台美股＋微台日夜盤期貨 5 萬 → 10 萬挑戰）</h2><span class="aux-arrow">▲</span>
+        <h2>${TRADER_NAME}（台美股＋微台日夜盤期貨 5萬 → 10萬 挑戰）</h2><span class="aux-arrow">▲</span>
       </button>
       <div id="aux-paper-trader" class="card"><div id="paper-trader-body"></div></div>
     `;
@@ -1824,6 +1924,29 @@
         hostCtx.toast(`已切換至：${getRiskProfile(ptState).label}`);
       } else if (act === 'scan') {
         runScan(true);
+      } else if (act === 'sync-cloud') {
+        syncCloudState(true);
+      } else if (act === 'apply-config') {
+        const rawInit = Number(document.getElementById('pt-init-cash')?.value);
+        const rawTgt = Number(document.getElementById('pt-target-equity')?.value);
+        if (!Number.isFinite(rawInit) || rawInit < MIN_INITIAL_CASH || rawInit > MAX_INITIAL_CASH) {
+          hostCtx.toast(`初始本金需介於 NT$ ${MIN_INITIAL_CASH.toLocaleString()} ～ ${MAX_INITIAL_CASH.toLocaleString()}`);
+          return;
+        }
+        const initCash = normalizeInitialCash(rawInit);
+        if (!Number.isFinite(rawTgt) || rawTgt <= initCash || rawTgt > MAX_TARGET_EQUITY) {
+          hostCtx.toast(`目標金額必須大於初始本金 NT$ ${initCash.toLocaleString()}`);
+          return;
+        }
+        const tgtEq = normalizeTargetEquity(rawTgt, initCash);
+        if (confirm(`確定將「${TRADER_NAME}」重設為本金 NT$ ${initCash.toLocaleString()}、目標 NT$ ${tgtEq.toLocaleString()} 重新開始 5 日挑戰？`)) {
+          ptState = createInitialState(hostCtx.FC.tpDateStr(), ptState?.riskProfile || 'aggressive', initCash, tgtEq);
+          ptState.customConfig = true;
+          replayView = null;
+          saveState();
+          renderPanel();
+          hostCtx.toast(`已套用本金 NT$ ${initCash.toLocaleString()} → 目標 NT$ ${tgtEq.toLocaleString()}`);
+        }
       } else if (act === 'replay') {
         triggerFiveDayReplay();
       } else if (act === 'exit-replay') {
@@ -1848,12 +1971,16 @@
       } else if (act === 'import') {
         document.getElementById('pt-file')?.click();
       } else if (act === 'reset') {
-        if (confirm(`確定將「${TRADER_NAME}」重置為本金 NT$ 50,000 重新開始 5 日挑戰？`)) {
-          ptState = createInitialState(hostCtx.FC.tpDateStr(), ptState?.riskProfile || 'aggressive');
+        const curInit = normalizeInitialCash(ptState?.initialCash);
+        const curTgt = normalizeTargetEquity(ptState?.targetEquity, curInit);
+        if (confirm(`確定將「${TRADER_NAME}」重置為本金 NT$ ${curInit.toLocaleString()}（目標 NT$ ${curTgt.toLocaleString()}）重新開始 5 日挑戰？`)) {
+          const wasCustom = Boolean(ptState?.customConfig);
+          ptState = createInitialState(hostCtx.FC.tpDateStr(), ptState?.riskProfile || 'aggressive', curInit, curTgt);
+          ptState.customConfig = wasCustom;
           replayView = null;
           saveState();
           renderPanel();
-          hostCtx.toast('已重置為 NT$ 50,000 重新開始 5 日挑戰');
+          hostCtx.toast(`已重置為 NT$ ${curInit.toLocaleString()} 重新開始 5 日挑戰`);
         }
       }
     });
@@ -1884,11 +2011,17 @@
     ptState = loadState();
     mountDom();
     renderPanel();
+    if (ctx?.CFG?.paperTraderCloudUrl && !ptState.customConfig) {
+      syncCloudState(false);
+    }
   }
 
   function onQuotesUpdated() {
     if (!hostCtx?.CFG?.enablePaperTrader || !ptState) return;
     if (!replayView) {
+      if (hostCtx?.CFG?.paperTraderCloudUrl && !ptState.customConfig && Date.now() - lastCloudSyncMs > 180000) {
+        syncCloudState(false);
+      }
       if (ptState.status === 'running') runScan(false);
       else renderPanel();
     }
@@ -1917,6 +2050,8 @@
     canAddPosition,
     calcBuyFill,
     calcSellFill,
+    normalizeInitialCash,
+    normalizeTargetEquity,
     createInitialState,
     computePortfolioStats,
     scoreFuturesCandidate,

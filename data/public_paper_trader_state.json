@@ -1,0 +1,92 @@
+{
+  "version": 4,
+  "strategyVersion": "Pro v4 (方案B進取+加碼+微台日夜盤)",
+  "riskProfile": "aggressive",
+  "traderName": "巴肥特",
+  "initialCash": 50000,
+  "targetEquity": 100000,
+  "challengeDays": 5,
+  "startDate": "2026-12-23",
+  "tradingDaysUsed": [
+    "2026-12-23"
+  ],
+  "status": "running",
+  "cash": 14928,
+  "peakEquity": 50000,
+  "positions": {
+    "TMF": {
+      "code": "TMF",
+      "name": "微型臺指期貨",
+      "market": "TW_FUT",
+      "currency": "TWD",
+      "kind": "futures",
+      "direction": "LONG",
+      "multiplier": 10,
+      "shares": 1,
+      "avgCost": 37654.0,
+      "highPrice": 37654.0,
+      "bestPrice": 37654.0,
+      "lastPrice": 37652.0,
+      "marginLocked": 35050,
+      "stopPts": 180,
+      "stopPrice": 37474.0,
+      "entryFee": 15,
+      "entryTax": 7,
+      "entryTime": "2026-12-23T15:24:27+08:00",
+      "entryDate": "2026-12-23",
+      "halfTpDone": false,
+      "pyramided": false
+    }
+  },
+  "trades": [
+    {
+      "id": "PYF1798010669",
+      "ts": "2026-12-23T15:24:27+08:00",
+      "date": "2026-12-23",
+      "market": "TW_FUT",
+      "currency": "TWD",
+      "fxRate": 1.0,
+      "side": "BUY",
+      "tag": "期貨做多",
+      "code": "TMF",
+      "name": "微型臺指期貨",
+      "shares": 1,
+      "price": 37654.0,
+      "gross": 35050,
+      "fee": 15,
+      "tax": 7,
+      "net": -35072,
+      "realizedPnl": null,
+      "realizedPnlPct": null,
+      "reason": "[微台夜盤] Pro評分+2.3｜做多 1 口（保證金 35,050）｜夜盤偏多動能+0.77%、高檔強勢(CLV 98%)"
+    }
+  ],
+  "equityCurve": [
+    {
+      "ts": "2026-12-23T15:24:27+08:00",
+      "date": "2026-12-23",
+      "equity": 50000,
+      "cash": 50000,
+      "marketValue": 0
+    },
+    {
+      "ts": "2026-12-23T15:24:27+08:00",
+      "date": "2026-12-23",
+      "equity": 49936,
+      "cash": 14928,
+      "marketValue": 35008
+    }
+  ],
+  "cooldowns": {},
+  "totalFees": 15,
+  "totalTax": 7,
+  "wins": 0,
+  "losses": 0,
+  "realizedPnl": 0,
+  "lastFxRate": 33.11,
+  "lastScanAt": "2026-12-23T15:24:27+08:00",
+  "lastScanSummary": "微台夜盤 方案B 進取挑戰檔掃描 1 檔，成交 1 筆｜熱度 3.56%｜淨槓桿 +7.54x",
+  "universeCount": 1,
+  "updatedAt": "2026-12-23T15:24:27+08:00",
+  "source": "github_actions"
+}

@@ -301,6 +301,18 @@ def verify_mode(mode: str, out_dir: Path, tmp_dir: Path) -> None:
         if "open.er-api.com" in req_url:
             route.fulfill(status=200, content_type="application/json", body=json.dumps({"rates": {"TWD": 32.50}, "time_last_update_utc": "Fri, 18 Dec 2026 12:00:00 +0000"}))
             return
+        if "raw.githubusercontent.com" in req_url and "paper_trader_state.json" in req_url:
+            route.fulfill(status=200, content_type="application/json", body=json.dumps({
+                "version": 4, "traderName": "巴肥特", "riskProfile": "aggressive",
+                "initialCash": 50000, "targetEquity": 100000, "challengeDays": 5,
+                "startDate": latest_d, "tradingDaysUsed": [], "status": "running",
+                "cash": 50000, "peakEquity": 50000, "positions": {}, "trades": [],
+                "equityCurve": [{"ts": f"{latest_d}T09:00:00+08:00", "date": latest_d, "equity": 50000, "cash": 50000, "marketValue": 0}],
+                "cooldowns": {}, "totalFees": 0, "totalTax": 0, "wins": 0, "losses": 0, "realizedPnl": 0,
+                "lastFxRate": 32.5, "lastScanAt": f"{latest_d}T13:30:00+08:00", "lastScanSummary": "雲端測試同步完成",
+                "updatedAt": f"{latest_d}T13:30:00+08:00", "source": "github_actions",
+            }, ensure_ascii=False))
+            return
         if "twse.com.tw" in req_url or "tdcc.com.tw" in req_url:
             route.fulfill(status=200, content_type="application/json", body=json.dumps({"stat": "OK", "date": latest_d.replace("-", ""), "data": [], "tables": []}))
             return
@@ -418,6 +430,12 @@ def verify_mode(mode: str, out_dir: Path, tmp_dir: Path) -> None:
             time.sleep(0.3)
             restored = page.eval_on_selector_all("#cardgrid [data-card]", "els => els.map(e => e.dataset.card)")
             assert restored == EXPECTED_ORDER
+
+            # Verify 巴肥特 virtual trader panel & custom capital/target inputs in both public and private modes
+            assert page.locator("#sec-paper-trader").count() == 1, f"Missing #sec-paper-trader in {mode}"
+            pt_txt = page.locator("#sec-paper-trader").inner_text()
+            assert "巴肥特" in pt_txt, f"Missing 巴肥特 in {mode} paper trader panel"
+            assert page.locator("#pt-init-cash").count() == 1 and page.locator("#pt-target-equity").count() == 1, "Missing custom capital/target inputs"
 
             # Desktop screenshot
             out_dir.mkdir(parents=True, exist_ok=True)

@@ -630,10 +630,8 @@ def assert_public_privacy(html: str) -> None:
     cfg = json.loads(cfg_m.group(1))
     if cfg.get("mode") != "public" or cfg.get("defaultPortfolio") is not None:
         raise AssertionError("Public config must have mode=public and defaultPortfolio=null")
-    if cfg.get("enablePaperTrader") or cfg.get("defaultPaperTrader") is not None:
-        raise AssertionError("Public build must disable PaperTrader and have defaultPaperTrader=null")
-    if "tw-stock-paper-trader" in html or "平行宇宙的我" in html:
-        raise AssertionError("PaperTrader code/storage leaked into public HTML")
+    if "tw-stock-paper-trader-private" in html:
+        raise AssertionError("Private PaperTrader storage key leaked into public HTML")
 
 
 def build_target(target: str, snap: dict, proxy_url: str = "", out_path: Path | None = None, portfolio_override: dict | None = None) -> Path:
@@ -643,10 +641,12 @@ def build_target(target: str, snap: dict, proxy_url: str = "", out_path: Path | 
     js = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8")
     is_priv = target == "private"
     pt_path = ROOT / "frontend" / "paper_trader.js"
-    paper_js = pt_path.read_text(encoding="utf-8") if (is_priv and pt_path.exists()) else ""
-    pt_state_file = ROOT / "data" / "paper_trader_state.json"
+    paper_js = pt_path.read_text(encoding="utf-8") if pt_path.exists() else ""
+    pt_priv_file = ROOT / "data" / "paper_trader_state.json"
+    pt_pub_file = ROOT / "data" / "public_paper_trader_state.json"
+    pt_state_file = pt_priv_file if (is_priv and pt_priv_file.exists()) else pt_pub_file
     default_paper_trader = None
-    if is_priv and pt_state_file.exists():
+    if pt_state_file.exists():
         try:
             default_paper_trader = json.loads(pt_state_file.read_text(encoding="utf-8"))
         except Exception:
@@ -666,8 +666,9 @@ def build_target(target: str, snap: dict, proxy_url: str = "", out_path: Path | 
         "enableScenarioLock": is_priv,
         "enableLatestJsonImport": is_priv,
         "defaultPortfolioOpen": is_priv,
-        "enablePaperTrader": is_priv,
-        "paperTraderStorageKey": "tw-stock-paper-trader-private-v1" if is_priv else None,
+        "enablePaperTrader": bool(paper_js),
+        "paperTraderStorageKey": f"tw-stock-paper-trader-{target}-v1",
+        "paperTraderCloudUrl": "https://raw.githubusercontent.com/ohohohya/stock-monitor/main/data/public_paper_trader_state.json",
         "defaultPaperTrader": default_paper_trader,
         "proxyBase": proxy_url.strip().rstrip("/"),
     }

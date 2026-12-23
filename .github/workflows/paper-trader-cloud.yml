@@ -1,0 +1,74 @@
+name: Cloud Virtual Trader (巴肥特 Auto-Run)
+
+on:
+  schedule:
+    # 週一至週五全天 UTC（台北時間週一 08:00 ～ 週六 07:59），完整涵蓋台股日盤、微台日夜盤與美股盤中
+    - cron: '*/15 * * * 1-5'
+  workflow_dispatch:
+    inputs:
+      reset:
+        description: '是否先重置虛擬帳本（true/false）'
+        required: false
+        default: 'false'
+        type: boolean
+      initial_cash:
+        description: '重置初始本金（台幣，例：50000）'
+        required: false
+        default: '50000'
+        type: string
+      target_equity:
+        description: '重置目標金額（台幣，留空為本金 2 倍）'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: paper-trader-cloud
+  cancel-in-progress: false
+
+jobs:
+  trade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Optional reset virtual account
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.reset == true }}
+        run: |
+          ARGS="--reset --state-file data/public_paper_trader_state.json --source github_actions --no-rebuild"
+          if [ -n "${{ inputs.initial_cash }}" ]; then
+            ARGS="$ARGS --initial-cash ${{ inputs.initial_cash }}"
+          fi
+          if [ -n "${{ inputs.target_equity }}" ]; then
+            ARGS="$ARGS --target-equity ${{ inputs.target_equity }}"
+          fi
+          python scripts/paper_trader.py $ARGS
+
+      - name: Run 巴肥特 virtual trading scan
+        run: |
+          python scripts/paper_trader.py --once --state-file data/public_paper_trader_state.json --source github_actions --no-rebuild
+
+      - name: Commit & push updated public virtual ledger
+        run: |
+          if [ -z "$(git status --porcelain data/public_paper_trader_state.json)" ]; then
+            echo "No ledger changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/public_paper_trader_state.json
+          git commit -m "chore(paper-trader): update 巴肥特 cloud ledger [skip ci]"
+          git pull --rebase origin main
+          git push origin main

@@ -1,4 +1,4 @@
-"""Local background virtual stock & futures trader ('平行宇宙的我' Pro v4).
+"""Virtual stock & futures trader ('巴肥特' Pro v4).
 
 Supports:
 - TW Spot (odd-lots, 09:00-13:30 TPE)
@@ -30,10 +30,13 @@ WORKER_URL = "https://tw-stock-relay.sgoylo0932.workers.dev"
 TZ_TP = dt.timezone(dt.timedelta(hours=8))
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 
-TRADER_NAME = "平行宇宙的我"
+TRADER_NAME = "巴肥特"
 STRATEGY_VERSION = "Pro v4 (方案B進取+加碼+微台日夜盤)"
 INITIAL_CASH = 50000
 TARGET_EQUITY = 100000
+MIN_INITIAL_CASH = 10000
+MAX_INITIAL_CASH = 100000000
+MAX_TARGET_EQUITY = 1000000000
 CHALLENGE_DAYS = 5
 FEE_RATE = 0.001425
 FEE_DISC = 0.28
@@ -265,26 +268,55 @@ def get_us_session(now_utc: dt.datetime | None = None) -> tuple[bool, str, int]:
     return (570 <= mins <= 960), ds, mins
 
 
-def create_initial_state(start_date: str | None = None, risk_profile: str = "aggressive") -> dict:
+def normalize_initial_cash(val: int | float | None) -> int:
+    try:
+        n = int(round(float(val)))
+    except Exception:
+        return INITIAL_CASH
+    if n < MIN_INITIAL_CASH:
+        return INITIAL_CASH
+    return min(MAX_INITIAL_CASH, n)
+
+
+def normalize_target_equity(val: int | float | None, init_cash: int) -> int:
+    base = normalize_initial_cash(init_cash)
+    try:
+        n = int(round(float(val))) if val is not None else 0
+    except Exception:
+        n = 0
+    if n <= base:
+        return min(MAX_TARGET_EQUITY, base * 2)
+    return min(MAX_TARGET_EQUITY, n)
+
+
+def create_initial_state(
+    start_date: str | None = None,
+    risk_profile: str = "aggressive",
+    initial_cash: int = INITIAL_CASH,
+    target_equity: int | None = None,
+    source: str = "python_daemon",
+) -> dict:
     now_tp = dt.datetime.now(TZ_TP)
     sd = start_date or now_tp.date().isoformat()
     iso = now_tp.isoformat(timespec="seconds")
+    init_c = normalize_initial_cash(initial_cash)
+    tgt_eq = normalize_target_equity(target_equity, init_c)
     return {
         "version": 4,
         "strategyVersion": STRATEGY_VERSION,
         "riskProfile": risk_profile if risk_profile in RISK_PROFILES else "aggressive",
         "traderName": TRADER_NAME,
-        "initialCash": INITIAL_CASH,
-        "targetEquity": TARGET_EQUITY,
+        "initialCash": init_c,
+        "targetEquity": tgt_eq,
         "challengeDays": CHALLENGE_DAYS,
         "startDate": sd,
         "tradingDaysUsed": [],
         "status": "running",
-        "cash": INITIAL_CASH,
-        "peakEquity": INITIAL_CASH,
+        "cash": init_c,
+        "peakEquity": init_c,
         "positions": {},
         "trades": [],
-        "equityCurve": [{"ts": iso, "date": sd, "equity": INITIAL_CASH, "cash": INITIAL_CASH, "marketValue": 0}],
+        "equityCurve": [{"ts": iso, "date": sd, "equity": init_c, "cash": init_c, "marketValue": 0}],
         "cooldowns": {},
         "totalFees": 0,
         "totalTax": 0,
@@ -296,25 +328,33 @@ def create_initial_state(start_date: str | None = None, risk_profile: str = "agg
         "lastScanSummary": "待背景掃描（Pro v4：台股＋微台日夜盤期貨＋美股）",
         "universeCount": 0,
         "updatedAt": iso,
-        "source": "python_daemon",
+        "source": source,
     }
 
 
-def load_state() -> dict:
-    if STATE_FILE.exists():
+def load_state(
+    state_file: Path = STATE_FILE,
+    initial_cash: int = INITIAL_CASH,
+    target_equity: int | None = None,
+    source: str = "python_daemon",
+) -> dict:
+    if state_file.exists():
         try:
-            data = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+            data = json.loads(state_file.read_text(encoding="utf-8"))
             if isinstance(data, dict) and isinstance(data.get("cash"), (int, float)):
                 data.setdefault("riskProfile", "aggressive")
+                data["traderName"] = TRADER_NAME
+                data["initialCash"] = normalize_initial_cash(data.get("initialCash", INITIAL_CASH))
+                data["targetEquity"] = normalize_target_equity(data.get("targetEquity"), data["initialCash"])
                 return data
         except Exception:
             pass
-    return create_initial_state()
+    return create_initial_state(initial_cash=initial_cash, target_equity=target_equity, source=source)
 
 
-def save_state(pt: dict) -> None:
-    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    STATE_FILE.write_text(json.dumps(pt, ensure_ascii=False, indent=2), encoding="utf-8")
+def save_state(pt: dict, state_file: Path = STATE_FILE) -> None:
+    state_file.parent.mkdir(parents=True, exist_ok=True)
+    state_file.write_text(json.dumps(pt, ensure_ascii=False, indent=2), encoding="utf-8", newline="\n")
 
 
 def calc_futures_open(price: float, contracts: int, direction: str = "LONG") -> dict | None:
@@ -779,7 +819,7 @@ def compute_portfolio_metrics(pt: dict, price_map: dict[str, float], fx_rate: fl
     }
 
 
-def run_once(rebuild_private: bool = True) -> dict:
+def run_once(rebuild_private: bool = True, state_file: Path = STATE_FILE, source: str = "python_daemon") -> dict:
     now_utc = dt.datetime.now(dt.timezone.utc)
     now_tp = now_utc.astimezone(TZ_TP)
     now_iso = now_tp.isoformat(timespec="seconds")
@@ -793,22 +833,22 @@ def run_once(rebuild_private: bool = True) -> dict:
     fut_open = fut_day or fut_night
     us_open, us_date, us_mins = get_us_session(now_utc)
 
-    pt = load_state()
+    pt = load_state(state_file, source=source)
     prof = get_risk_profile(pt)
-    pt["source"] = "python_daemon"
+    pt["source"] = source
     pt["version"] = 4
     pt["strategyVersion"] = STRATEGY_VERSION
     if pt.get("status") != "running":
         pt["lastScanAt"] = now_iso
         pt["lastScanSummary"] = f"目前狀態為 {pt.get('status')}，略過自動下單"
-        save_state(pt)
+        save_state(pt, state_file)
         return pt
 
     if not tw_open and not us_open and not fut_open:
         pt["lastScanAt"] = now_iso
         pt["lastScanSummary"] = "台股、微台指日夜盤與美股均休市中（微台夜盤 15:00 開盤）"
         pt["updatedAt"] = now_iso
-        save_state(pt)
+        save_state(pt, state_file)
         print(f"[{now_iso}] 休市待機 | 模式 {prof['label']} | 現金 NT$ {round(pt['cash']):,}")
         return pt
 
@@ -1114,8 +1154,9 @@ def run_once(rebuild_private: bool = True) -> dict:
     blk_note = f"（風控攔截 {blocked} 檔）" if blocked else ""
     pt["lastScanSummary"] = f"{mkt_lbl} {prof['label']}掃描 {len(candidates)} 檔，成交 {actions} 筆{blk_note}｜熱度 {m_end['heatPct']}%｜淨槓桿 {m_end['netLev']:+.2f}x"
     pt["updatedAt"] = now_iso
-    save_state(pt)
-    print(f"[{now_iso}] {mkt_lbl} 掃描 {len(candidates)} 檔 | 成交 {actions} 筆 | 淨值 NT$ {m_end['equity']:,} ({(m_end['equity']/INITIAL_CASH-1)*100:+.2f}%) | 熱度 {m_end['heatPct']}% | 淨槓桿 {m_end['netLev']:+.2f}x")
+    init_c = normalize_initial_cash(pt.get("initialCash", INITIAL_CASH))
+    save_state(pt, state_file)
+    print(f"[{now_iso}] {mkt_lbl} 掃描 {len(candidates)} 檔 | 成交 {actions} 筆 | 淨值 NT$ {m_end['equity']:,} ({(m_end['equity']/init_c-1)*100:+.2f}%) | 熱度 {m_end['heatPct']}% | 淨槓桿 {m_end['netLev']:+.2f}x")
 
     if rebuild_private:
         try:
@@ -1129,37 +1170,45 @@ def run_once(rebuild_private: bool = True) -> dict:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="平行宇宙的我 Pro v4 — 私人版台美股＋微台日夜盤期貨自動交易員")
+    p = argparse.ArgumentParser(description="巴肥特 Pro v4 — 台美股＋微台日夜盤期貨自動虛擬交易員")
     p.add_argument("--once", action="store_true", help="立即執行一次掃描")
     p.add_argument("--daemon", action="store_true", help="常駐背景排程模式（台美股＋微台日夜盤自動掃描）")
     p.add_argument("--interval", type=int, default=300, help="掃描間隔秒數（預設 300 秒）")
     p.add_argument("--mode", choices=["aggressive", "conservative"], help="切換風險模式（aggressive=方案B進取 / conservative=穩健）")
-    p.add_argument("--reset", action="store_true", help="重置虛擬資金為 50,000 元重新挑戰")
+    p.add_argument("--reset", action="store_true", help="重置虛擬資金重新挑戰")
+    p.add_argument("--initial-cash", type=int, default=None, help="初始本金（台幣，預設 50000）")
+    p.add_argument("--target-equity", type=int, default=None, help="目標金額（台幣，預設初始本金 2 倍）")
+    p.add_argument("--state-file", type=Path, default=STATE_FILE, help="狀態 JSON 路徑")
+    p.add_argument("--source", default="python_daemon", help="狀態來源標記（python_daemon / github_actions）")
     p.add_argument("--no-rebuild", action="store_true", help="不自動重建私人版 HTML")
     args = p.parse_args()
 
+    st_file = args.state_file if args.state_file.is_absolute() else (ROOT / args.state_file)
+
     if args.reset:
-        pt = create_initial_state(risk_profile=args.mode or "aggressive")
-        save_state(pt)
-        print(f"已重置「{TRADER_NAME}」為本金 NT$ {INITIAL_CASH:,}（模式：{get_risk_profile(pt)['label']}）")
+        init_c = normalize_initial_cash(args.initial_cash if args.initial_cash is not None else INITIAL_CASH)
+        tgt_eq = normalize_target_equity(args.target_equity, init_c)
+        pt = create_initial_state(risk_profile=args.mode or "aggressive", initial_cash=init_c, target_equity=tgt_eq, source=args.source)
+        save_state(pt, st_file)
+        print(f"已重置「{TRADER_NAME}」為本金 NT$ {init_c:,} → 目標 NT$ {tgt_eq:,}（模式：{get_risk_profile(pt)['label']}）")
         return
 
     if args.mode:
-        pt = load_state()
+        pt = load_state(st_file, source=args.source)
         pt["riskProfile"] = args.mode
-        save_state(pt)
+        save_state(pt, st_file)
         print(f"已切換風險模式為：{get_risk_profile(pt)['label']}")
 
     if args.daemon:
         print(f"=== {TRADER_NAME} Pro v4 背景自動交易啟動（每 {args.interval} 秒掃描；台股 09:00–13:30 / 微台日盤 08:45–13:45 / 微台夜盤 15:00–05:00 / 美股 22:30–05:00）===")
         while True:
             try:
-                run_once(rebuild_private=not args.no_rebuild)
+                run_once(rebuild_private=not args.no_rebuild, state_file=st_file, source=args.source)
             except Exception as e:
                 print(f"[error] 掃描異常：{e}")
             time.sleep(max(30, args.interval))
     else:
-        run_once(rebuild_private=not args.no_rebuild)
+        run_once(rebuild_private=not args.no_rebuild, state_file=st_file, source=args.source)
 
 
 if __name__ == "__main__":

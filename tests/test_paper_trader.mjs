@@ -24,7 +24,7 @@ test('PT.1 Odd-lot buy/sell fees (2.8折 min 1 TWD), ETF 0.1% vs stock 0.3% tax,
 
 test('PT.2 No trading when market closed, no negative cash, -3.5% hard stop-loss & 30m cooldown', () => {
   const pt = PaperTrader.createInitialState('2026-12-23');
-  assert.equal(pt.traderName, '平行宇宙的我');
+  assert.equal(pt.traderName, '巴肥特');
   assert.equal(pt.cash, 50000);
 
   const cand = {
@@ -271,4 +271,24 @@ test('PT.11 TAIFEX TMF forced liquidation when equity breaches maintenance margi
   assert.equal(liqRes.traded, true);
   assert.equal(liqRes.actions[0].tag, '斷頭強平');
   assert.equal(pt.positions.TMF, undefined);
+});
+
+test('PT.12 Custom initial cash and custom target equity validation & progress calculation', () => {
+  const ptDefaultTgt = PaperTrader.createInitialState('2026-12-23', 'aggressive', 200000);
+  assert.equal(ptDefaultTgt.traderName, '巴肥特');
+  assert.equal(ptDefaultTgt.initialCash, 200000);
+  assert.equal(ptDefaultTgt.cash, 200000);
+  assert.equal(ptDefaultTgt.targetEquity, 400000);
+
+  const ptCustom = PaperTrader.createInitialState('2026-12-23', 'aggressive', 100000, 150000);
+  assert.equal(ptCustom.initialCash, 100000);
+  assert.equal(ptCustom.targetEquity, 150000);
+  ptCustom.cash = 125000;
+  const stats = PaperTrader.computePortfolioStats(ptCustom, {});
+  assert.equal(stats.totalPnl, 25000);
+  assert.equal(stats.progressPct, 50);
+
+  // Invalid target <= initialCash falls back to 2x initialCash
+  const ptFallback = PaperTrader.createInitialState('2026-12-23', 'aggressive', 100000, 80000);
+  assert.equal(ptFallback.targetEquity, 200000);
 });
