@@ -12,7 +12,7 @@
   ],
   "status": "running",
   "cash": 14928,
-  "peakEquity": 50000,
+  "peakEquity": 50176,
   "positions": {
     "TMF": {
       "code": "TMF",
@@ -25,8 +25,8 @@
       "shares": 1,
       "avgCost": 37654.0,
       "highPrice": 37654.0,
-      "bestPrice": 37654.0,
-      "lastPrice": 37652.0,
+      "bestPrice": 37676.0,
+      "lastPrice": 37676.0,
       "marginLocked": 35050,
       "stopPts": 180,
       "stopPrice": 37474.0,
@@ -75,6 +75,13 @@
       "equity": 49936,
       "cash": 14928,
       "marketValue": 35008
+    },
+    {
+      "ts": "2026-12-23T15:29:50+08:00",
+      "date": "2026-12-23",
+      "equity": 50176,
+      "cash": 14928,
+      "marketValue": 35248
     }
   ],
   "cooldowns": {},
@@ -83,10 +90,10 @@
   "wins": 0,
   "losses": 0,
   "realizedPnl": 0,
-  "lastFxRate": 33.11,
-  "lastScanAt": "2026-12-23T15:24:27+08:00",
-  "lastScanSummary": "微台夜盤 方案B 進取挑戰檔掃描 1 檔，成交 1 筆｜熱度 3.56%｜淨槓桿 +7.54x",
+  "lastFxRate": 33.137,
+  "lastScanAt": "2026-12-23T15:29:50+08:00",
+  "lastScanSummary": "微台夜盤 方案B 進取挑戰檔掃描 1 檔，成交 0 筆｜熱度 4.03%｜淨槓桿 +7.51x",
   "universeCount": 1,
-  "updatedAt": "2026-12-23T15:24:27+08:00",
+  "updatedAt": "2026-12-23T15:29:50+08:00",
   "source": "github_actions"
 }
