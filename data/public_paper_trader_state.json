@@ -86,6 +86,13 @@
       "equity": 47376,
       "cash": 47376,
       "marketValue": 0
+    },
+    {
+      "ts": "2026-12-23T21:50:19+08:00",
+      "date": "2026-12-23",
+      "equity": 47376,
+      "cash": 47376,
+      "marketValue": 0
     }
   ],
   "cooldowns": {
@@ -96,10 +103,10 @@
   "wins": 0,
   "losses": 1,
   "realizedPnl": -2624,
-  "lastFxRate": 33.05,
-  "lastScanAt": "2026-12-23T21:43:53+08:00",
-  "lastScanSummary": "微台夜盤 方案B 進取快打檔掃描 1 檔，成交 1 筆｜熱度 0.0%｜淨槓桿 +0.00x",
+  "lastFxRate": 33.055,
+  "lastScanAt": "2026-12-23T21:50:19+08:00",
+  "lastScanSummary": "微台夜盤 方案B 進取快打檔掃描 1 檔，成交 0 筆｜熱度 0.0%｜淨槓桿 +0.00x",
   "universeCount": 1,
-  "updatedAt": "2026-12-23T21:43:53+08:00",
+  "updatedAt": "2026-12-23T21:50:19+08:00",
   "source": "github_actions"
 }
