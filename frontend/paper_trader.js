@@ -1410,7 +1410,70 @@
   let replayView = null;
   let extraQuotes = {};
   let usQuotes = {};
+  let dynamicUsCands = [];
+  let dynamicTwCands = [];
   let scanBusy = false;
+
+  async function fetchDynamicMarketScan(market, limit = 35, timeoutMs = 9000) {
+    const isUs = market === 'america';
+    const cols = ['name', 'description', 'close', 'change', 'open', 'high', 'low', 'volume', 'ATR', 'VWAP', 'RSI', 'MACD.macd', 'MACD.signal', 'SMA20', 'relative_volume_10d_calc', 'Value.Traded'];
+    const filter = isUs
+      ? [
+          { left: 'exchange', operation: 'in_range', right: ['NASDAQ', 'NYSE', 'AMEX'] },
+          { left: 'type', operation: 'in_range', right: ['stock', 'fund'] },
+          { left: 'close', operation: 'greater', right: 5 },
+          { left: 'Value.Traded', operation: 'greater', right: 100000000 },
+          { left: 'change', operation: 'in_range', right: [0.8, 18] },
+        ]
+      : [
+          { left: 'type', operation: 'in_range', right: ['stock', 'fund'] },
+          { left: 'close', operation: 'greater', right: 10 },
+          { left: 'Value.Traded', operation: 'greater', right: 100000000 },
+          { left: 'change', operation: 'in_range', right: [0.5, 8.5] },
+        ];
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const resp = await fetch(`https://scanner.tradingview.com/${market}/scan`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({
+          filter,
+          columns: cols,
+          sort: { sortBy: isUs ? 'relative_volume_10d_calc' : 'Value.Traded', sortOrder: 'desc' },
+          range: [0, limit],
+        }),
+        signal: ctrl.signal,
+      });
+      if (!resp.ok) return [];
+      const data = await resp.json();
+      const out = [];
+      for (const row of (data?.data || [])) {
+        const d = row?.d || [];
+        const code = String(d[0] || '').trim().toUpperCase();
+        const close = Number(d[2]);
+        if (!code || !(close > 0)) continue;
+        if (isUs && !/^[A-Z]{1,6}$/.test(code)) continue;
+        if (!isUs && !/^\d{4,6}[A-Z]?$/.test(code)) continue;
+        const desc = String(d[1] || code).trim();
+        out.push({
+          code, name: desc.slice(0, 20) || code, tvSymbol: row.s || '',
+          market: isUs ? 'US' : 'TW',
+          kind: isUs ? (/ETF/i.test(desc) ? 'us_etf' : 'us_stock') : (isEtfCode(code) ? 'etf' : 'stock'),
+          price: close, changePct: Number(d[3] ?? 0),
+          open: d[4] ?? null, high: d[5] ?? null, low: d[6] ?? null,
+          atr: d[8] ?? null, vwap: d[9] ?? null, rsi: d[10] ?? null,
+          macd: d[11] ?? null, macdSig: d[12] ?? null, sma20: d[13] ?? null,
+          rvol: d[14] ?? null, amt1Yi: isUs ? 0 : Math.round((Number(d[15] || 0) / 1e8) * 100) / 100,
+        });
+      }
+      return out;
+    } catch (e) {
+      return [];
+    } finally {
+      clearTimeout(tid);
+    }
+  }
 
   async function fetchProTvScan(symbols, timeoutMs = 10000) {
     const tickers = [...new Set(symbols)];
@@ -1612,13 +1675,22 @@
     for (const u of US_UNIVERSE) {
       const q = usQuotes[u.code];
       if (!q || !(q.close > 0)) continue;
+      seen.add(u.code);
       priceMap[u.code] = q.close;
       candidates.push({
-        code: u.code, name: u.name, market: 'US', kind: u.kind, price: q.close,
+        code: u.code, name: u.name, tvSymbol: u.tv, market: 'US', kind: u.kind, price: q.close,
         changePct: Number(q.change ?? 0), open: q.open ?? null, high: q.high ?? null, low: q.low ?? null,
         atr: q.ATR ?? null, vwap: q.VWAP ?? null, rvol: q.relative_volume_10d_calc ?? null,
         rsi: q.RSI ?? null, sma20: q.SMA20 ?? null, macd: q['MACD.macd'] ?? null, macdSig: q['MACD.signal'] ?? null,
       });
+    }
+    for (const dc of [...dynamicTwCands, ...dynamicUsCands]) {
+      if (!dc || !(dc.price > 0)) continue;
+      if (priceMap[dc.code] == null) priceMap[dc.code] = dc.price;
+      if (!seen.has(dc.code)) {
+        seen.add(dc.code);
+        candidates.push(dc);
+      }
     }
 
     const dp = state.scenario?.pred?.directionProbs || [0.3, 0.35, 0.35];
@@ -1720,7 +1792,7 @@
               <span class="pill" style="background:rgba(245,179,1,.18);color:var(--status-warn)">${modeBadgeText}</span>
               ${isCloudSynced && !active.customConfig ? '<span class="pill">☁ 雲端排程同步</span>' : ''}
             </div>
-            <div class="tiny dim" style="margin-top:2px">台股零股(09:00–13:30)＋微台指期貨日夜盤(08:45–13:45 / 15:00–05:00，原始保證金 35,050)＋美股碎股(22:30–05:00)｜單筆風險 ${prof.riskPerTradePct}%｜${prof.allowPyramid ? '含+1R盈利加碼' : '無加碼'}</div>
+            <div class="tiny dim" style="margin-top:2px">全台股動態雷達(09:00–13:30)＋微台日夜盤期貨(08:45–13:45 / 15:00–05:00，保證金 35,050)＋全美股動態雷達(22:30–05:00)｜單筆風險 ${prof.riskPerTradePct}%｜${prof.allowPyramid ? '含+1R盈利加碼' : '無加碼'}</div>
           </div>
         </div>
         ${statusBadge}
@@ -1805,7 +1877,7 @@
           </div>
         </div>`).join('') || '<div class="small dim">尚無模擬成交紀錄。台股 09:00–13:30、微台指日盤 08:45–13:45／夜盤 15:00–05:00 與美股 22:30–05:00 會自動下單。</div>'}
       </div>
-      <p class="tiny dim" style="margin:8px 0 0;line-height:1.5">⚠ 本區塊僅為 100% 虛擬模擬券商實驗（不連接任何真實下單帳戶，亦不含任何個人真實持股），微台指（TMF）依 2026 期交所原始保證金 NT$ 35,050 / 維持保證金 NT$ 26,900 實算並含斷頭強平規則；預設帳本由 GitHub Actions 雲端於交易時段每 15 分鐘自動執行，無需開著網頁。</p>
+      <p class="tiny dim" style="margin:8px 0 0;line-height:1.5">⚠ 本區塊僅為 100% 虛擬模擬券商實驗（不連接任何真實下單帳戶，亦不含任何個人真實持股），微台指（TMF）依 2026 期交所原始保證金 NT$ 35,050 / 維持保證金 NT$ 26,900 實算並含斷頭強平規則；預設帳本由 Cloudflare Cron 每 10 分鐘自動喚醒雲端執行（全台股＋全美股動態掃描＋微台日夜盤），無需開著網頁。</p>
     `;
   }
 
@@ -1822,6 +1894,14 @@
           for (const u of US_UNIVERSE) {
             if (qMap[u.tv]?.close > 0) usQuotes[u.code] = qMap[u.tv];
           }
+          dynamicUsCands = await fetchDynamicMarketScan('america', 35, 9000);
+        } catch (e) {}
+      }
+
+      const preSes = hostCtx.sessionInfo();
+      if (preSes.twOpen || forceToast) {
+        try {
+          dynamicTwCands = await fetchDynamicMarketScan('taiwan', 35, 9000);
         } catch (e) {}
       }
 

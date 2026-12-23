@@ -464,11 +464,93 @@ def fetch_taifex_tmf_live(is_night: bool) -> dict | None:
         return None
 
 
-def fetch_us_live_candidates() -> tuple[list[dict], dict[str, float], float, dict]:
+DYN_TV_COLS = [
+    "name", "description", "close", "change", "open", "high", "low", "volume",
+    "ATR", "VWAP", "RSI", "MACD.macd", "MACD.signal", "SMA20", "relative_volume_10d_calc", "Value.Traded",
+]
+
+
+def fetch_tv_dynamic_scan(market: str, limit: int = 35) -> list[dict]:
+    """Scan entire US (NASDAQ/NYSE/AMEX) or TW (TWSE/TPEx) market via TradingView free scanner."""
+    is_us = market == "america"
+    flt = (
+        [
+            {"left": "exchange", "operation": "in_range", "right": ["NASDAQ", "NYSE", "AMEX"]},
+            {"left": "type", "operation": "in_range", "right": ["stock", "fund"]},
+            {"left": "close", "operation": "greater", "right": 5},
+            {"left": "Value.Traded", "operation": "greater", "right": 100_000_000},
+            {"left": "change", "operation": "in_range", "right": [0.8, 18.0]},
+        ]
+        if is_us
+        else [
+            {"left": "type", "operation": "in_range", "right": ["stock", "fund"]},
+            {"left": "close", "operation": "greater", "right": 10},
+            {"left": "Value.Traded", "operation": "greater", "right": 100_000_000},
+            {"left": "change", "operation": "in_range", "right": [0.5, 8.5]},
+        ]
+    )
+    payload = {
+        "filter": flt,
+        "columns": DYN_TV_COLS,
+        "sort": {"sortBy": "relative_volume_10d_calc" if is_us else "Value.Traded", "sortOrder": "desc"},
+        "range": [0, limit],
+    }
+    out: list[dict] = []
+    try:
+        j = _get_json(f"https://scanner.tradingview.com/{market}/scan", timeout=12, post_data=payload)
+        for row in j.get("data") or []:
+            sym = str(row.get("s") or "")
+            d = row.get("d") or []
+            if len(d) < 16 or d[2] is None:
+                continue
+            code = str(d[0] or "").strip().upper()
+            if not code:
+                continue
+            if is_us and not re.match(r"^[A-Z]{1,6}$", code):
+                continue
+            if not is_us and not re.match(r"^\d{4,6}[A-Z]?$", code):
+                continue
+            close = float(d[2])
+            if close <= 0:
+                continue
+            desc = str(d[1] or code).strip()
+            out.append({
+                "code": code,
+                "name": desc[:20] if desc else code,
+                "tvSymbol": sym,
+                "market": "US" if is_us else "TW",
+                "kind": ("us_etf" if "ETF" in desc.upper() else "us_stock") if is_us else ("etf" if is_etf_code(code) else "stock"),
+                "price": close,
+                "changePct": round(float(d[3] or 0.0), 2),
+                "open": d[4], "high": d[5], "low": d[6], "volume": d[7] or 0,
+                "atr": d[8], "vwap": d[9], "rsi": d[10], "macd": d[11], "macdSig": d[12],
+                "sma20": d[13], "rvol": d[14],
+                "amt1Yi": round(float(d[15] or 0.0) / 1e8, 2) if not is_us else 0.0,
+            })
+    except Exception as e:
+        print(f"[warn] TradingView 全市場動態掃描({market})異常：{e}")
+    return out
+
+
+def fetch_us_live_candidates(held_positions: dict | None = None, include_dynamic: bool = True) -> tuple[list[dict], dict[str, float], float, dict]:
     tickers = [u[2] for u in US_UNIVERSE] + ["FX_IDC:USDTWD", "TVC:SOX", "TVC:VIX"]
     meta_by_tv = {u[2]: u for u in US_UNIVERSE}
+    held_tv_by_sym: dict[str, tuple[str, str, str]] = {}
+    for code, pos in (held_positions or {}).items():
+        if not is_us_market(code, pos.get("market", ""), pos.get("kind", "")):
+            continue
+        if any(u[0] == code for u in US_UNIVERSE):
+            continue
+        tv_s = str(pos.get("tvSymbol") or "").strip()
+        cand_syms = [tv_s] if tv_s else [f"NASDAQ:{code}", f"NYSE:{code}", f"AMEX:{code}"]
+        for s in cand_syms:
+            if s and s not in tickers:
+                tickers.append(s)
+                held_tv_by_sym[s] = (code, pos.get("name", code), pos.get("kind", "us_stock"))
+
     payload = {"symbols": {"tickers": tickers}, "columns": PRO_TV_COLS}
     candidates: list[dict] = []
+    seen_codes: set[str] = set()
     price_map: dict[str, float] = {}
     fx_rate = DEFAULT_FX
     macro = {"qqqChg": 0.0, "soxChg": 0.0, "vix": 18.0}
@@ -491,21 +573,34 @@ def fetch_us_live_candidates() -> tuple[list[dict], dict[str, float], float, dic
             if sym == "TVC:VIX":
                 macro["vix"] = close
                 continue
-            if sym not in meta_by_tv:
+            if sym in meta_by_tv:
+                code, name, _, kind, _, _ = meta_by_tv[sym]
+            elif sym in held_tv_by_sym:
+                code, name, kind = held_tv_by_sym[sym]
+            else:
                 continue
-            code, name, _, kind, _, _ = meta_by_tv[sym]
             if code == "QQQ":
                 macro["qqqChg"] = chg
             price_map[code] = close
-            candidates.append({
-                "code": code, "name": name, "market": "US", "kind": kind,
-                "price": close, "changePct": round(chg, 2),
-                "open": d[3], "high": d[4], "low": d[5], "volume": d[6] or 0,
-                "atr": d[7], "vwap": d[8], "rsi": d[9], "macd": d[10], "macdSig": d[11],
-                "sma20": d[12], "rvol": d[13],
-            })
+            if code not in seen_codes:
+                seen_codes.add(code)
+                candidates.append({
+                    "code": code, "name": name, "tvSymbol": sym, "market": "US", "kind": kind,
+                    "price": close, "changePct": round(chg, 2),
+                    "open": d[3], "high": d[4], "low": d[5], "volume": d[6] or 0,
+                    "atr": d[7], "vwap": d[8], "rsi": d[9], "macd": d[10], "macdSig": d[11],
+                    "sma20": d[12], "rvol": d[13],
+                })
     except Exception as e:
         print(f"[warn] 美股報價抓取異常：{e}")
+
+    if include_dynamic:
+        for dc in fetch_tv_dynamic_scan("america", limit=35):
+            code = dc["code"]
+            price_map.setdefault(code, dc["price"])
+            if code not in seen_codes:
+                seen_codes.add(code)
+                candidates.append(dc)
     return candidates, price_map, fx_rate, macro
 
 
@@ -597,17 +692,28 @@ def fetch_tw_candidates(held_codes: list[str]) -> tuple[list[dict], dict[str, fl
         meta_by_code.setdefault(c, {"code": c, "name": nm, "kind": kd, "instAmtYi": 0.0})
 
     candidates: list[dict] = []
+    seen_tw: set[str] = set()
     price_map: dict[str, float] = {}
     for code, q in live_map.items():
         m = meta_by_code.get(code, {"name": q["name"], "kind": "etf" if is_etf_code(code) else "stock", "instAmtYi": 0.0})
         ex = tv_extra.get(code, {})
         price_map[code] = q["price"]
+        seen_tw.add(code)
         candidates.append({
-            "code": code, "name": m.get("name") or q["name"], "market": "TW",
+            "code": code, "name": m.get("name") or q["name"], "tvSymbol": f"TWSE:{code}", "market": "TW",
             "kind": m.get("kind") or ("etf" if is_etf_code(code) else "stock"),
             "price": q["price"], "changePct": q["changePct"], "open": q.get("open"), "high": q.get("high"), "low": q.get("low"),
             "amt1Yi": m.get("instAmtYi", 0.0), "atr": ex.get("atr"), "vwap": ex.get("vwap"), "rsi": ex.get("rsi"), "rvol": ex.get("rvol"),
         })
+    # Merge full-market TW (TWSE + TPEx) high-liquidity momentum leaders from TradingView
+    for dc in fetch_tv_dynamic_scan("taiwan", limit=35):
+        code = dc["code"]
+        if code in meta_by_code and meta_by_code[code].get("name"):
+            dc["name"] = meta_by_code[code]["name"]
+        price_map.setdefault(code, dc["price"])
+        if code not in seen_tw:
+            seen_tw.add(code)
+            candidates.append(dc)
     return candidates, price_map
 
 
@@ -891,7 +997,7 @@ def run_once(rebuild_private: bool = True, state_file: Path = STATE_FILE, source
         candidates.extend(tw_c)
         price_map.update(tw_p)
     if us_open or fut_night:
-        us_c, us_p, live_fx, us_macro = fetch_us_live_candidates()
+        us_c, us_p, live_fx, us_macro = fetch_us_live_candidates(pt.get("positions"), include_dynamic=us_open)
         if us_open:
             candidates.extend(us_c)
         price_map.update(us_p)
@@ -1150,7 +1256,7 @@ def run_once(rebuild_private: bool = True, state_file: Path = STATE_FILE, source
             pt["cash"] = round(pt["cash"] - fill["totalCost"], 2)
             pt["totalFees"] += fill["fee"]
             pt["positions"][cand["code"]] = {
-                "code": cand["code"], "name": cand["name"], "market": "US" if us else "TW",
+                "code": cand["code"], "name": cand["name"], "tvSymbol": cand.get("tvSymbol"), "market": "US" if us else "TW",
                 "currency": "USD" if us else "TWD", "kind": cand["kind"],
                 "shares": fill["shares"], "avgCost": fill["fillPrice"], "highPrice": fill["fillPrice"],
                 "lastPrice": cand["price"], "atr": round(float(cand["atr"]), 2) if cand.get("atr") else None,
