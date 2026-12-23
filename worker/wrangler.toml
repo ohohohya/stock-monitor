@@ -7,6 +7,9 @@ preview_urls = false
 [ai]
 binding = "AI"
 
+[triggers]
+crons = ["*/10 * * * 1-5"]
+
 # Optional L3 persistent cache for FinMind (1800s), MyMemory (86400s), and 402/403/429 cooldowns.
 # Free Plan: 100k reads/day, 1k writes/day (high-frequency 15s quotes intentionally stay in L1/L2 only).
 # [[kv_namespaces]]

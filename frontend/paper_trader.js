@@ -47,15 +47,22 @@
   const RISK_PROFILES = {
     aggressive: {
       key: 'aggressive',
-      label: '方案B 進取挑戰檔',
+      label: '方案B 進取快打檔',
       riskPerTradePct: 4.5,
-      maxPortfolioHeatPct: 12.0,
+      maxPortfolioHeatPct: 14.0,
       maxNetLeverage: 2.8,
       maxSinglePosPct: 0.50,
       maxLevPosPct: 0.45,
-      halfTpR: 3.5,
+      minScore: 1.6,
+      trailActivateR: 1.0,
+      halfTpR: 2.2,
       pyramidAtR: 1.0,
       allowPyramid: true,
+      cooldownMs: 10 * 60 * 1000,
+      futBreakevenPts: 80,
+      futTrailActivatePts: 150,
+      futTrailPullbackPts: 50,
+      futTpPts: 300,
       ddDefensivePct: 10.0,
       ddBreakerPct: 20.0,
     },
@@ -67,9 +74,16 @@
       maxNetLeverage: 1.8,
       maxSinglePosPct: 0.38,
       maxLevPosPct: 0.28,
+      minScore: 2.2,
+      trailActivateR: 1.5,
       halfTpR: 2.0,
       pyramidAtR: 99,
       allowPyramid: false,
+      cooldownMs: 30 * 60 * 1000,
+      futBreakevenPts: 140,
+      futTrailActivatePts: 240,
+      futTrailPullbackPts: 80,
+      futTpPts: 450,
       ddDefensivePct: 5.0,
       ddBreakerPct: 10.0,
     },
@@ -359,6 +373,7 @@
     let unrealizedPnl = 0;
     let totalOpenRiskTwd = 0;
     let netEffectiveExposureTwd = 0;
+    let spotNetEffectiveExposureTwd = 0;
     let grossEffectiveExposureTwd = 0;
     let maintMarginRequired = 0;
     const positionsList = [];
@@ -452,6 +467,7 @@
       unrealizedPnl += pnl;
       totalOpenRiskTwd += openRiskTwd;
       netEffectiveExposureTwd += netVal * lev;
+      spotNetEffectiveExposureTwd += netVal * lev;
       grossEffectiveExposureTwd += netVal * Math.abs(lev);
 
       positionsList.push({
@@ -485,6 +501,7 @@
     const riskMode = drawdownPct >= prof.ddBreakerPct ? 'circuit_breaker' : (drawdownPct >= prof.ddDefensivePct ? 'defensive' : 'normal');
     const portfolioHeatPct = equity > 0 ? Math.round((totalOpenRiskTwd / equity) * 10000) / 100 : 0;
     const netLeverage = equity > 0 ? Math.round((netEffectiveExposureTwd / equity) * 100) / 100 : 0;
+    const spotNetLeverage = equity > 0 ? Math.round((spotNetEffectiveExposureTwd / equity) * 100) / 100 : 0;
     const grossLeverage = equity > 0 ? Math.round((grossEffectiveExposureTwd / equity) * 100) / 100 : 0;
     const marginRatioPct = maintMarginRequired > 0 ? Math.round((equity / maintMarginRequired) * 1000) / 10 : null;
 
@@ -507,6 +524,7 @@
       portfolioHeatPct,
       totalOpenRiskTwd,
       netLeverage,
+      spotNetLeverage,
       grossLeverage,
       maintMarginRequired,
       marginRatioPct,
@@ -736,11 +754,12 @@
     }
     const maxLev = statsNow.riskMode === 'defensive' ? Math.min(1.4, prof.maxNetLeverage * 0.5) : prof.maxNetLeverage;
     const candLev = getLeverage(cand.code);
+    const baseSpotLev = statsNow.spotNetLeverage != null ? statsNow.spotNetLeverage : statsNow.netLeverage;
     const projectedNetLev = statsNow.equity > 0
-      ? Math.abs(statsNow.netLeverage + (budgetTwd * candLev) / statsNow.equity)
+      ? Math.abs(baseSpotLev + (budgetTwd * candLev) / statsNow.equity)
       : 0;
     if (projectedNetLev > maxLev) {
-      return { ok: false, reason: `淨有效槓桿將達 ${projectedNetLev.toFixed(2)}x，超過上限 ${maxLev.toFixed(1)}x` };
+      return { ok: false, reason: `現貨淨有效槓桿將達 ${projectedNetLev.toFixed(2)}x，超過上限 ${maxLev.toFixed(1)}x` };
     }
     const stopPct = calcDynamicStopPct(cand);
     const newRiskPct = statsNow.equity > 0 ? ((budgetTwd * (stopPct / 100)) / statsNow.equity) * 100 : 0;
@@ -1092,9 +1111,19 @@
         const rUnit = Math.max(10, Math.abs(pos.avgCost - stopPx));
         const curR = ((px - pos.avgCost) * sign) / rUnit;
         const peakR = ((pos.bestPrice - pos.avgCost) * sign) / rUnit;
+        const bestPts = (pos.bestPrice - pos.avgCost) * (dir === 'SHORT' ? -1 : 1);
+        const curPts = (px - pos.avgCost) * (dir === 'SHORT' ? -1 : 1);
+        if (bestPts >= (prof.futBreakevenPts || 80)) {
+          const bePx = dir === 'SHORT' ? (pos.avgCost - 15) : (pos.avgCost + 15);
+          if ((dir === 'LONG' && bePx > stopPx) || (dir === 'SHORT' && bePx < stopPx)) {
+            pos.stopPrice = bePx;
+          }
+        }
+        const effStopPx = pos.stopPrice != null ? Number(pos.stopPrice) : stopPx;
+        const trailPull = prof.futTrailPullbackPts || 50;
         const trailPx = dir === 'SHORT'
-          ? Math.min(pos.avgCost - 10, pos.bestPrice + Math.round(rUnit * 0.7))
-          : Math.max(pos.avgCost + 10, pos.bestPrice - Math.round(rUnit * 0.7));
+          ? Math.min(pos.avgCost - 15, pos.bestPrice + trailPull)
+          : Math.max(pos.avgCost + 15, pos.bestPrice - trailPull);
 
         if (preStats.equity <= TMF_SPEC.maintMargin * pos.shares) {
           const t = executeFuturesClose(pt, px, pos.shares, ctx.nowIso, activeDate, '斷頭強平', `總權益低於維持保證金(${TMF_SPEC.maintMargin * pos.shares})觸發強制平倉`, ctx.nowMs);
@@ -1106,18 +1135,19 @@
           if (t) actions.push(t);
           continue;
         }
-        if ((dir === 'LONG' && px <= stopPx) || (dir === 'SHORT' && px >= stopPx)) {
-          const t = executeFuturesClose(pt, px, pos.shares, ctx.nowIso, activeDate, '停損', `微台指${dir === 'SHORT' ? '空單' : '多單'}觸及停損線 ${stopPx}（-1.0R）`, ctx.nowMs);
+        if ((dir === 'LONG' && px <= effStopPx) || (dir === 'SHORT' && px >= effStopPx)) {
+          const isBe = bestPts >= (prof.futBreakevenPts || 80);
+          const t = executeFuturesClose(pt, px, pos.shares, ctx.nowIso, activeDate, isBe ? '保本出場' : '停損', `微台指${dir === 'SHORT' ? '空單' : '多單'}觸及${isBe ? '上移保本線' : '停損線'} ${effStopPx}`, ctx.nowMs);
           if (t) actions.push(t);
           continue;
         }
-        if (peakR >= TRAIL_ACTIVATE_R && ((dir === 'LONG' && px <= trailPx) || (dir === 'SHORT' && px >= trailPx))) {
-          const t = executeFuturesClose(pt, px, pos.shares, ctx.nowIso, activeDate, '移動停利', `微台指曾達 +${peakR.toFixed(1)}R，回測移動保本線 ${trailPx} 鎖利出場`, ctx.nowMs);
+        if (bestPts >= (prof.futTrailActivatePts || 150) && ((dir === 'LONG' && px <= trailPx) || (dir === 'SHORT' && px >= trailPx))) {
+          const t = executeFuturesClose(pt, px, pos.shares, ctx.nowIso, activeDate, '移動停利', `微台指曾浮盈 +${Math.round(bestPts)} 點，回測鎖利線 ${trailPx} 出場`, ctx.nowMs);
           if (t) actions.push(t);
           continue;
         }
-        if (curR >= prof.halfTpR) {
-          const t = executeFuturesClose(pt, px, pos.shares, ctx.nowIso, activeDate, '獲利了結', `微台指獲利達 +${curR.toFixed(1)}R，落袋為安`, ctx.nowMs);
+        if (curPts >= (prof.futTpPts || 300)) {
+          const t = executeFuturesClose(pt, px, pos.shares, ctx.nowIso, activeDate, '獲利了結', `微台指獲利達 +${Math.round(curPts)} 點，落袋為安`, ctx.nowMs);
           if (t) actions.push(t);
           continue;
         }
@@ -1143,7 +1173,7 @@
         if (t) actions.push(t);
         continue;
       }
-      if (peakR >= TRAIL_ACTIVATE_R && px <= trailStopPx) {
+      if (peakR >= (prof.trailActivateR || TRAIL_ACTIVATE_R) && px <= trailStopPx) {
         const t = executeSell(pt, pos.code, px, pos.shares, ctx.nowIso, activeDate, '移動停利', `曾達 +${peakR.toFixed(1)}R，回測移動保本線 ${trailStopPx.toFixed(2)} 鎖利出場`, ctx.nowMs, fx);
         if (t) actions.push(t);
         continue;
@@ -1196,7 +1226,7 @@
           return !pt.positions[c.code] && !(pt.cooldowns?.[c.code] > ctx.nowMs);
         })
         .map(c => ({ cand: c, ...scoreCandidate(c, ctx.macro) }))
-        .filter(x => x.score >= 2.2)
+        .filter(x => x.score >= (prof.minScore || 2.2))
         .sort((a, b) => b.score - a.score);
 
       for (const pick of scored) {

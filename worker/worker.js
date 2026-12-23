@@ -2636,4 +2636,23 @@ export default {
   fetch(request, env, ctx) {
     return defaultApp.fetch(request, env, ctx);
   },
+  async scheduled(event, env, ctx) {
+    const token = String(env?.GH_DISPATCH_TOKEN || '').trim();
+    if (!token) return;
+    const repo = String(env?.GH_REPO || 'ohohohya/stock-monitor').trim();
+    const wf = String(env?.GH_PAPER_WORKFLOW || 'paper-trader-cloud.yml').trim();
+    const url = `https://api.github.com/repos/${repo}/actions/workflows/${wf}/dispatches`;
+    ctx.waitUntil(
+      fetch(url, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/vnd.github+json',
+          'User-Agent': 'tw-stock-relay-cron/1.0',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ ref: 'main' }),
+      }).catch(() => null)
+    );
+  },
 };

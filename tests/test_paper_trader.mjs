@@ -292,3 +292,28 @@ test('PT.12 Custom initial cash and custom target equity validation & progress c
   const ptFallback = PaperTrader.createInitialState('2026-12-23', 'aggressive', 100000, 80000);
   assert.equal(ptFallback.targetEquity, 200000);
 });
+
+test('PT.13 Holding TMF futures no longer blocks spot US/TW entries & +80pt breakeven stop moves up', () => {
+  const pt = PaperTrader.createInitialState('2026-12-23', 'aggressive');
+  PaperTrader.executeFuturesOpen(pt, { code: 'TMF', price: 37500 }, 1, 'LONG', '2026-12-23T15:10:00+08:00', '2026-12-23', '微台建倉');
+  assert.ok(pt.positions.TMF);
+  // TMF +90 pts triggers breakeven stop move (+15 pts above entry), AND remaining cash ~14.9k can buy NVDA during US open
+  const res = PaperTrader.evaluateStep(pt, {
+    nowMs: Date.parse('2026-12-23T23:00:00+08:00'),
+    nowIso: '2026-12-23T23:00:00+08:00',
+    dateStr: '2026-12-23',
+    twOpen: false,
+    futDayOpen: false,
+    futNightOpen: true,
+    usOpen: true,
+    usMins: 600,
+    fxRate: 33.0,
+    candidates: [
+      { code: 'NVDA', name: '輝達', market: 'US', kind: 'us_stock', price: 140, changePct: 2.8, vwap: 138.5, rvol: 1.8, rsi: 62, sma20: 135, atr: 4.0 },
+    ],
+    priceMap: { TMF: 37595, NVDA: 140 },
+    macro: { qqqChg: 1.2, soxChg: 2.0, vix: 16, flashBull: 2, flashBear: 0 },
+  });
+  assert.ok(pt.positions.TMF.stopPrice > pt.positions.TMF.avgCost, 'TMF stop should move above entry after +80 pts');
+  assert.ok(pt.positions.NVDA, `Remaining cash should be allowed to buy NVDA while holding TMF (blocked: ${res.blockedReasons.join(',')})`);
+});

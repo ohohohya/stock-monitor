@@ -64,15 +64,22 @@ TMF_DEFAULT_STOP_PTS = 180
 RISK_PROFILES = {
     "aggressive": {
         "key": "aggressive",
-        "label": "方案B 進取挑戰檔",
+        "label": "方案B 進取快打檔",
         "riskPerTradePct": 4.5,
-        "maxPortfolioHeatPct": 12.0,
+        "maxPortfolioHeatPct": 14.0,
         "maxNetLeverage": 2.8,
         "maxSinglePosPct": 0.50,
         "maxLevPosPct": 0.45,
-        "halfTpR": 3.5,
+        "minScore": 1.6,
+        "trailActivateR": 1.0,
+        "halfTpR": 2.2,
         "pyramidAtR": 1.0,
         "allowPyramid": True,
+        "cooldownSec": 600,
+        "futBreakevenPts": 80,
+        "futTrailActivatePts": 150,
+        "futTrailPullbackPts": 50,
+        "futTpPts": 300,
         "ddDefensivePct": 10.0,
         "ddBreakerPct": 20.0,
     },
@@ -84,9 +91,16 @@ RISK_PROFILES = {
         "maxNetLeverage": 1.8,
         "maxSinglePosPct": 0.38,
         "maxLevPosPct": 0.28,
+        "minScore": 2.2,
+        "trailActivateR": 1.5,
         "halfTpR": 2.0,
         "pyramidAtR": 99.0,
         "allowPyramid": False,
+        "cooldownSec": 1800,
+        "futBreakevenPts": 140,
+        "futTrailActivatePts": 240,
+        "futTrailPullbackPts": 80,
+        "futTpPts": 450,
         "ddDefensivePct": 5.0,
         "ddBreakerPct": 10.0,
     },
@@ -778,6 +792,7 @@ def compute_portfolio_metrics(pt: dict, price_map: dict[str, float], fx_rate: fl
     mv = 0
     open_risk_twd = 0
     net_eff_twd = 0
+    spot_net_eff_twd = 0
     maint_req = 0
     groups: dict[str, str] = {}
     for pos in pt.get("positions", {}).values():
@@ -804,6 +819,7 @@ def compute_portfolio_metrics(pt: dict, price_map: dict[str, float], fx_rate: fl
         stop_px = float(pos.get("stopPrice") or round(pos["avgCost"] * (1 - stop_pct / 100.0), 2))
         open_risk_twd += round(max(0.0, (px - stop_px) * pos["shares"]) * (fx_rate if us else 1.0))
         net_eff_twd += val * get_leverage(pos["code"])
+        spot_net_eff_twd += val * get_leverage(pos["code"])
         groups[get_corr_group(pos["code"])] = pos["code"]
         mv += val
 
@@ -815,6 +831,7 @@ def compute_portfolio_metrics(pt: dict, price_map: dict[str, float], fx_rate: fl
         "equity": eq, "mv": round(mv), "peakEquity": peak, "ddPct": dd_pct, "riskMode": risk_mode,
         "heatPct": round((open_risk_twd / eq) * 100.0, 2) if eq > 0 else 0.0,
         "netLev": round(net_eff_twd / eq, 2) if eq > 0 else 0.0,
+        "spotNetLev": round(spot_net_eff_twd / eq, 2) if eq > 0 else 0.0,
         "maintReq": maint_req, "groups": groups,
     }
 
@@ -907,10 +924,15 @@ def run_once(rebuild_private: bool = True, state_file: Path = STATE_FILE, source
             sign = -1 if direction == "SHORT" else 1
             pos["bestPrice"] = min(pos.get("bestPrice", pos["avgCost"]), px) if sign < 0 else max(pos.get("bestPrice", pos["avgCost"]), px)
             stop_px = float(pos.get("stopPrice") or (pos["avgCost"] + TMF_DEFAULT_STOP_PTS if sign < 0 else pos["avgCost"] - TMF_DEFAULT_STOP_PTS))
-            r_unit = max(10.0, abs(pos["avgCost"] - stop_px))
-            cur_r = ((px - pos["avgCost"]) * sign) / r_unit
-            peak_r = ((pos["bestPrice"] - pos["avgCost"]) * sign) / r_unit
-            trail_px = min(pos["avgCost"] - 10, pos["bestPrice"] + round(r_unit * 0.7)) if sign < 0 else max(pos["avgCost"] + 10, pos["bestPrice"] - round(r_unit * 0.7))
+            best_pts = (pos["bestPrice"] - pos["avgCost"]) * sign
+            cur_pts = (px - pos["avgCost"]) * sign
+            if best_pts >= prof.get("futBreakevenPts", 80):
+                be_px = pos["avgCost"] - 15 if sign < 0 else pos["avgCost"] + 15
+                if (sign > 0 and be_px > stop_px) or (sign < 0 and be_px < stop_px):
+                    pos["stopPrice"] = be_px
+                    stop_px = be_px
+            trail_pull = prof.get("futTrailPullbackPts", 50)
+            trail_px = min(pos["avgCost"] - 15, pos["bestPrice"] + trail_pull) if sign < 0 else max(pos["avgCost"] + 15, pos["bestPrice"] - trail_pull)
 
             tag = reason = None
             if pre_m["equity"] <= TMF_MAINT_MARGIN * pos["shares"]:
@@ -918,11 +940,13 @@ def run_once(rebuild_private: bool = True, state_file: Path = STATE_FILE, source
             elif fut_final:
                 tag, reason = "結算", f"第 {day_num} 交易日期貨尾盤結算"
             elif (sign > 0 and px <= stop_px) or (sign < 0 and px >= stop_px):
-                tag, reason = "停損", f"微台指觸及停損線 {stop_px:.0f}（-1.0R）"
-            elif peak_r >= TRAIL_ACTIVATE_R and ((sign > 0 and px <= trail_px) or (sign < 0 and px >= trail_px)):
-                tag, reason = "移動停利", f"微台指曾達 +{peak_r:.1f}R，回測移動保本線 {trail_px:.0f} 鎖利"
-            elif cur_r >= prof["halfTpR"]:
-                tag, reason = "獲利了結", f"微台指獲利達 +{cur_r:.1f}R 落袋"
+                is_be = best_pts >= prof.get("futBreakevenPts", 80)
+                tag = "保本出場" if is_be else "停損"
+                reason = f"微台指觸及{'上移保本線' if is_be else '停損線'} {stop_px:.0f}"
+            elif best_pts >= prof.get("futTrailActivatePts", 150) and ((sign > 0 and px <= trail_px) or (sign < 0 and px >= trail_px)):
+                tag, reason = "移動停利", f"微台指曾浮盈 +{best_pts:.0f} 點，回測鎖利線 {trail_px:.0f} 出場"
+            elif cur_pts >= prof.get("futTpPts", 300):
+                tag, reason = "獲利了結", f"微台指獲利達 +{cur_pts:.0f} 點落袋"
 
             if tag:
                 fill = calc_futures_close(px, pos["shares"], direction)
@@ -939,7 +963,8 @@ def run_once(rebuild_private: bool = True, state_file: Path = STATE_FILE, source
                     pt["wins" if pnl >= 0 else "losses"] = pt.get("wins" if pnl >= 0 else "losses", 0) + 1
                     del pt["positions"][code]
                     if tag in ("停損", "斷頭強平"):
-                        pt.setdefault("cooldowns", {})[code] = int((time.time() + COOLDOWN_SEC) * 1000)
+                        cd_sec = prof.get("cooldownSec", COOLDOWN_SEC)
+                        pt.setdefault("cooldowns", {})[code] = int((time.time() + cd_sec) * 1000)
                     pt["trades"].insert(0, {
                         "id": f"PYF{int(time.time())}", "ts": now_iso, "date": active_date, "market": "TW_FUT",
                         "currency": "TWD", "fxRate": 1.0, "side": "SELL", "tag": tag, "code": "TMF", "name": "微型臺指期貨",
@@ -964,7 +989,7 @@ def run_once(rebuild_private: bool = True, state_file: Path = STATE_FILE, source
             tag, reason = "結算", f"第 {day_num} 交易日尾盤自動結算清倉"
         elif px <= stop_px:
             tag, reason = "停損", f"觸及 ATR 動態停損線 {stop_px:.2f}（-{stop_pct:.1f}% / -1.0R）"
-        elif peak_r >= TRAIL_ACTIVATE_R and px <= trail_px:
+        elif peak_r >= prof.get("trailActivateR", TRAIL_ACTIVATE_R) and px <= trail_px:
             tag, reason = "移動停利", f"曾達 +{peak_r:.1f}R，回測移動保本線 {trail_px:.2f} 鎖利出場"
         elif not pos.get("halfTpDone") and cur_r >= prof["halfTpR"] and (pos["shares"] >= 0.04 if us else pos["shares"] >= 2):
             sell_sh = round(pos["shares"] / 2, 4) if us else (pos["shares"] // 2)
@@ -991,7 +1016,8 @@ def run_once(rebuild_private: bool = True, state_file: Path = STATE_FILE, source
                     pos["halfTpDone"] = True
                     pos["stopPrice"] = max(stop_px, round(pos["avgCost"] * 1.002, 2))
                 if tag == "停損":
-                    pt.setdefault("cooldowns", {})[code] = int((time.time() + COOLDOWN_SEC) * 1000)
+                    cd_sec = prof.get("cooldownSec", COOLDOWN_SEC)
+                    pt.setdefault("cooldowns", {})[code] = int((time.time() + cd_sec) * 1000)
                 pt["trades"].insert(0, {
                     "id": f"PY{int(time.time())}_{code}", "ts": now_iso, "date": active_date,
                     "market": "US" if us else "TW", "currency": "USD" if us else "TWD", "fxRate": fx_rate if us else 1.0,
@@ -1049,7 +1075,7 @@ def run_once(rebuild_private: bool = True, state_file: Path = STATE_FILE, source
             if c["code"] in pt["positions"] or pt.get("cooldowns", {}).get(c["code"], 0) > now_ms:
                 continue
             sc, rsn, direction = score_candidate(c, macro)
-            if sc >= 2.2:
+            if sc >= prof.get("minScore", 2.2):
                 ranked.append((sc, rsn, c, us, fut, direction or "LONG"))
         ranked.sort(key=lambda x: x[0], reverse=True)
 
@@ -1103,7 +1129,7 @@ def run_once(rebuild_private: bool = True, state_file: Path = STATE_FILE, source
                 blocked += 1
                 continue
             max_lev = min(1.4, prof["maxNetLeverage"] * 0.5) if m["riskMode"] == "defensive" else prof["maxNetLeverage"]
-            proj_lev = abs(m["netLev"] + (budget * get_leverage(cand["code"])) / max(1, m["equity"]))
+            proj_lev = abs(m.get("spotNetLev", 0.0) + (budget * get_leverage(cand["code"])) / max(1, m["equity"]))
             new_heat = ((budget * (stop_pct / 100.0)) / max(1, m["equity"])) * 100.0
             if proj_lev > max_lev or (m["heatPct"] + new_heat) > prof["maxPortfolioHeatPct"]:
                 blocked += 1
