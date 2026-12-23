@@ -122,14 +122,13 @@ test('PT.4 US fractional shares, USD/TWD conversion, 0% US sell tax, and inverse
 });
 
 test('PT.5 ATR volatility position sizing & strictest-constraint cap', () => {
-  // High-ATR 3x ETF (ATR=8.5 on $39 price -> clamped to 8.0% stop) -> 2% risk on 50k = 1000 / 0.08 = 12,500 TWD (strictly below 28% single cap 14,000)
-  const hiVol = PaperTrader.calcAtrPositionBudget(50000, 50000, { code: 'SOXS', price: 39.0, atr: 8.5 }, 2.0);
+  const cons = PaperTrader.RISK_PROFILES.conservative;
+  const hiVol = PaperTrader.calcAtrPositionBudget(50000, 50000, { code: 'SOXS', price: 39.0, atr: 8.5 }, 2.0, cons);
   assert.equal(hiVol.stopPct, 8.0);
   assert.equal(hiVol.budget, 12500);
   assert.equal(hiVol.bindingConstraint, 'ATR風控');
 
-  // Low-ATR regular stock (ATR=1.5 on $100 -> 2.5% floor stop) -> risk sizing 40,000 capped by 38% single cap = 19,000
-  const loVol = PaperTrader.calcAtrPositionBudget(50000, 50000, { code: 'NVDA', price: 100.0, atr: 1.5 }, 2.0);
+  const loVol = PaperTrader.calcAtrPositionBudget(50000, 50000, { code: 'NVDA', price: 100.0, atr: 1.5 }, 2.0, cons);
   assert.equal(loVol.stopPct, 2.5);
   assert.equal(loVol.budget, 19000);
   assert.equal(loVol.bindingConstraint, '單筆上限');
@@ -159,23 +158,21 @@ test('PT.6 Correlation mutual exclusion blocks SOXS + SQQQ simultaneous stacking
 });
 
 test('PT.7 Anti-chasing gate rejects VWAP overextension and Stockbee upper-wick distribution', () => {
-  // Overextended > +6% above VWAP on leveraged ETF -> rejected
   const overVwap = PaperTrader.scoreCandidate({
     code: 'SOXL', market: 'US', kind: 'us_etf', price: 54.0, vwap: 50.0, changePct: 9.0, sma20: 45.0,
   }, { qqqChg: 1.5, soxChg: 2.5 });
   assert.equal(overVwap.score, -99);
 
-  // Heavy upper wick (CLV = (102-100)/(110-100) = 0.20 < 0.35) -> rejected
   const upperWick = PaperTrader.scoreCandidate({
     code: 'NVDA', market: 'US', kind: 'us_stock', price: 102.0, open: 101.0, high: 110.0, low: 100.0, changePct: 3.0, sma20: 98.0,
   }, { qqqChg: 1.0, soxChg: 1.2 });
   assert.equal(upperWick.score, -99);
 });
 
-test('PT.8 Drawdown circuit breaker halts new entries at >=10% drawdown', () => {
-  const pt = PaperTrader.createInitialState('2026-12-22');
+test('PT.8 Drawdown circuit breaker halts new entries (10% conservative / 20% aggressive)', () => {
+  const pt = PaperTrader.createInitialState('2026-12-22', 'conservative');
   pt.peakEquity = 50000;
-  pt.cash = 44000; // 12% drawdown
+  pt.cash = 44000; // 12% drawdown >= 10%
   const res = PaperTrader.evaluateStep(pt, {
     nowMs: Date.parse('2026-12-23T09:15:00+08:00'),
     nowIso: '2026-12-23T09:15:00+08:00',
@@ -191,4 +188,87 @@ test('PT.8 Drawdown circuit breaker halts new entries at >=10% drawdown', () => 
   });
   assert.equal(res.traded, false);
   assert.ok(res.blockedReasons.some(r => r.includes('熔斷保護')));
+});
+
+test('PT.9 Option B aggressive pyramiding adds 50% at +1.0R and moves stop to breakeven', () => {
+  const pt = PaperTrader.createInitialState('2026-12-23', 'aggressive');
+  const buy = PaperTrader.executeBuy(pt, { code: '2330', name: '台積電', market: 'TW', kind: 'stock', price: 1000, atr: 25 }, 16000, '2026-12-23T09:10:00+08:00', '2026-12-23', '初始建倉');
+  assert.ok(buy);
+  const initShares = pt.positions['2330'].shares;
+  const stopPx = pt.positions['2330'].stopPrice;
+  const oneRUp = Math.ceil(pt.positions['2330'].avgCost + (pt.positions['2330'].avgCost - stopPx) * 1.15);
+
+  const res = PaperTrader.evaluateStep(pt, {
+    nowMs: Date.parse('2026-12-23T10:30:00+08:00'),
+    nowIso: '2026-12-23T10:30:00+08:00',
+    dateStr: '2026-12-23',
+    twOpen: true,
+    usOpen: false,
+    mins: 630,
+    candidates: [],
+    priceMap: { '2330': oneRUp },
+    macro: { pUp: 0.6, pDown: 0.2 },
+  });
+  assert.equal(res.traded, true);
+  assert.equal(res.actions[0].tag, '盈利加碼');
+  assert.ok(pt.positions['2330'].shares > initShares);
+  assert.equal(pt.positions['2330'].pyramided, true);
+  assert.ok(pt.positions['2330'].stopPrice >= pt.positions['2330'].avgCost);
+});
+
+test('PT.10 TAIFEX Micro-TAIEX Futures (TMF) after-hours night SHORT open, margin & profit close', () => {
+  const pt = PaperTrader.createInitialState('2026-12-23', 'aggressive');
+  const nightRes = PaperTrader.evaluateStep(pt, {
+    nowMs: Date.parse('2026-12-23T15:15:00+08:00'),
+    nowIso: '2026-12-23T15:15:00+08:00',
+    dateStr: '2026-12-23',
+    twOpen: false,
+    futDayOpen: false,
+    futNightOpen: true,
+    usOpen: false,
+    mins: 915,
+    candidates: [
+      { code: 'TMF', name: '微型臺指期貨', market: 'TW_FUT', kind: 'futures', price: 37200, changePct: -1.1, high: 37500, low: 37150, isNight: true },
+    ],
+    priceMap: { TMF: 37200 },
+    macro: { qqqChg: -1.5, soxChg: -2.2, flashBull: 0, flashBear: 3 },
+  });
+  assert.equal(nightRes.traded, true);
+  assert.ok(pt.positions.TMF);
+  assert.equal(pt.positions.TMF.direction, 'SHORT');
+  assert.equal(pt.positions.TMF.marginLocked, 35050);
+  assert.ok(pt.cash < 15000 && pt.cash > 14800);
+
+  // Price drops 300 pts in favor of SHORT -> +3,000 TWD gross profit
+  const stats = PaperTrader.computePortfolioStats(pt, { TMF: 36900 });
+  assert.ok(stats.equity > 52800, `Expected equity > 52800, got ${stats.equity}`);
+
+  // Close manually and verify margin + profit returned to cash
+  const closeTrade = PaperTrader.executeSell(pt, 'TMF', 36900, 1, '2026-12-23T16:00:00+08:00', '2026-12-23', '獲利了結', '夜盤空單獲利平倉');
+  assert.ok(closeTrade && closeTrade.realizedPnl > 2800);
+  assert.equal(pt.positions.TMF, undefined);
+  assert.ok(pt.cash > 52800);
+});
+
+test('PT.11 TAIFEX TMF forced liquidation when equity breaches maintenance margin (26,900)', () => {
+  const pt = PaperTrader.createInitialState('2026-12-23', 'aggressive');
+  PaperTrader.executeFuturesOpen(pt, { code: 'TMF', price: 37000 }, 1, 'LONG', '2026-12-23T15:10:00+08:00', '2026-12-23', '測試開倉');
+  assert.ok(pt.positions.TMF);
+  // Crash 2,400 pts (-24,000 TWD) -> equity ~26,000 <= 26,900 maintenance margin -> forced liquidation
+  const liqRes = PaperTrader.evaluateStep(pt, {
+    nowMs: Date.parse('2026-12-23T15:40:00+08:00'),
+    nowIso: '2026-12-23T15:40:00+08:00',
+    dateStr: '2026-12-23',
+    twOpen: false,
+    futDayOpen: false,
+    futNightOpen: true,
+    usOpen: false,
+    mins: 940,
+    candidates: [],
+    priceMap: { TMF: 34600 },
+    macro: {},
+  });
+  assert.equal(liqRes.traded, true);
+  assert.equal(liqRes.actions[0].tag, '斷頭強平');
+  assert.equal(pt.positions.TMF, undefined);
 });
