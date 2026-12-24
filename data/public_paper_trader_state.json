@@ -724,9 +724,9 @@
   "losses": 1,
   "realizedPnl": -2624,
   "lastFxRate": 33.055,
-  "lastScanAt": "2026-12-24T14:40:13+08:00",
+  "lastScanAt": "2026-12-24T14:50:29+08:00",
   "lastScanSummary": "台股、微台指日夜盤與美股均休市中（微台夜盤 15:00 開盤）",
   "universeCount": 1,
-  "updatedAt": "2026-12-24T14:40:13+08:00",
+  "updatedAt": "2026-12-24T14:50:29+08:00",
   "source": "github_actions"
 }
