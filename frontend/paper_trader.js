@@ -1588,6 +1588,19 @@
     return normalizeLoadedState(chosen);
   }
 
+  function isCloudManaged() {
+    return Boolean(hostCtx?.CFG?.paperTraderCloudUrl && !ptState?.customConfig);
+  }
+
+  function shouldApplyCloudState(localState, cloudState, force = false) {
+    if (!cloudState || typeof cloudState.cash !== 'number' || typeof cloudState.positions !== 'object') return false;
+    if (force) return true;
+    if (localState?.customConfig) return false;
+    // Cloud ledger is the Single Source of Truth when not in local customConfig mode;
+    // always accept cloud state even if local updatedAt drifted ahead on another device.
+    return true;
+  }
+
   async function syncCloudState(forceToast = false) {
     const url = hostCtx?.CFG?.paperTraderCloudUrl;
     if (!url) {
@@ -1607,15 +1620,15 @@
       const cloud = await resp.json();
       if (!cloud || typeof cloud.cash !== 'number' || typeof cloud.positions !== 'object') throw new Error('無效雲端帳本');
       lastCloudSyncMs = Date.now();
-      const ct = Date.parse(cloud.updatedAt || '') || 0;
-      const lt = Date.parse(ptState?.updatedAt || '') || 0;
-      if (forceToast || (!ptState?.customConfig && ct > lt)) {
+      if (shouldApplyCloudState(ptState, cloud, forceToast)) {
+        const prevSig = `${ptState?.updatedAt || ''}|${ptState?.cash}|${Object.keys(ptState?.positions || {}).sort().join(',')}|${(ptState?.trades || []).length}`;
+        const nextSig = `${cloud.updatedAt || ''}|${cloud.cash}|${Object.keys(cloud.positions || {}).sort().join(',')}|${(cloud.trades || []).length}`;
         ptState = normalizeLoadedState(cloud);
         ptState.customConfig = false;
         replayView = null;
         saveState();
         renderPanel();
-        if (forceToast) hostCtx?.toast?.(`已同步雲端「${TRADER_NAME}」最新戰績`);
+        if (forceToast) hostCtx?.toast?.(prevSig === nextSig ? `目前已是雲端「${TRADER_NAME}」最新戰績` : `已同步雲端「${TRADER_NAME}」最新戰績`);
         return true;
       }
       if (forceToast) hostCtx?.toast?.('目前已是雲端最新戰績');
@@ -2084,7 +2097,11 @@
         renderPanel();
         hostCtx.toast(`已切換至：${getRiskProfile(ptState).label}`);
       } else if (act === 'scan') {
-        runScan(true);
+        if (isCloudManaged()) {
+          syncCloudState(true);
+        } else {
+          runScan(true);
+        }
       } else if (act === 'sync-cloud') {
         syncCloudState(true);
       } else if (act === 'apply-config') {
@@ -2180,8 +2197,14 @@
   function onQuotesUpdated() {
     if (!hostCtx?.CFG?.enablePaperTrader || !ptState) return;
     if (!replayView) {
-      if (hostCtx?.CFG?.paperTraderCloudUrl && !ptState.customConfig && Date.now() - lastCloudSyncMs > 180000) {
-        syncCloudState(false);
+      if (isCloudManaged()) {
+        // Cloud-managed mode (Single Source of Truth): never run divergent local trades in browser;
+        // refresh live mark-to-market PnL on every tick and pull latest cloud ledger every 60s.
+        if (Date.now() - lastCloudSyncMs > 60000) {
+          syncCloudState(false);
+        }
+        renderPanel();
+        return;
       }
       if (ptState.status === 'running') runScan(false);
       else renderPanel();
@@ -2213,6 +2236,7 @@
     calcSellFill,
     normalizeInitialCash,
     normalizeTargetEquity,
+    shouldApplyCloudState,
     fmtTradeTs,
     createInitialState,
     computePortfolioStats,

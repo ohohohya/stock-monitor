@@ -356,3 +356,12 @@ test('PT.15 Pre-close cross-market capital rotation clears weak positions and tr
   assert.ok(pt.trades.some(t => t.tag === '尾盤換現' && t.code === 'WEAK'));
   assert.ok(pt.trades.some(t => t.tag === '尾盤減碼留強' && t.code === 'WIN'));
 });
+
+test('PT.16 Cloud ledger is Single Source of Truth unless local customConfig is enabled', () => {
+  const localNewer = { updatedAt: '2026-12-24T19:22:00+08:00', cash: 1000, positions: { NVDA: {} }, customConfig: false };
+  const cloudAuthoritative = { updatedAt: '2026-12-24T19:20:03+08:00', cash: 59, positions: { VSNT: {}, CAH: {} } };
+  assert.equal(PaperTrader.shouldApplyCloudState(localNewer, cloudAuthoritative, false), true, 'Cloud state must override drifted local timestamp when not customConfig');
+  const localCustom = { ...localNewer, customConfig: true };
+  assert.equal(PaperTrader.shouldApplyCloudState(localCustom, cloudAuthoritative, false), false, 'Auto-sync must preserve local customConfig');
+  assert.equal(PaperTrader.shouldApplyCloudState(localCustom, cloudAuthoritative, true), true, 'Manual sync button must still restore cloud ledger');
+});
