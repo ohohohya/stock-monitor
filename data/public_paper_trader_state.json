@@ -566,6 +566,13 @@
       "equity": 47074,
       "cash": 59,
       "marketValue": 47015
+    },
+    {
+      "ts": "2026-12-24T10:20:16+08:00",
+      "date": "2026-12-24",
+      "equity": 47074,
+      "cash": 59,
+      "marketValue": 47015
     }
   ],
   "cooldowns": {
@@ -577,9 +584,9 @@
   "losses": 1,
   "realizedPnl": -2624,
   "lastFxRate": 33.055,
-  "lastScanAt": "2026-12-24T10:10:15+08:00",
-  "lastScanSummary": "台股盤中＋微台日盤 方案B 進取快打檔掃描 74 檔，成交 0 筆｜熱度 3.77%｜淨槓桿 +1.00x",
-  "universeCount": 74,
-  "updatedAt": "2026-12-24T10:10:15+08:00",
+  "lastScanAt": "2026-12-24T10:20:16+08:00",
+  "lastScanSummary": "台股盤中＋微台日盤 方案B 進取快打檔掃描 53 檔，成交 0 筆｜熱度 3.77%｜淨槓桿 +1.00x",
+  "universeCount": 53,
+  "updatedAt": "2026-12-24T10:20:16+08:00",
   "source": "github_actions"
 }
