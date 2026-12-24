@@ -750,3 +750,57 @@ test('P1.2 POST /api/sentiment uses Workers AI, caches per headline, handles quo
     assert.equal(failCalls, callsAfter1, 'Cooldown must prevent hammering Workers AI');
   });
 });
+
+test('P2-B.11 /api/tw-quotes parses TWSE MIS live quotes, ignores closing-auction "-", and /api/tx-day supports night session', async () => {
+  const seenUrls = [];
+  const seenBodies = [];
+  await withMockEnv(async (url, init) => {
+    seenUrls.push(String(url));
+    if (String(url).includes('mis.twse.com.tw/stock/api/getStockInfo.jsp')) {
+      return mkJsonRes({
+        rtcode: '0000',
+        msgArray: [
+          { c: 't00', z: '38031.67', y: '37271.13', o: '37460.48', h: '38215.63', l: '37460.48', v: '-', d: '20261224', t: '13:24:10', tlong: '1798089850000' },
+          { c: '2330', z: '2120.0000', y: '2065.0000', o: '2100.0000', h: '2140.0000', l: '2095.0000', v: '11739', d: '20261224', t: '13:24:05', tlong: '1798089845000' },
+          { c: '0050', z: '-', y: '87.0500', o: '88.7000', h: '89.7000', l: '88.2000', v: '69914', d: '20261224', t: '13:26:00', tlong: '1798089960000' },
+          { c: 'o00', z: '290.09', y: '289.94', o: '290.96', h: '293.91', l: '286.76', v: '-', d: '20261224', t: '13:24:10', tlong: '1798089850000' },
+        ],
+      });
+    }
+    if (String(url).includes('mis.taifex.com.tw/futures/api/getQuoteList')) {
+      seenBodies.push(JSON.parse(init?.body || '{}'));
+      return mkJsonRes({
+        RtData: {
+          QuoteList: [
+            {
+              SymbolID: 'TXFA7-F', CLastPrice: '38200', CRefPrice: '38000',
+              COpenPrice: '38050', CHighPrice: '38250', CLowPrice: '37980',
+              CTotalVolume: '42000', CDate: '20261224', CTime: '152010',
+            },
+          ],
+        },
+      });
+    }
+    return mkTextRes('not found', 404);
+  }, async () => {
+    const rTw = await callWorker('/api/tw-quotes?codes=TAIEX,OTC,2330,0050');
+    const jTw = await rTw.json();
+    assert.equal(jTw.ok, true);
+    assert.equal(jTw.count, 3, 'Closing-auction z="-" (0050) must be safely skipped');
+    assert.equal(jTw.quotes.TAIEX.close, 38031.67);
+    assert.equal(jTw.quotes.TAIEX.volume, null);
+    assert.equal(jTw.quotes['2330'].close, 2120);
+    assert.equal(jTw.quotes['2330'].volume, 11739000);
+    assert.equal(jTw.quotes['2330'].source, '證交所 MIS');
+    assert.equal(jTw.quotes.OTC.close, 290.09);
+    assert.equal(jTw.quotes['0050'], undefined);
+
+    const rNight = await callWorker('/api/tx-day?contract=TXFA7&session=night');
+    const jNight = await rNight.json();
+    assert.equal(jNight.ok, true);
+    assert.equal(jNight.found, true);
+    assert.equal(jNight.close, 38200);
+    assert.equal(jNight.source, '期交所夜盤（MIS）');
+    assert.equal(seenBodies[0]?.MarketType, '1', 'Night session must query TAIFEX MarketType=1');
+  });
+});

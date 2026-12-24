@@ -3128,44 +3128,100 @@ async function refreshQuotes(force=false){
       }
     }
     const base=proxyBase();
-    if(base&&(force||Date.now()-(state.lastRelayAt||0)>=45000)){
-      state.lastRelayAt=Date.now();
+    const sNow=sessionInfo();
+    if(base){
       const cCode=`TXF${nc.taifexCode}${String(nc.y).slice(-1)}`;
-      await Promise.allSettled([
-        fetchJson(base+'/api/etf-nav',8000).then(j=>{
-          if(j?.map&&Object.keys(j.map).length){
-            const relayAt=j.fetchedAt&&Number.isFinite(Date.parse(j.fetchedAt))?Date.parse(j.fetchedAt):Date.now();
-            const tagged={};
-            for(const [k,v] of Object.entries(j.map)){
-              tagged[k]={...v,fromRelay:true,fetchedAt:relayAt,source:'證交所 MIS（中繼）'};
+      const liveTasks=[];
+      const twMisCodes=state.watch
+        .filter(w=>['index','stock','etf'].includes(w.kind))
+        .map(w=>(w.code!=='OTC'&&String(w.tv||'').startsWith('TPEX:'))?`otc:${w.code}`:w.code);
+      if((sNow.twOpen||force)&&twMisCodes.length){
+        liveTasks.push(
+          fetchJson(`${base}/api/tw-quotes?codes=${encodeURIComponent(twMisCodes.join(','))}`,7000).then(j=>{
+            if(j?.quotes&&Object.keys(j.quotes).length){
+              let misOk=0;
+              for(const [code,q] of Object.entries(j.quotes)){
+                const c=state.cards[code];
+                if(!c||q?.close==null)continue;
+                const incTs=q.marketTimestamp||(q.update_time?q.update_time*1000:null);
+                const inc={price:q.close,marketTimestamp:incTs,tradingDate:q.date||(incTs?stampOf(incTs).slice(0,10):null)};
+                if(FC.shouldAcceptQuote(c,inc)){
+                  c.quote={...q,source:'證交所 MIS'};
+                  c.quoteAt=incTs;c.marketTimestamp=incTs;c.fetchedAt=Date.now();
+                  c.quoteSource='證交所 MIS';
+                  c.error=null;
+                  okCards.add(code);
+                  misOk++;
+                }
+              }
+              setSource('twse_mis','證交所即時報價（TWSE MIS 中繼）',misOk>0,`官方 5 秒即時更新 ${misOk}/${twMisCodes.length} 檔`);
             }
-            SNAP.allEtfNav=tagged;
-            for(const w of state.watch){
-              if(w.kind==='etf'&&tagged[w.code]&&state.cards[w.code]){
-                state.cards[w.code].etfNav=tagged[w.code];
-                state.cards[w.code].checks=verifyCard(state.cards[w.code]);
+          }).catch(e=>{setSource('twse_mis','證交所即時報價（TWSE MIS 中繼）',false,'失敗（退回 TradingView）：'+e.message);})
+        );
+      }
+      if(sNow.futDay||sNow.night||force||Date.now()-(state.lastRelayAt||0)>=45000){
+        liveTasks.push(
+          fetchJson(`${base}/api/tx-day?contract=${encodeURIComponent(cCode)}`,7000).then(j=>{
+            if(j?.found&&j.close!=null&&state.cards['TX']){
+              const txc=state.cards['TX'];
+              const incTs=j.marketTimestamp||(j.update_time?j.update_time*1000:null);
+              const dayIn={price:j.close,marketTimestamp:incTs,tradingDate:j.date||(incTs?stampOf(incTs).slice(0,10):null)};
+              const curFrontTs=txc.frontQuoteAt??txc.marketTimestamp;
+              if(!txc.quote?.date||j.date>txc.quote.date||(j.date===txc.quote.date&&(!incTs||!curFrontTs||incTs>=curFrontTs))){
+                txc.quote=j;
+                const useDayFront=sNow.futDay||sNow.night||!isNightStamp(txc.futQuote,'futures');
+                if(incTs&&useDayFront&&FC.shouldAcceptQuote(txc,dayIn)){
+                  txc.frontQuoteAt=incTs;txc.quoteAt=incTs;txc.marketTimestamp=incTs;
+                  txc.fetchedAt=Date.now();txc.quoteSource=j.source||'期交所日盤（MIS）';
+                  txc.error=null;okCards.add('TX');
+                }
+              }
+              const bars=txc.bars||[];
+              const row=[j.date,j.open??j.close,j.high??j.close,j.low??j.close,j.close,j.volume??null];
+              if(j.date){if(!bars.length||bars.at(-1)[0]<j.date)bars.push(row);else if(bars.at(-1)[0]===j.date)bars[bars.length-1]=row;}
+            }
+          })
+        );
+      }
+      if(sNow.night){
+        liveTasks.push(
+          fetchJson(`${base}/api/tx-day?contract=${encodeURIComponent(cCode)}&session=night`,7000).then(j=>{
+            if(j?.found&&j.close!=null&&state.cards['TX']){
+              const txc=state.cards['TX'];
+              const incTs=j.marketTimestamp||(j.update_time?j.update_time*1000:null);
+              const curFut=txc.futQuote?{price:txc.futQuote.close,marketTimestamp:txc.futQuote.update_time?txc.futQuote.update_time*1000:null,tradingDate:null}:null;
+              const futIn={price:j.close,marketTimestamp:incTs,tradingDate:j.date||(incTs?stampOf(incTs).slice(0,10):null)};
+              if(FC.shouldAcceptQuote(curFut,futIn)){
+                txc.futQuote={...j,symbol:j.symbol||`TXF${nc.tvMonth}${nc.y}`,contract:nc.ym,expiry:nc.expiry,calendarConfirmed:nc.calendarConfirmed};
+                txc.lastNightQuote=txc.futQuote;
               }
             }
-            setSource('etfnav','ETF 預估淨值（證交所 MIS 中繼）',true,'即時同步 '+Object.keys(tagged).length+' 檔 ETF');
-          }
-        }),
-        fetchJson(`${base}/api/tx-day?contract=${encodeURIComponent(cCode)}`,8000).then(j=>{
-          if(j?.found&&j.close!=null&&state.cards['TX']){
-            const txc=state.cards['TX'];
-            const incTs=j.update_time?j.update_time*1000:null;
-            const curFrontTs=txc.frontQuoteAt??txc.marketTimestamp;
-            if(!txc.quote?.date||j.date>txc.quote.date||(j.date===txc.quote.date&&(!incTs||!curFrontTs||incTs>=curFrontTs))){
-              txc.quote=j;
-              const sNow=sessionInfo();
-              const useDayFront=sNow.night||!sNow.futDay||isNightStamp(txc.futQuote,'futures');
-              if(incTs){txc.frontQuoteAt=incTs;if(useDayFront){txc.quoteAt=incTs;txc.marketTimestamp=incTs;txc.fetchedAt=Date.now();txc.quoteSource=j.source||'期交所日盤';}}
+          })
+        );
+      }
+      if(force||Date.now()-(state.lastRelayAt||0)>=45000){
+        state.lastRelayAt=Date.now();
+        liveTasks.push(
+          fetchJson(base+'/api/etf-nav',8000).then(j=>{
+            if(j?.map&&Object.keys(j.map).length){
+              const relayAt=j.fetchedAt&&Number.isFinite(Date.parse(j.fetchedAt))?Date.parse(j.fetchedAt):Date.now();
+              const tagged={};
+              for(const [k,v] of Object.entries(j.map)){
+                tagged[k]={...v,fromRelay:true,fetchedAt:relayAt,source:'證交所 MIS（中繼）'};
+              }
+              SNAP.allEtfNav=tagged;
+              for(const w of state.watch){
+                if(w.kind==='etf'&&tagged[w.code]&&state.cards[w.code]){
+                  state.cards[w.code].etfNav=tagged[w.code];
+                  state.cards[w.code].checks=verifyCard(state.cards[w.code]);
+                }
+              }
+              setSource('etfnav','ETF 預估淨值（證交所 MIS 中繼）',true,'即時同步 '+Object.keys(tagged).length+' 檔 ETF');
             }
-            const bars=txc.bars||[];
-            const row=[j.date,j.open??j.close,j.high??j.close,j.low??j.close,j.close,j.volume??null];
-            if(j.date){if(!bars.length||bars.at(-1)[0]<j.date)bars.push(row);else if(bars.at(-1)[0]===j.date)bars[bars.length-1]=row;}
-          }
-        }),
-      ]);
+          })
+        );
+      }
+      if(liveTasks.length)await Promise.allSettled(liveTasks);
     }
     if(reqSeq!==quoteReqSeq)return;
     const okSyms=batchOk+fallbackOk;

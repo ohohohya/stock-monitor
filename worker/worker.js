@@ -908,8 +908,125 @@ async function handleEtfNav() {
   };
 }
 
-async function handleTxDay(contractParam) {
+async function handleTwQuotes(codesParam) {
   const fetchedAt = new Date().toISOString();
+  const rawList = String(codesParam || '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(s => /^(?:(?:tse|otc):)?[A-Z0-9]{2,8}$/i.test(s))
+    .slice(0, 45);
+  const seen = new Set();
+  const reqItems = [];
+  for (const item of rawList) {
+    const up = item.toUpperCase();
+    if (seen.has(up)) continue;
+    seen.add(up);
+    if (up === 'TAIEX') {
+      reqItems.push({ key: 'TAIEX', ex: 'tse', ch: 't00.tw', bare: false });
+    } else if (up === 'OTC') {
+      reqItems.push({ key: 'OTC', ex: 'otc', ch: 'o00.tw', bare: false });
+    } else if (up.startsWith('OTC:')) {
+      const code = up.slice(4);
+      reqItems.push({ key: code, ex: 'otc', ch: `${code}.tw`, bare: false });
+    } else if (up.startsWith('TSE:')) {
+      const code = up.slice(4);
+      reqItems.push({ key: code, ex: 'tse', ch: `${code}.tw`, bare: false });
+    } else {
+      reqItems.push({ key: up, ex: 'tse', ch: `${up}.tw`, bare: true });
+    }
+  }
+  if (!reqItems.length) {
+    return { ok: false, count: 0, source: '證交所 MIS', marketTimeZone: 'Asia/Taipei', fetchedAt, error: '無有效查詢代號', quotes: {} };
+  }
+
+  const parseMsgArray = (arr, outQuotes) => {
+    for (const m of (arr || [])) {
+      if (!m || typeof m !== 'object') continue;
+      const rawC = String(m.c || '').trim();
+      const key = rawC === 't00' ? 'TAIEX' : (rawC === 'o00' ? 'OTC' : rawC.toUpperCase());
+      if (!key) continue;
+      const z = twNum(m.z);
+      if (z == null || z <= 0) continue; // Ignore '-' during pre-open / closing auction (13:25-13:30)
+      const y = twNum(m.y);
+      const o = twNum(m.o);
+      const h = twNum(m.h);
+      const l = twNum(m.l);
+      const isIdx = key === 'TAIEX' || key === 'OTC';
+      const rawV = isIdx ? null : twNum(m.v);
+      const volume = rawV != null ? Math.round(rawV * 1000) : null;
+      const rawD = fmtDateYmd(m.d);
+      const rawT = String(m.t || '').trim();
+      let tsMs = Number(m.tlong);
+      if (!Number.isFinite(tsMs) || tsMs < 1e12) {
+        tsMs = (rawD && /^\d{2}:\d{2}:\d{2}$/.test(rawT)) ? Date.parse(`${rawD}T${rawT}+08:00`) : NaN;
+      }
+      if (!Number.isFinite(tsMs)) continue;
+      const close = Math.round(z * 10000) / 10000;
+      const chgAbs = y != null ? Math.round((close - y) * 10000) / 10000 : null;
+      const chgPct = (y && chgAbs != null) ? Math.round((chgAbs / y) * 1000000) / 10000 : null;
+      outQuotes[key] = {
+        close,
+        open: o != null ? Math.round(o * 10000) / 10000 : close,
+        high: h != null ? Math.round(h * 10000) / 10000 : close,
+        low: l != null ? Math.round(l * 10000) / 10000 : close,
+        volume,
+        change: chgPct,
+        change_abs: chgAbs,
+        ref_price: y,
+        update_time: Math.round(tsMs / 1000),
+        date: rawD,
+        time: rawT,
+        source: '證交所 MIS',
+        marketTimestamp: tsMs,
+      };
+    }
+  };
+
+  const quotes = {};
+  let errMsg = null;
+  try {
+    const exCh = reqItems.map(it => `${it.ex}_${it.ch}`).join('|');
+    const url = `https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=${encodeURIComponent(exCh)}&json=1&delay=0`;
+    const res = await fetchWithTimeout(url, {
+      headers: { Referer: 'https://mis.twse.com.tw/stock/index.jsp' },
+    }, 5000);
+    const j = await res.json();
+    parseMsgArray(j?.msgArray, quotes);
+
+    // Retry bare codes not found on TWSE against TPEx (otc_) in one batch
+    const missingBare = reqItems.filter(it => it.bare && !quotes[it.key] && !(j?.msgArray || []).some(m => String(m?.c || '').toUpperCase() === it.key));
+    if (missingBare.length) {
+      try {
+        const otcExCh = missingBare.map(it => `otc_${it.ch}`).join('|');
+        const res2 = await fetchWithTimeout(
+          `https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=${encodeURIComponent(otcExCh)}&json=1&delay=0`,
+          { headers: { Referer: 'https://mis.twse.com.tw/stock/index.jsp' } },
+          4000,
+        );
+        const j2 = await res2.json();
+        parseMsgArray(j2?.msgArray, quotes);
+      } catch (_) {}
+    }
+  } catch (err) {
+    errMsg = err?.message || 'twse_mis_failed';
+  }
+  const count = Object.keys(quotes).length;
+  return {
+    ok: count > 0,
+    count,
+    source: '證交所 MIS',
+    sourceTier: 'primary',
+    status: count > 0 ? 'ok' : 'error',
+    marketTimeZone: 'Asia/Taipei',
+    fetchedAt,
+    error: count > 0 ? null : (errMsg || '證交所 MIS 無有效報價'),
+    quotes,
+  };
+}
+
+async function handleTxDay(contractParam, sessionParam = 'day') {
+  const fetchedAt = new Date().toISOString();
+  const isNight = sessionParam === 'night';
   const nc = nearContract();
   const baseSym = /^[A-Z0-9]{4,8}$/.test(contractParam) ? contractParam : nc.taifexSym;
   const targetSym = `${baseSym}-F`;
@@ -923,7 +1040,7 @@ async function handleTxDay(contractParam) {
         Referer: 'https://mis.taifex.com.tw/futures/',
       },
       body: JSON.stringify({
-        MarketType: '0',
+        MarketType: isNight ? '1' : '0',
         SymbolType: 'F',
         KindID: '1',
         CID: 'TXF',
@@ -965,7 +1082,7 @@ async function handleTxDay(contractParam) {
           symbol: row.SymbolID,
           contract: nc.ym,
           expiry: nc.expiry,
-          source: '期交所日盤（MIS）',
+          source: isNight ? '期交所夜盤（MIS）' : '期交所日盤（MIS）',
           fallbackSource: null,
           sourceTier: 'primary',
           status: 'ok',
@@ -977,9 +1094,16 @@ async function handleTxDay(contractParam) {
         };
       }
     }
-    misErr = 'MIS 無符合日盤合約報價';
+    misErr = isNight ? 'MIS 無符合夜盤合約報價' : 'MIS 無符合日盤合約報價';
   } catch (err) {
     misErr = err?.message || 'taifex_mis_failed';
+  }
+  if (isNight) {
+    return {
+      ok: false, found: false, source: '期交所夜盤（MIS）', fallbackSource: null,
+      sourceTier: 'primary', status: 'error', marketTimeZone: 'Asia/Taipei',
+      marketTimestamp: null, dataDate: null, fetchedAt, error: misErr,
+    };
   }
   // Fallback 1: TAIFEX futDataDown CSV (lightweight TX-only query; replaces slow 798KB DailyMarketReportFut)
   let csvErr = null;
@@ -2506,15 +2630,27 @@ function createWorkerApp() {
           return await cachedHandler(request, env, ctx, 20, () => handleEtfNav(), {
             cacheKey: `${url.origin}/api/etf-nav`,
           });
+        case '/api/tw-quotes': {
+          const codesParam = (url.searchParams.get('codes') || '').trim();
+          const normCodes = codesParam.split(',').map(s => s.trim().toUpperCase()).filter(Boolean).sort().join(',');
+          if (!normCodes) {
+            return jsonResp({ error: 'Missing codes parameter', ok: false, count: 0, quotes: {} }, 400, 0, {}, request);
+          }
+          const cacheKey = `${url.origin}/api/tw-quotes?codes=${encodeURIComponent(normCodes)}`;
+          return await cachedHandler(request, env, ctx, 8, () => handleTwQuotes(codesParam), { cacheKey });
+        }
         case '/api/tx-day': {
           const contractParam = (url.searchParams.get('contract') || '').trim().toUpperCase();
+          const sessionParam = (url.searchParams.get('session') || 'day').trim().toLowerCase() === 'night' ? 'night' : 'day';
           if (contractParam && !/^[A-Z0-9]{4,8}$/.test(contractParam)) {
             return jsonResp({ error: 'Invalid contract parameter', ok: false, found: false }, 400, 0, {}, request);
           }
-          const cacheKey = contractParam
-            ? `${url.origin}/api/tx-day?contract=${encodeURIComponent(contractParam)}`
-            : `${url.origin}/api/tx-day`;
-          return await cachedHandler(request, env, ctx, 15, () => handleTxDay(contractParam), { cacheKey });
+          const sp = new URLSearchParams();
+          if (contractParam) sp.set('contract', contractParam);
+          if (sessionParam === 'night') sp.set('session', 'night');
+          const qs = sp.toString();
+          const cacheKey = qs ? `${url.origin}/api/tx-day?${qs}` : `${url.origin}/api/tx-day`;
+          return await cachedHandler(request, env, ctx, 8, () => handleTxDay(contractParam, sessionParam), { cacheKey });
         }
         case '/api/foreign-oi':
           return await cachedHandler(request, env, ctx, 120, () => handleForeignOi(), {
