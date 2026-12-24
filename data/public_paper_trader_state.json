@@ -811,6 +811,13 @@
       "equity": 47183,
       "cash": 59,
       "marketValue": 47124
+    },
+    {
+      "ts": "2026-12-24T17:20:16+08:00",
+      "date": "2026-12-24",
+      "equity": 47227,
+      "cash": 59,
+      "marketValue": 47168
     }
   ],
   "cooldowns": {
@@ -821,10 +828,10 @@
   "wins": 0,
   "losses": 1,
   "realizedPnl": -2624,
-  "lastFxRate": 33.024,
-  "lastScanAt": "2026-12-24T17:10:24+08:00",
+  "lastFxRate": 33.055,
+  "lastScanAt": "2026-12-24T17:20:16+08:00",
   "lastScanSummary": "微台夜盤 方案B 進取快打檔掃描 1 檔，成交 0 筆｜熱度 4.08%｜淨槓桿 +1.00x",
   "universeCount": 1,
-  "updatedAt": "2026-12-24T17:10:24+08:00",
+  "updatedAt": "2026-12-24T17:20:16+08:00",
   "source": "github_actions"
 }
