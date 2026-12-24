@@ -1009,6 +1009,8 @@ def run_once(rebuild_private: bool = True, state_file: Path = STATE_FILE, source
     tw_final = tw_open and day_num >= pt.get("challengeDays", CHALLENGE_DAYS) and tw_mins >= 800
     fut_final = fut_day and day_num >= pt.get("challengeDays", CHALLENGE_DAYS) and tw_mins >= 815
     us_final = us_open and day_num >= pt.get("challengeDays", CHALLENGE_DAYS) and us_mins >= 945
+    tw_pre_close = tw_open and tw_mins >= 795
+    us_pre_close = us_open and us_mins >= 930
     actions = 0
 
     pre_m = compute_portfolio_metrics(pt, price_map, fx_rate)
@@ -1100,6 +1102,20 @@ def run_once(rebuild_private: bool = True, state_file: Path = STATE_FILE, source
         elif not pos.get("halfTpDone") and cur_r >= prof["halfTpR"] and (pos["shares"] >= 0.04 if us else pos["shares"] >= 2):
             sell_sh = round(pos["shares"] / 2, 4) if us else (pos["shares"] // 2)
             tag, reason = "分批停利", f"單筆獲利達 +{cur_r:.1f}R，先停利半數並上移保本"
+        elif (us and us_pre_close) or (not us and tw_pre_close):
+            mkt_lbl = "美股" if us else "台股"
+            if cur_r < 0.8:
+                tag, reason = "尾盤換現", f"{mkt_lbl}收盤前動能不足（{cur_r:+.1f}R < +0.8R），主動平倉回收現金給下一時區市場"
+            else:
+                m_rot = compute_portfolio_metrics(pt, price_map, fx_rate)
+                mkt_mv = sum(
+                    float(p["shares"]) * float(price_map.get(c2, p.get("lastPrice", p["avgCost"]))) * (fx_rate if us else 1.0)
+                    for c2, p in pt["positions"].items()
+                    if not is_futures(c2, p.get("market", ""), p.get("kind", "")) and is_us_market(c2, p.get("market", ""), p.get("kind", "")) == us
+                )
+                if not pos.get("halfTpDone") and m_rot["equity"] > 0 and (mkt_mv / m_rot["equity"]) > 0.50 and (pos["shares"] >= 0.04 if us else pos["shares"] >= 2):
+                    sell_sh = round(pos["shares"] / 2, 4) if us else (pos["shares"] // 2)
+                    tag, reason = "尾盤減碼留強", f"{mkt_lbl}尾盤浮盈 +{cur_r:.1f}R 留強不滿倉，先減碼半數回收資金並上移保本"
 
         if tag:
             fill = calc_sell_fill(px, sell_sh, code, pos.get("kind", ""), is_us=us, fx_rate=fx_rate)
@@ -1167,7 +1183,7 @@ def run_once(rebuild_private: bool = True, state_file: Path = STATE_FILE, source
     # 2. Entries across TW Spot, US Spot/ETF, and TAIFEX TMF Day & Night
     now_ms = int(time.time() * 1000)
     allow_tw = tw_open and tw_mins < 795
-    allow_us = us_open and us_mins < 940
+    allow_us = us_open and us_mins < 930
     allow_fut = (fut_day and tw_mins < 810) or (fut_night and (tw_mins >= 900 or tw_mins < 280))
     blocked = 0
 

@@ -1107,6 +1107,8 @@
     const twFinalClose = ctx.twOpen && dayNum >= (pt.challengeDays || CHALLENGE_DAYS) && (ctx.mins ?? 0) >= 800;
     const futFinalClose = ctx.futDayOpen && dayNum >= (pt.challengeDays || CHALLENGE_DAYS) && (ctx.mins ?? 0) >= 815;
     const usFinalClose = ctx.usOpen && dayNum >= (pt.challengeDays || CHALLENGE_DAYS) && (ctx.usMins ?? 0) >= 945;
+    const twPreClose = ctx.twOpen && (ctx.mins ?? 0) >= 795;
+    const usPreClose = ctx.usOpen && (ctx.usMins ?? 0) >= 930;
 
     // 1. Check exits & pyramiding ONLY for markets currently open
     const preStats = computePortfolioStats(pt, ctx.priceMap, fx);
@@ -1211,6 +1213,34 @@
         }
         continue;
       }
+      // Cross-market pre-close capital rotation: clear weak/flat positions before close so next timezone market has dry powder;
+      // keep strong winners (>= +0.8R) overnight, trimming 50% if overnight exposure in closing market exceeds 50% equity.
+      if ((isUs && usPreClose) || (!isUs && twPreClose)) {
+        const mktLbl = isUs ? '美股' : '台股';
+        if (curR < 0.8) {
+          const t = executeSell(pt, pos.code, px, pos.shares, ctx.nowIso, activeDate, '尾盤換現', `${mktLbl}收盤前動能不足（${curR >= 0 ? '+' : ''}${curR.toFixed(1)}R < +0.8R），主動平倉回收現金給下一時區市場`, ctx.nowMs, fx);
+          if (t) actions.push(t);
+          continue;
+        }
+        const statsRot = computePortfolioStats(pt, ctx.priceMap, fx);
+        const mktMv = Object.values(pt.positions).reduce((acc, p2) => {
+          if (isFuturesCode(p2.code, p2.market, p2.kind) || isUsMarket(p2.code, p2.market, p2.kind) !== isUs) return acc;
+          const p2Px = Number(ctx.priceMap[p2.code] ?? p2.lastPrice ?? p2.avgCost);
+          return acc + p2.shares * p2Px * (isUs ? fx : 1);
+        }, 0);
+        if (!pos.halfTpDone && statsRot.equity > 0 && (mktMv / statsRot.equity) > 0.50 && (isUs ? pos.shares >= 0.04 : pos.shares >= 2)) {
+          const half = isUs ? Math.round((pos.shares / 2) * 10000) / 10000 : Math.floor(pos.shares / 2);
+          const t = executeSell(pt, pos.code, px, half, ctx.nowIso, activeDate, '尾盤減碼留強', `${mktLbl}尾盤浮盈 +${curR.toFixed(1)}R 留強不滿倉，先減碼半數回收資金並上移保本`, ctx.nowMs, fx);
+          if (t) {
+            if (pt.positions[pos.code]) {
+              pt.positions[pos.code].halfTpDone = true;
+              pt.positions[pos.code].stopPrice = Math.max(stopPx, Math.round(pos.avgCost * 1.002 * 100) / 100);
+            }
+            actions.push(t);
+          }
+          continue;
+        }
+      }
       // Option B Pyramiding: add 50% size when winning >= +1.0R and move stop to breakeven
       if (prof.allowPyramid && !pos.pyramided && curR >= prof.pyramidAtR && pt.cash >= 3000) {
         const statsPy = computePortfolioStats(pt, ctx.priceMap, fx);
@@ -1232,7 +1262,7 @@
     // 2. Check new entries across TW spot, US spot/ETF, and TAIFEX TMF Day & Night Futures
     const openCount = Object.keys(pt.positions).length;
     const allowTwEntry = ctx.twOpen && (ctx.mins ?? 0) < 795;
-    const allowUsEntry = ctx.usOpen && (ctx.usMins ?? 0) < 940;
+    const allowUsEntry = ctx.usOpen && (ctx.usMins ?? 0) < 930;
     const allowFutEntry = (ctx.futDayOpen && (ctx.mins ?? 0) < 810) || (ctx.futNightOpen && ((ctx.mins ?? 0) >= 900 || (ctx.mins ?? 0) < 280));
     const blockedReasons = [];
 

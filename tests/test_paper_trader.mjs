@@ -323,3 +323,36 @@ test('PT.14 Trade timestamp formatter always renders Asia/Taipei time for both U
   assert.equal(PaperTrader.fmtTradeTs('2026-12-23T14:34:00.000Z'), '12-23 22:34');
   assert.equal(PaperTrader.fmtTradeTs('2026-12-23T23:35:00+08:00'), '12-23 23:35');
 });
+
+test('PT.15 Pre-close cross-market capital rotation clears weak positions and trims oversized winners to free cash', () => {
+  const pt = PaperTrader.createInitialState('2026-12-23', 'aggressive');
+  pt.cash = 100;
+  // Weak US position (-0.2R) + Strong US winner (+1.2R, >50% equity)
+  pt.positions.WEAK = {
+    code: 'WEAK', name: 'WeakCo', market: 'US', currency: 'USD', kind: 'us_stock',
+    shares: 10, avgCost: 50, highPrice: 50.5, lastPrice: 49.5, stopPct: 5, stopPrice: 47.5,
+    entryFxRate: 32, entryFee: 16, costTwd: 16016, halfTpDone: false, pyramided: false,
+  };
+  pt.positions.WIN = {
+    code: 'WIN', name: 'WinnerCo', market: 'US', currency: 'USD', kind: 'us_stock',
+    shares: 10, avgCost: 100, highPrice: 106, lastPrice: 106, stopPct: 5, stopPrice: 95,
+    entryFxRate: 32, entryFee: 32, costTwd: 32032, halfTpDone: false, pyramided: false,
+  };
+  const res = PaperTrader.evaluateStep(pt, {
+    nowIso: '2026-12-24T04:35:00+08:00', nowMs: Date.parse('2026-12-24T04:35:00+08:00'),
+    dateStr: '2026-12-24', usDate: '2026-12-23',
+    twOpen: false, usOpen: true, futDayOpen: false, futNightOpen: false,
+    mins: 275, usMins: 935, fxRate: 32,
+    candidates: [], priceMap: { WEAK: 49.5, WIN: 106 },
+    macro: { qqqChg: 0.5, soxChg: 0.8, vix: 17, flashBull: 1, flashBear: 0 },
+  });
+  assert.equal(res.traded, true);
+  assert.equal(pt.positions.WEAK, undefined, 'Weak US position (< +0.8R) should be closed at pre-close');
+  assert.ok(pt.positions.WIN, 'Strong US winner (>= +0.8R) should remain open overnight');
+  assert.equal(pt.positions.WIN.shares, 5, 'Oversized winner (>50% equity) should trim 50% to free cash');
+  assert.equal(pt.positions.WIN.halfTpDone, true);
+  assert.ok(pt.positions.WIN.stopPrice > pt.positions.WIN.avgCost, 'Remaining winner stop should move to breakeven');
+  assert.ok(pt.cash > 30000, `Cash should be freed for next-day TWSE/TMF (got ${pt.cash})`);
+  assert.ok(pt.trades.some(t => t.tag === '尾盤換現' && t.code === 'WEAK'));
+  assert.ok(pt.trades.some(t => t.tag === '尾盤減碼留強' && t.code === 'WIN'));
+});
