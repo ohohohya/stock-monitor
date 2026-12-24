@@ -82,6 +82,7 @@ def validate_snap_contract(
     exp_spot = expected_spot_date(now=tp_now, cal=cal_obj, cutoff_hm=(16, 30))
     st_today = is_trading_day(today_ds, cal_obj)
     today_is_trading = st_today is True or (st_today is None and tp_now.date().weekday() < 5)
+    in_intraday_window = today_is_trading and (8, 45) <= (tp_now.hour, tp_now.minute) < (13, 30)
     in_publish_window = today_is_trading and (13, 30) <= (tp_now.hour, tp_now.minute) < (16, 30)
 
     cards = snap.get("cards") or {}
@@ -104,15 +105,16 @@ def validate_snap_contract(
 
     valid_p0 = {k: str(v) for k, v in p0_dates.items() if v and ISO_DATE_RE.match(str(v))}
     if not offline_base and valid_p0:
-        if in_publish_window:
+        if in_publish_window or in_intraday_window:
             allowed = {exp_spot, today_ds}
             for k, d in valid_p0.items():
                 if d < exp_spot:
                     errors.append(f"P0 stale: {k}={d} < expected {exp_spot}")
                 elif d not in allowed:
-                    warnings.append(f"P0 unexpected date during publish window: {k}={d}")
+                    warnings.append(f"P0 unexpected date during {'intraday' if in_intraday_window else 'publish'} window: {k}={d}")
             if len(set(valid_p0.values())) > 1:
-                warnings.append(f"P0 partial publish-window split ({tp_now.strftime('%H:%M')} TPE): {valid_p0}")
+                lbl = "intraday" if in_intraday_window else "publish-window"
+                warnings.append(f"P0 partial {lbl} split ({tp_now.strftime('%H:%M')} TPE): {valid_p0}")
         else:
             for k, d in valid_p0.items():
                 if d < exp_spot:
