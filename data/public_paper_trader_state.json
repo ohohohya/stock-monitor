@@ -713,6 +713,13 @@
       "equity": 47074,
       "cash": 59,
       "marketValue": 47015
+    },
+    {
+      "ts": "2026-12-24T15:00:17+08:00",
+      "date": "2026-12-24",
+      "equity": 47241,
+      "cash": 59,
+      "marketValue": 47182
     }
   ],
   "cooldowns": {
@@ -723,10 +730,10 @@
   "wins": 0,
   "losses": 1,
   "realizedPnl": -2624,
-  "lastFxRate": 33.055,
-  "lastScanAt": "2026-12-24T14:57:28+08:00",
-  "lastScanSummary": "台股、微台指日夜盤與美股均休市中（微台夜盤 15:00 開盤）",
+  "lastFxRate": 33.065,
+  "lastScanAt": "2026-12-24T15:00:17+08:00",
+  "lastScanSummary": "微台夜盤 方案B 進取快打檔掃描 1 檔，成交 0 筆｜熱度 4.08%｜淨槓桿 +1.00x",
   "universeCount": 1,
-  "updatedAt": "2026-12-24T14:57:28+08:00",
+  "updatedAt": "2026-12-24T15:00:17+08:00",
   "source": "github_actions"
 }
