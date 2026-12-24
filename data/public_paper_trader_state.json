@@ -9,7 +9,8 @@
   "startDate": "2026-12-23",
   "tradingDaysUsed": [
     "2026-12-23",
-    "2026-12-24"
+    "2026-12-24",
+    "2026-12-25"
   ],
   "status": "running",
   "cash": 59,
@@ -25,7 +26,7 @@
       "shares": 17.2164,
       "avgCost": 41.56,
       "highPrice": 42.555,
-      "lastPrice": 42.23,
+      "lastPrice": 42.46,
       "atr": 1.4,
       "stopPct": 5.04,
       "stopPrice": 39.47,
@@ -47,7 +48,7 @@
       "shares": 2.5905,
       "avgCost": 275.68,
       "highPrice": 278.95,
-      "lastPrice": 278.91,
+      "lastPrice": 278.7,
       "atr": 5.72,
       "stopPct": 3.11,
       "stopPrice": 267.11,
@@ -1098,6 +1099,13 @@
       "equity": 47753,
       "cash": 59,
       "marketValue": 47694
+    },
+    {
+      "ts": "2026-12-25T00:00:17+08:00",
+      "date": "2026-12-25",
+      "equity": 47873,
+      "cash": 59,
+      "marketValue": 47814
     }
   ],
   "cooldowns": {
@@ -1108,10 +1116,10 @@
   "wins": 0,
   "losses": 1,
   "realizedPnl": -2624,
-  "lastFxRate": 32.966,
-  "lastScanAt": "2026-12-24T23:50:15+08:00",
-  "lastScanSummary": "微台夜盤＋美股盤中 方案B 進取快打檔掃描 56 檔，成交 0 筆｜熱度 5.39%｜淨槓桿 +1.00x",
-  "universeCount": 56,
-  "updatedAt": "2026-12-24T23:50:15+08:00",
+  "lastFxRate": 32.972,
+  "lastScanAt": "2026-12-25T00:00:17+08:00",
+  "lastScanSummary": "微台夜盤＋美股盤中 方案B 進取快打檔掃描 55 檔，成交 0 筆｜熱度 5.61%｜淨槓桿 +1.00x",
+  "universeCount": 55,
+  "updatedAt": "2026-12-25T00:00:17+08:00",
   "source": "github_actions"
 }
