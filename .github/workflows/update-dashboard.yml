@@ -104,6 +104,8 @@ jobs:
     needs: test
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      snap_ok: ${{ steps.snap_gate.outputs.snap_ok }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -126,22 +128,38 @@ jobs:
           python scripts/build.py --target public --proxy-url https://tw-stock-relay.sgoylo0932.workers.dev
 
       - name: Verify SNAP contract & privacy gate
+        id: snap_gate
         run: |
-          python scripts/assert_snap_contract.py --html dist/public/index.html
+          python - <<'PY'
+          import pathlib, sys
+          sys.path.insert(0, "scripts")
+          import build
+          build.assert_public_privacy(pathlib.Path("dist/public/index.html").read_text(encoding="utf-8"))
+          PY
+          if python scripts/assert_snap_contract.py --html dist/public/index.html; then
+            echo "snap_ok=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "::warning::Scheduled run skipped deploy due to transient upstream exchange outage/staleness; existing live Pages kept intact."
+            echo "snap_ok=false" >> "$GITHUB_OUTPUT"
+          else
+            exit 1
+          fi
 
       - name: Stage Pages artifact
+        if: steps.snap_gate.outputs.snap_ok == 'true'
         run: |
           mkdir -p _site
           cp dist/public/index.html _site/index.html
 
       - name: Upload GitHub Pages artifact
+        if: steps.snap_gate.outputs.snap_ok == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
 
   deploy:
     needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.build.outputs.snap_ok == 'true'
     permissions:
       contents: read
       pages: write

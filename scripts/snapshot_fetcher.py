@@ -5,6 +5,7 @@ import concurrent.futures
 import datetime as dt
 import json
 import re
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -1110,33 +1111,38 @@ def fetch_index_fx_daily_bars() -> dict[str, list[list]]:
             out["TPEX"] = sorted(tpex_bars, key=lambda x: x[0])
     except Exception:
         pass
-    # 3. TX day-session from TAIFEX futDataDown CSV (pick max-OI non-spread contract per date)
-    try:
-        q_start = (tp_now - dt.timedelta(days=25)).strftime("%Y/%m/%d")
-        q_end = tp_now.strftime("%Y/%m/%d")
-        payload = urllib.parse.urlencode({"down_type": "1", "commodity_id": "TX", "queryStartDate": q_start, "queryEndDate": q_end}).encode()
-        req = urllib.request.Request("https://www.taifex.com.tw/cht/3/futDataDown", data=payload,
-            headers={"User-Agent": UA, "Referer": "https://www.taifex.com.tw/cht/3/futDailyMarketReport"})
-        txt = urllib.request.urlopen(req, timeout=10).read().decode("ms950", "ignore")
-        by_date: dict[str, tuple[int, list]] = {}
-        for line in txt.splitlines()[1:]:
-            cols = [c.strip() for c in line.split(",")]
-            if len(cols) < 18 or cols[1] != "TX" or cols[17] != "一般" or "/" in cols[2]:
-                continue
-            ds = cols[0].replace("/", "-")
-            if len(ds) != 10:
-                continue
-            o, h, l, c = _tw_num(cols[3]), _tw_num(cols[4]), _tw_num(cols[5]), _tw_num(cols[6])
-            vol, settle, oi = _tw_num(cols[9]), _tw_num(cols[10]), _tw_num(cols[11]) or 0
-            if c is None:
-                continue
-            oi_i = int(round(oi))
-            if ds not in by_date or oi_i > by_date[ds][0]:
-                by_date[ds] = (oi_i, [ds, int(round(o or c)), int(round(h or c)), int(round(l or c)), int(round(c)), int(round(vol or 0)), settle, cols[2]])
-        if by_date:
-            out["TX"] = [by_date[d][1] for d in sorted(by_date)]
-    except Exception:
-        pass
+    # 3. TX day-session from TAIFEX futDataDown CSV (pick max-OI non-spread contract per date; retry on transient TAIFEX blips)
+    q_start = (tp_now - dt.timedelta(days=25)).strftime("%Y/%m/%d")
+    q_end = tp_now.strftime("%Y/%m/%d")
+    payload = urllib.parse.urlencode({"down_type": "1", "commodity_id": "TX", "queryStartDate": q_start, "queryEndDate": q_end}).encode()
+    for _attempt in range(3):
+        try:
+            req = urllib.request.Request("https://www.taifex.com.tw/cht/3/futDataDown", data=payload,
+                headers={"User-Agent": UA, "Referer": "https://www.taifex.com.tw/cht/3/futDailyMarketReport"})
+            txt = urllib.request.urlopen(req, timeout=15).read().decode("ms950", "ignore")
+            if txt.lstrip().startswith("<"):
+                raise ValueError("TAIFEX returned HTML error page")
+            by_date: dict[str, tuple[int, list]] = {}
+            for line in txt.splitlines()[1:]:
+                cols = [c.strip() for c in line.split(",")]
+                if len(cols) < 18 or cols[1] != "TX" or cols[17] != "一般" or "/" in cols[2]:
+                    continue
+                ds = cols[0].replace("/", "-")
+                if len(ds) != 10:
+                    continue
+                o, h, l, c = _tw_num(cols[3]), _tw_num(cols[4]), _tw_num(cols[5]), _tw_num(cols[6])
+                vol, settle, oi = _tw_num(cols[9]), _tw_num(cols[10]), _tw_num(cols[11]) or 0
+                if c is None:
+                    continue
+                oi_i = int(round(oi))
+                if ds not in by_date or oi_i > by_date[ds][0]:
+                    by_date[ds] = (oi_i, [ds, int(round(o or c)), int(round(h or c)), int(round(l or c)), int(round(c)), int(round(vol or 0)), settle, cols[2]])
+            if by_date:
+                out["TX"] = [by_date[d][1] for d in sorted(by_date)]
+                break
+        except Exception:
+            if _attempt < 2:
+                time.sleep(1.5 * (_attempt + 1))
     # 4. USDTWD from Yahoo TWD=X 1d
     try:
         j = json.loads(urllib.request.urlopen(urllib.request.Request(
@@ -1205,34 +1211,37 @@ def _fetch_taifex_foreign_oi_csv(cal: dict | None = None, today: dt.date | None 
         if tried > 8:
             break
         start_d = end_d - dt.timedelta(days=30)
-        try:
-            body = urllib.parse.urlencode({
-                "queryStartDate": start_d.strftime("%Y/%m/%d"),
-                "queryEndDate": end_d.strftime("%Y/%m/%d"),
-                "commodityId": "TXF",
-            }).encode("utf-8")
-            req = urllib.request.Request(
-                "https://www.taifex.com.tw/cht/3/futContractsDateDown",
-                data=body,
-                headers={"User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded"},
-            )
-            raw = urllib.request.urlopen(req, timeout=12).read().decode("cp950", errors="replace")
-            if raw.lstrip().startswith("<"):
-                continue
-            by_date: dict[str, dict] = {}
-            for line in raw.splitlines()[1:]:
-                cols = [c.strip() for c in line.split(",")]
-                if len(cols) >= 14 and cols[1] == "臺股期貨" and "外資" in cols[2]:
-                    d_str = cols[0].replace("/", "-")
-                    net = _tw_num(cols[13])
-                    if len(d_str) == 10 and net is not None:
-                        by_date[d_str] = {"date": d_str, "net": int(round(net))}
-            if by_date:
-                history = [by_date[d] for d in sorted(by_date)][-20:]
-                latest = history[-1]
-                return {"date": latest["date"], "net": latest["net"], "history": history}
-        except Exception:
-            continue
+        for _attempt in range(2):
+            try:
+                body = urllib.parse.urlencode({
+                    "queryStartDate": start_d.strftime("%Y/%m/%d"),
+                    "queryEndDate": end_d.strftime("%Y/%m/%d"),
+                    "commodityId": "TXF",
+                }).encode("utf-8")
+                req = urllib.request.Request(
+                    "https://www.taifex.com.tw/cht/3/futContractsDateDown",
+                    data=body,
+                    headers={"User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded"},
+                )
+                raw = urllib.request.urlopen(req, timeout=15).read().decode("cp950", errors="replace")
+                if raw.lstrip().startswith("<"):
+                    raise ValueError("TAIFEX returned HTML error page")
+                by_date: dict[str, dict] = {}
+                for line in raw.splitlines()[1:]:
+                    cols = [c.strip() for c in line.split(",")]
+                    if len(cols) >= 14 and cols[1] == "臺股期貨" and "外資" in cols[2]:
+                        d_str = cols[0].replace("/", "-")
+                        net = _tw_num(cols[13])
+                        if len(d_str) == 10 and net is not None:
+                            by_date[d_str] = {"date": d_str, "net": int(round(net))}
+                if by_date:
+                    history = [by_date[d] for d in sorted(by_date)][-20:]
+                    latest = history[-1]
+                    return {"date": latest["date"], "net": latest["net"], "history": history}
+                break
+            except Exception:
+                if _attempt == 0:
+                    time.sleep(1.5)
     return None
 
 
