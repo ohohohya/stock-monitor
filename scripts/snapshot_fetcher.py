@@ -1111,9 +1111,10 @@ def fetch_index_fx_daily_bars() -> dict[str, list[list]]:
             out["TPEX"] = sorted(tpex_bars, key=lambda x: x[0])
     except Exception:
         pass
-    # 3. TX day-session from TAIFEX futDataDown CSV (pick max-OI non-spread contract per date; retry on transient TAIFEX blips)
+    # 3. TX day-session from TAIFEX futDataDown CSV (fallback to FinMind TaiwanFuturesDaily if TAIFEX WAF returns 403)
     q_start = (tp_now - dt.timedelta(days=25)).strftime("%Y/%m/%d")
     q_end = tp_now.strftime("%Y/%m/%d")
+    today_ds = tp_now.date().isoformat()
     payload = urllib.parse.urlencode({"down_type": "1", "commodity_id": "TX", "queryStartDate": q_start, "queryEndDate": q_end}).encode()
     for _attempt in range(3):
         try:
@@ -1128,7 +1129,7 @@ def fetch_index_fx_daily_bars() -> dict[str, list[list]]:
                 if len(cols) < 18 or cols[1] != "TX" or cols[17] != "一般" or "/" in cols[2]:
                     continue
                 ds = cols[0].replace("/", "-")
-                if len(ds) != 10:
+                if len(ds) != 10 or ds > today_ds:
                     continue
                 o, h, l, c = _tw_num(cols[3]), _tw_num(cols[4]), _tw_num(cols[5]), _tw_num(cols[6])
                 vol, settle, oi = _tw_num(cols[9]), _tw_num(cols[10]), _tw_num(cols[11]) or 0
@@ -1140,9 +1141,42 @@ def fetch_index_fx_daily_bars() -> dict[str, list[list]]:
             if by_date:
                 out["TX"] = [by_date[d][1] for d in sorted(by_date)]
                 break
+        except urllib.error.HTTPError as e:
+            if e.code == 403:
+                break
+            if _attempt < 2:
+                time.sleep(1.5 * (_attempt + 1))
         except Exception:
             if _attempt < 2:
                 time.sleep(1.5 * (_attempt + 1))
+    if "TX" not in out:
+        try:
+            fm_start = (tp_now - dt.timedelta(days=30)).date().isoformat()
+            fm_url = f"https://api.finmindtrade.com/api/v4/data?dataset=TaiwanFuturesDaily&data_id=TX&start_date={fm_start}"
+            fm_j = json.loads(urllib.request.urlopen(urllib.request.Request(fm_url, headers={"User-Agent": UA}), timeout=12).read().decode("utf-8"))
+            by_date_fm: dict[str, tuple[int, list]] = {}
+            for r in fm_j.get("data") or []:
+                if r.get("trading_session") != "position":
+                    continue
+                cd = str(r.get("contract_date") or "").strip()
+                ds = str(r.get("date") or "").strip()
+                if not cd or "/" in cd or len(ds) != 10 or ds > today_ds:
+                    continue
+                c = _tw_num(r.get("close"))
+                if c is None or c <= 0:
+                    continue
+                o = _tw_num(r.get("open")) or c
+                h = _tw_num(r.get("max")) or c
+                l = _tw_num(r.get("min")) or c
+                vol = _tw_num(r.get("volume")) or 0
+                settle = _tw_num(r.get("settlement_price"))
+                oi_i = int(round(_tw_num(r.get("open_interest")) or 0))
+                if ds not in by_date_fm or oi_i > by_date_fm[ds][0]:
+                    by_date_fm[ds] = (oi_i, [ds, int(round(o)), int(round(h if h > 0 else c)), int(round(l if l > 0 else c)), int(round(c)), int(round(vol)), settle, cd])
+            if by_date_fm:
+                out["TX"] = [by_date_fm[d][1] for d in sorted(by_date_fm)]
+        except Exception:
+            pass
     # 4. USDTWD from Yahoo TWD=X 1d
     try:
         j = json.loads(urllib.request.urlopen(urllib.request.Request(
@@ -1201,7 +1235,10 @@ def _fetch_taifex_foreign_oi_csv(cal: dict | None = None, today: dt.date | None 
     # walk back up to 20 calendar days using is_trading_day() (supports 9-11 day Lunar New Year breaks)
     # and query a 30-day window so intermediate trading days are always filled.
     tried = 0
+    blocked_403 = False
     for back in range(0, 21):
+        if blocked_403:
+            break
         end_d = base_today - dt.timedelta(days=back)
         ds_end = end_d.isoformat()
         st = is_trading_day(ds_end, cal)
@@ -1239,9 +1276,39 @@ def _fetch_taifex_foreign_oi_csv(cal: dict | None = None, today: dt.date | None 
                     latest = history[-1]
                     return {"date": latest["date"], "net": latest["net"], "history": history}
                 break
+            except urllib.error.HTTPError as e:
+                if e.code == 403:
+                    blocked_403 = True
+                    break
+                if _attempt == 0:
+                    time.sleep(1.5)
             except Exception:
                 if _attempt == 0:
                     time.sleep(1.5)
+    # Fallback: FinMind TaiwanFuturesInstitutionalInvestors (when TAIFEX CSV is blocked by WAF 403)
+    try:
+        fm_start = (base_today - dt.timedelta(days=35)).isoformat()
+        today_ds = base_today.isoformat()
+        fm_url = f"https://api.finmindtrade.com/api/v4/data?dataset=TaiwanFuturesInstitutionalInvestors&data_id=TX&start_date={fm_start}"
+        fm_j = json.loads(urllib.request.urlopen(urllib.request.Request(fm_url, headers={"User-Agent": UA}), timeout=12).read().decode("utf-8"))
+        by_date_fm: dict[str, dict] = {}
+        for r in fm_j.get("data") or []:
+            inv = str(r.get("institutional_investors") or "")
+            if "外資" not in inv and "Foreign" not in inv:
+                continue
+            d_str = str(r.get("date") or "").strip()
+            if len(d_str) != 10 or d_str > today_ds:
+                continue
+            long_oi = _tw_num(r.get("long_open_interest_balance_volume"))
+            short_oi = _tw_num(r.get("short_open_interest_balance_volume"))
+            if long_oi is not None and short_oi is not None:
+                by_date_fm[d_str] = {"date": d_str, "net": int(round(long_oi - short_oi))}
+        if by_date_fm:
+            history = [by_date_fm[d] for d in sorted(by_date_fm)][-20:]
+            latest = history[-1]
+            return {"date": latest["date"], "net": latest["net"], "history": history}
+    except Exception:
+        pass
     return None
 
 
