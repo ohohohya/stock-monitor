@@ -277,13 +277,6 @@
   ],
   "equityCurve": [
     {
-      "ts": "2026-12-24T10:40:14+08:00",
-      "date": "2026-12-24",
-      "equity": 47074,
-      "cash": 59,
-      "marketValue": 47015
-    },
-    {
       "ts": "2026-12-24T10:50:16+08:00",
       "date": "2026-12-24",
       "equity": 47074,
@@ -1675,6 +1668,13 @@
       "equity": 47883,
       "cash": 407,
       "marketValue": 47476
+    },
+    {
+      "ts": "2026-12-29T01:20:15+08:00",
+      "date": "2026-12-29",
+      "equity": 47883,
+      "cash": 407,
+      "marketValue": 47476
     }
   ],
   "cooldowns": {
@@ -1686,9 +1686,9 @@
   "losses": 1,
   "realizedPnl": -1109,
   "lastFxRate": 33.049,
-  "lastScanAt": "2026-12-29T01:10:16+08:00",
-  "lastScanSummary": "微台夜盤＋美股盤中 方案B 進取快打檔掃描 45 檔，成交 0 筆｜熱度 4.44%｜淨槓桿 +0.99x",
-  "universeCount": 45,
-  "updatedAt": "2026-12-29T01:10:16+08:00",
+  "lastScanAt": "2026-12-29T01:20:15+08:00",
+  "lastScanSummary": "微台夜盤＋美股盤中 方案B 進取快打檔掃描 46 檔，成交 0 筆｜熱度 4.44%｜淨槓桿 +0.99x",
+  "universeCount": 46,
+  "updatedAt": "2026-12-29T01:20:15+08:00",
   "source": "github_actions"
 }
