@@ -1686,9 +1686,9 @@
   "losses": 1,
   "realizedPnl": -1109,
   "lastFxRate": 33.058,
-  "lastScanAt": "2026-12-29T05:00:27+08:00",
-  "lastScanSummary": "美股盤中 方案B 進取快打檔掃描 59 檔，成交 0 筆｜熱度 4.44%｜淨槓桿 +0.99x",
+  "lastScanAt": "2026-12-29T05:10:14+08:00",
+  "lastScanSummary": "台股、微台指日夜盤與美股均休市中（微台夜盤 15:00 開盤）",
   "universeCount": 59,
-  "updatedAt": "2026-12-29T05:00:27+08:00",
+  "updatedAt": "2026-12-29T05:10:14+08:00",
   "source": "github_actions"
 }
