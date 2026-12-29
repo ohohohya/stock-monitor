@@ -16,7 +16,7 @@
   ],
   "status": "running",
   "cash": 407,
-  "peakEquity": 51128,
+  "peakEquity": 51158,
   "positions": {
     "8046": {
       "code": "8046",
@@ -49,8 +49,8 @@
       "kind": "stock",
       "shares": 61,
       "avgCost": 394.89,
-      "highPrice": 402.0,
-      "lastPrice": 401.5,
+      "highPrice": 402.5,
+      "lastPrice": 402.5,
       "atr": 26.58,
       "stopPct": 6.0,
       "stopPrice": 371.2,
@@ -276,13 +276,6 @@
     }
   ],
   "equityCurve": [
-    {
-      "ts": "2026-12-24T18:20:16+08:00",
-      "date": "2026-12-24",
-      "equity": 47193,
-      "cash": 59,
-      "marketValue": 47134
-    },
     {
       "ts": "2026-12-24T18:30:15+08:00",
       "date": "2026-12-24",
@@ -1675,6 +1668,13 @@
       "equity": 51097,
       "cash": 407,
       "marketValue": 50690
+    },
+    {
+      "ts": "2026-12-29T11:40:14+08:00",
+      "date": "2026-12-29",
+      "equity": 51158,
+      "cash": 407,
+      "marketValue": 50751
     }
   ],
   "cooldowns": {
@@ -1686,9 +1686,9 @@
   "losses": 1,
   "realizedPnl": -1109,
   "lastFxRate": 33.058,
-  "lastScanAt": "2026-12-29T11:30:33+08:00",
-  "lastScanSummary": "台股盤中＋微台日盤 方案B 進取快打檔掃描 36 檔，成交 0 筆｜熱度 10.48%｜淨槓桿 +0.99x",
-  "universeCount": 36,
-  "updatedAt": "2026-12-29T11:30:33+08:00",
+  "lastScanAt": "2026-12-29T11:40:14+08:00",
+  "lastScanSummary": "台股盤中＋微台日盤 方案B 進取快打檔掃描 77 檔，成交 0 筆｜熱度 10.58%｜淨槓桿 +0.99x",
+  "universeCount": 77,
+  "updatedAt": "2026-12-29T11:40:14+08:00",
   "source": "github_actions"
 }
