@@ -15,31 +15,9 @@
     "2026-12-29"
   ],
   "status": "running",
-  "cash": 407,
+  "cash": 96,
   "peakEquity": 51158,
   "positions": {
-    "8046": {
-      "code": "8046",
-      "name": "南電",
-      "tvSymbol": "TWSE:8046",
-      "market": "TW",
-      "currency": "TWD",
-      "kind": "stock",
-      "shares": 53,
-      "avgCost": 459.96,
-      "highPrice": 498.5,
-      "lastPrice": 498.5,
-      "atr": 63.27,
-      "stopPct": 6.0,
-      "stopPrice": 432.36,
-      "entryFxRate": 1.0,
-      "entryFee": 9,
-      "costTwd": 24387,
-      "entryTime": "2026-12-28T09:00:31+08:00",
-      "entryDate": "2026-12-28",
-      "halfTpDone": false,
-      "pyramided": false
-    },
     "2049": {
       "code": "2049",
       "name": "上銀",
@@ -50,7 +28,7 @@
       "shares": 61,
       "avgCost": 394.89,
       "highPrice": 402.5,
-      "lastPrice": 402.5,
+      "lastPrice": 400.0,
       "atr": 26.58,
       "stopPct": 6.0,
       "stopPrice": 371.2,
@@ -61,9 +39,73 @@
       "entryDate": "2026-12-28",
       "halfTpDone": false,
       "pyramided": false
+    },
+    "4938": {
+      "code": "4938",
+      "name": "和碩",
+      "tvSymbol": "TWSE:4938",
+      "market": "TW",
+      "currency": "TWD",
+      "kind": "stock",
+      "shares": 257,
+      "avgCost": 94.29,
+      "highPrice": 94.29,
+      "lastPrice": 94.2,
+      "atr": 3.7,
+      "stopPct": 5.89,
+      "stopPrice": 88.74,
+      "entryFxRate": 1.0,
+      "entryFee": 9,
+      "costTwd": 24242,
+      "entryTime": "2026-12-29T11:50:14+08:00",
+      "entryDate": "2026-12-29",
+      "halfTpDone": false,
+      "pyramided": false
     }
   },
   "trades": [
+    {
+      "id": "PY1798516234_4938",
+      "ts": "2026-12-29T11:50:14+08:00",
+      "date": "2026-12-29",
+      "market": "TW",
+      "currency": "TWD",
+      "fxRate": 1.0,
+      "side": "BUY",
+      "tag": "買進",
+      "code": "4938",
+      "name": "和碩",
+      "shares": 257,
+      "price": 94.29,
+      "gross": 24233,
+      "fee": 9,
+      "tax": 0,
+      "net": -24242,
+      "realizedPnl": null,
+      "realizedPnlPct": null,
+      "reason": "[台股] Pro評分+4.9｜ATR停損-5.89%（單筆上限）｜貼近VWAP(+0.7%)、量能放大(2.8x)、盤中強勢+5.6%"
+    },
+    {
+      "id": "PY1798516234_8046",
+      "ts": "2026-12-29T11:50:14+08:00",
+      "date": "2026-12-29",
+      "market": "TW",
+      "currency": "TWD",
+      "fxRate": 1.0,
+      "side": "SELL",
+      "tag": "移動停利",
+      "code": "8046",
+      "name": "南電",
+      "shares": 53,
+      "price": 453.05,
+      "gross": 24012,
+      "fee": 9,
+      "tax": 72,
+      "net": 23931,
+      "realizedPnl": -456,
+      "realizedPnlPct": -1.87,
+      "reason": "曾達 +1.4R，回測移動保本線 461.34 鎖利出場"
+    },
     {
       "id": "PY1798419660_2049",
       "ts": "2026-12-28T09:00:31+08:00",
@@ -276,13 +318,6 @@
     }
   ],
   "equityCurve": [
-    {
-      "ts": "2026-12-24T18:30:15+08:00",
-      "date": "2026-12-24",
-      "equity": 47194,
-      "cash": 59,
-      "marketValue": 47135
-    },
     {
       "ts": "2026-12-24T18:40:16+08:00",
       "date": "2026-12-24",
@@ -1675,20 +1710,27 @@
       "equity": 51158,
       "cash": 407,
       "marketValue": 50751
+    },
+    {
+      "ts": "2026-12-29T11:50:14+08:00",
+      "date": "2026-12-29",
+      "equity": 48495,
+      "cash": 96,
+      "marketValue": 48399
     }
   ],
   "cooldowns": {
     "TMF": 1798034035593
   },
-  "totalFees": 171,
-  "totalTax": 28,
+  "totalFees": 189,
+  "totalTax": 100,
   "wins": 3,
-  "losses": 1,
-  "realizedPnl": -1109,
+  "losses": 2,
+  "realizedPnl": -1565,
   "lastFxRate": 33.058,
-  "lastScanAt": "2026-12-29T11:40:14+08:00",
-  "lastScanSummary": "台股盤中＋微台日盤 方案B 進取快打檔掃描 77 檔，成交 0 筆｜熱度 10.58%｜淨槓桿 +0.99x",
-  "universeCount": 77,
-  "updatedAt": "2026-12-29T11:40:14+08:00",
+  "lastScanAt": "2026-12-29T11:50:14+08:00",
+  "lastScanSummary": "台股盤中＋微台日盤 方案B 進取快打檔掃描 78 檔，成交 2 筆｜熱度 6.52%｜淨槓桿 +1.00x",
+  "universeCount": 78,
+  "updatedAt": "2026-12-29T11:50:14+08:00",
   "source": "github_actions"
 }
