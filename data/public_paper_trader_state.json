@@ -14,56 +14,53 @@
     "2026-12-28",
     "2026-12-29"
   ],
-  "status": "running",
-  "cash": 96,
+  "status": "completed",
+  "cash": 48010,
   "peakEquity": 51158,
-  "positions": {
-    "2049": {
-      "code": "2049",
-      "name": "上銀",
-      "tvSymbol": "TWSE:2049",
+  "positions": {},
+  "trades": [
+    {
+      "id": "PY1798521640_4938",
+      "ts": "2026-12-29T13:20:12+08:00",
+      "date": "2026-12-29",
       "market": "TW",
       "currency": "TWD",
-      "kind": "stock",
-      "shares": 61,
-      "avgCost": 394.89,
-      "highPrice": 402.5,
-      "lastPrice": 396.0,
-      "atr": 26.58,
-      "stopPct": 6.0,
-      "stopPrice": 371.2,
-      "entryFxRate": 1.0,
-      "entryFee": 9,
-      "costTwd": 24097,
-      "entryTime": "2026-12-28T09:00:31+08:00",
-      "entryDate": "2026-12-28",
-      "halfTpDone": false,
-      "pyramided": false
-    },
-    "4938": {
+      "fxRate": 1.0,
+      "side": "SELL",
+      "tag": "結算",
       "code": "4938",
       "name": "和碩",
-      "tvSymbol": "TWSE:4938",
+      "shares": 257,
+      "price": 92.81,
+      "gross": 23852,
+      "fee": 9,
+      "tax": 71,
+      "net": 23772,
+      "realizedPnl": -470,
+      "realizedPnlPct": -1.94,
+      "reason": "第 5 交易日尾盤自動結算清倉"
+    },
+    {
+      "id": "PY1798521640_2049",
+      "ts": "2026-12-29T13:20:12+08:00",
+      "date": "2026-12-29",
       "market": "TW",
       "currency": "TWD",
-      "kind": "stock",
-      "shares": 257,
-      "avgCost": 94.29,
-      "highPrice": 94.29,
-      "lastPrice": 92.8,
-      "atr": 3.7,
-      "stopPct": 5.89,
-      "stopPrice": 88.74,
-      "entryFxRate": 1.0,
-      "entryFee": 9,
-      "costTwd": 24242,
-      "entryTime": "2026-12-29T11:50:14+08:00",
-      "entryDate": "2026-12-29",
-      "halfTpDone": false,
-      "pyramided": false
-    }
-  },
-  "trades": [
+      "fxRate": 1.0,
+      "side": "SELL",
+      "tag": "結算",
+      "code": "2049",
+      "name": "上銀",
+      "shares": 61,
+      "price": 397.1,
+      "gross": 24223,
+      "fee": 9,
+      "tax": 72,
+      "net": 24142,
+      "realizedPnl": 45,
+      "realizedPnlPct": 0.19,
+      "reason": "第 5 交易日尾盤自動結算清倉"
+    },
     {
       "id": "PY1798516234_4938",
       "ts": "2026-12-29T11:50:14+08:00",
@@ -318,13 +315,6 @@
     }
   ],
   "equityCurve": [
-    {
-      "ts": "2026-12-24T20:10:15+08:00",
-      "date": "2026-12-24",
-      "equity": 47161,
-      "cash": 59,
-      "marketValue": 47102
-    },
     {
       "ts": "2026-12-24T20:20:16+08:00",
       "date": "2026-12-24",
@@ -1717,20 +1707,27 @@
       "equity": 47893,
       "cash": 96,
       "marketValue": 47797
+    },
+    {
+      "ts": "2026-12-29T13:20:12+08:00",
+      "date": "2026-12-29",
+      "equity": 48010,
+      "cash": 48010,
+      "marketValue": 0
     }
   ],
   "cooldowns": {
     "TMF": 1798034035593
   },
-  "totalFees": 189,
-  "totalTax": 100,
-  "wins": 3,
-  "losses": 2,
-  "realizedPnl": -1565,
+  "totalFees": 207,
+  "totalTax": 243,
+  "wins": 4,
+  "losses": 3,
+  "realizedPnl": -1990,
   "lastFxRate": 33.058,
-  "lastScanAt": "2026-12-29T13:10:15+08:00",
-  "lastScanSummary": "台股盤中＋微台日盤 方案B 進取快打檔掃描 36 檔，成交 0 筆｜熱度 5.34%｜淨槓桿 +1.00x",
-  "universeCount": 36,
-  "updatedAt": "2026-12-29T13:10:15+08:00",
+  "lastScanAt": "2026-12-29T13:20:12+08:00",
+  "lastScanSummary": "台股盤中＋微台日盤 方案B 進取快打檔掃描 64 檔，成交 2 筆｜熱度 0.0%｜淨槓桿 +0.00x",
+  "universeCount": 64,
+  "updatedAt": "2026-12-29T13:20:12+08:00",
   "source": "github_actions"
 }
